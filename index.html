@@ -58,7 +58,10 @@ h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
 }
 .strip{display:block;will-change:transform}
 .strip i{display:block;height:var(--u);font-style:normal}
-.unit{font-size:.26em;font-weight:400;color:var(--muted);align-self:flex-end;padding-bottom:.5em;margin:0 .45em 0 .1em;line-height:1}
+.unit{font-size:.26em;font-weight:400;color:var(--muted);align-self:flex-end;padding-bottom:.5em;margin:0 .45em 0 .1em;line-height:1;overflow:hidden;white-space:nowrap}
+/* A leading digit's roller: it slides in or out of its slot while the slot opens or closes. */
+.digit.lead{display:flex;justify-content:flex-end}
+.roller{display:block;flex:none;width:.62em;height:var(--u);will-change:transform}
 .digit.sign{width:0}
 
 /* Gradient bar: green (empty) to red (full), fading to blue when negative */
@@ -104,7 +107,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </style>
 </head>
 <body>
-<span class="version" aria-label="Version 1.0.1">v1.0.1</span>
+<span class="version" aria-label="Version 1.0.2">v1.0.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -195,11 +198,14 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   }
 
   /* ---------- Odometer ---------- */
-  function mkDigit(n){
-    const d=document.createElement('span'); d.className='digit';
+  function mkDigit(n,lead){
+    const d=document.createElement('span'); d.className='digit'+(lead?' lead':'');
     const s=document.createElement('span'); s.className='strip';
     for(let i=-n;i<=n;i++){ const it=document.createElement('i'); it.textContent=Math.abs(i)%n; s.appendChild(it); }
-    d.appendChild(s); return {el:d,strip:s,n};
+    let r=null;
+    if(lead){ r=document.createElement('span'); r.className='roller'; r.appendChild(s); d.appendChild(r); }
+    else d.appendChild(s);
+    return {el:d,strip:s,roll:r,n};
   }
   const mkUnit=t=>{ const u=document.createElement('span'); u.className='unit'; u.textContent=t; return u; };
   // The minus sign is its own roller: it slides in and out like a digit, and the slot opens to make room.
@@ -207,9 +213,49 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   const signStrip=document.createElement('span'); signStrip.className='strip';
   [String.fromCharCode(8722),''].forEach(t=>{ const it=document.createElement('i'); it.textContent=t; signStrip.appendChild(it); });
   signD.appendChild(signStrip);
-  const hT=mkDigit(10), hO=mkDigit(10), mT=mkDigit(6), mO=mkDigit(10);
+  const hT=mkDigit(10,true), hO=mkDigit(10,true), mT=mkDigit(6,true), mO=mkDigit(10);
   const hUnit=mkUnit('h'), mUnit=mkUnit('m');
   totalEl.append(signD,hT.el,hO.el,hUnit,mT.el,mO.el,mUnit);
+
+  /* Leading digits come and go smoothly: a digit that is no longer needed rolls on past its 0
+     into a blank while its slot closes; a new one rolls in from blank while its slot opens.
+     pres = how present each leading digit is right now (0 gone, 1 shown); it eases toward target. */
+  const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const leads=[['hT',hT],['hO',hO],['mT',mT]];
+  const pres={hT:0,hO:0,mT:0}, target={hT:0,hO:0,mT:0};
+  let presReady=false, presRaf=0, presLast=0, rollSg=1;
+  function applyPres(){
+    for(const [k,dg] of leads){
+      const v=pres[k], e=v*v*(3-2*v); // smoothstep
+      dg.el.style.width=(e*.62)+'em';
+      // Same direction the digits roll in: down while counting down, up while counting up.
+      dg.roll.style.transform='translateY(calc(var(--u) * '+(rollSg*(1-e))+'))';
+    }
+    const v=pres.hO, e=v*v*(3-2*v);
+    hUnit.style.opacity=e; hUnit.style.maxWidth=(e*2)+'em';
+    hUnit.style.marginLeft=(.1*e)+'em'; hUnit.style.marginRight=(.45*e)+'em';
+  }
+  function presStep(now){
+    const dt=presLast?now-presLast:16; presLast=now;
+    const r=dt/(reduceMotion()?120:450);
+    let moving=false;
+    for(const k in pres){
+      const d=target[k]-pres[k];
+      if(Math.abs(d)<=r) pres[k]=target[k]; else { pres[k]+=Math.sign(d)*r; moving=true; }
+    }
+    applyPres();
+    if(moving) presRaf=requestAnimationFrame(presStep); else { presRaf=0; presLast=0; }
+  }
+  function setPres(t,sg){
+    let changed=false;
+    for(const k in t) if(target[k]!==t[k]){ target[k]=t[k]; changed=true; }
+    if(!presReady){ Object.assign(pres,target); presReady=true; rollSg=sg; applyPres(); return; }
+    if(changed){
+      // Pick the roll direction when a change starts, and hold it until that change is done.
+      rollSg=sg;
+      if(!presRaf){ presLast=0; presRaf=requestAnimationFrame(presStep); }
+    }
+  }
 
   let lastLabel='';
   // c = minutes (can be fractional while animating, negative when below zero)
@@ -228,10 +274,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     signD.style.width=(q*0.5)+'em';
     const sp=Math.trunc(span===undefined?a:span);
     const showH=sp>=60, showHT=sp>=600, showMT=showH||sp>=10;
-    hT.el.style.display=showHT?'':'none';
-    hO.el.style.display=showH?'':'none';
-    hUnit.style.display=showH?'':'none';
-    mT.el.style.display=showMT?'':'none';
+    setPres({hT:showHT?1:0,hO:showH?1:0,mT:showMT?1:0},sg);
     const t=Math.trunc(a), hrs=Math.floor(t/60);
     const label=(c<=-1?'minus ':'')+(hrs?hrs+' hours ':'')+(t%60)+' minutes';
     if(label!==lastLabel){ lastLabel=label; totalEl.setAttribute('aria-label',label); }
