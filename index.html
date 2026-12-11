@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Bank</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f3f5f1; --card:#ffffff; --text:#1b2420; --muted:#5c6b64; --line:#d9dfd9;
+  --btn:#1b2420; --btn-text:#ffffff; --l:38%;
+  color-scheme:light;
+}
+:root[data-theme="dark"]{
+  --bg:#12171a; --card:#1b2226; --text:#eef2f0; --muted:#9aa8a1; --line:#2c373c;
+  --btn:#eef2f0; --btn-text:#12171a; --l:58%;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:color-mix(in srgb,#FF0000 calc(var(--alarm,0)*100%),var(--bg));color:var(--text);
+  font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));
+  transition:background .6s linear,color .3s;
+}
+.theme{
+  position:fixed;top:max(16px,env(safe-area-inset-top));right:16px;
+  background:var(--card);color:var(--text);border:1px solid var(--line);
+  border-radius:999px;padding:10px 16px;font:inherit;font-size:1rem;cursor:pointer;
+}
+main{width:100%;max-width:440px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:32px 24px;text-align:center}
+h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
+
+/* Rolling-digit (odometer) counter */
+#total{
+  --u:1.15em;
+  display:flex;justify-content:center;align-items:center;
+  font-size:clamp(3.4rem,17vw,5rem);font-weight:700;line-height:var(--u);
+  margin:8px 0 4px;color:hsl(120 85% var(--l));
+  font-variant-numeric:tabular-nums;
+}
+.digit{
+  display:block;width:.62em;height:var(--u);overflow:hidden;text-align:center;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);
+          mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);
+}
+.strip{display:block;will-change:transform}
+.strip i{display:block;height:var(--u);font-style:normal}
+.unit{font-size:.26em;font-weight:400;color:var(--muted);align-self:flex-end;padding-bottom:.5em;margin:0 .45em 0 .1em;line-height:1}
+.digit.sign{width:0}
+
+/* Gradient bar: green (empty) to red (full), fading to blue when negative */
+.bar{position:relative;height:14px;border-radius:999px;overflow:hidden;margin:8px 0 6px;background:var(--line)}
+.layer{position:absolute;inset:0}
+.grad{background:linear-gradient(90deg,hsl(120 85% var(--l)),hsl(90 85% var(--l)),hsl(60 85% var(--l)),hsl(30 85% var(--l)),hsl(0 85% var(--l)))}
+.blue{background:hsl(215 85% var(--l));opacity:0}
+.cover{position:absolute;top:0;bottom:0;right:0;width:100%;background:var(--line);transition:width .4s ease-out}
+.cover.anim{transition:none}
+.bar{transition:height .35s ease-out}
+.bar.neg{height:30px}
+.below{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:700;color:var(--text);opacity:0;transition:opacity .3s;pointer-events:none}
+.bar.neg .below{opacity:1}
+#barLabel{color:var(--muted);font-size:1rem;margin:0 0 12px}
+
+#status{min-height:1.5em;color:var(--muted);font-size:1.1rem;margin:0 0 24px}
+#elapsed{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;margin:0 0 4px}
+.row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+button.act{
+  flex:1 1 140px;font:inherit;font-size:1.15rem;font-weight:700;padding:16px 20px;border-radius:14px;
+  border:2px solid var(--btn);background:var(--btn);color:var(--btn-text);cursor:pointer;
+}
+button.act.alt{background:transparent;color:var(--text)}
+button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
+.reset{margin-top:20px;background:none;border:none;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer;padding:8px}
+.links{display:flex;gap:16px;justify-content:center;margin-top:12px}
+.links .reset{margin-top:0}
+.settings{margin-top:12px;border-top:1px solid var(--line);padding-top:16px;text-align:left}
+.settings > label{display:block;font-weight:700;margin-bottom:8px}
+.hm{display:flex;gap:12px}
+.hm div{flex:1;display:flex;align-items:center;gap:8px}
+.settings input{
+  width:100%;min-width:0;font:inherit;font-size:1.1rem;padding:12px 14px;border-radius:12px;
+  border:2px solid var(--line);background:var(--bg);color:var(--text);
+}
+.hm span{color:var(--muted)}
+.settings input[type=checkbox]{width:22px;height:22px;padding:0;accent-color:var(--btn)}
+.chk{display:flex;align-items:center;gap:10px;margin:12px 0 0}
+.setbtn{width:100%;margin-top:12px;flex:none}
+.sep{margin-top:22px !important}
+.settings p{color:var(--muted);margin:8px 0 0;font-size:.95rem}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
+<main>
+  <h1>Total time</h1>
+  <div id="total" role="img" aria-label="0 hours 0 minutes"></div>
+  <div class="bar" id="bar" role="progressbar" aria-label="Share of maximum daily time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="layer grad"></div>
+    <div class="layer blue" id="blue"></div>
+    <div class="cover" id="cover"></div>
+    <span class="below" id="below"></span>
+  </div>
+  <p id="barLabel"><span id="pct">0% of 8h</span> <span id="remaining">(8h 00m remaining)</span></p>
+  <p id="status">Choose Add or Subtract to start.</p>
+
+  <div id="idle" class="row">
+    <button class="act" id="add">Add time</button>
+    <button class="act alt" id="sub">Subtract</button>
+  </div>
+
+  <div id="running" hidden>
+    <p id="elapsed">0h 00m</p>
+    <p id="mode" style="color:var(--muted);margin:0 0 20px"></p>
+    <button class="act" id="stop" style="width:100%">Stop</button>
+  </div>
+
+  <div class="links">
+    <button class="reset" id="settingsBtn" aria-expanded="false" aria-controls="settings">Settings</button>
+    <button class="reset" id="reset">Reset total to zero</button>
+  </div>
+
+  <div class="settings" id="settings" hidden>
+    <label for="maxH">Maximum time per day</label>
+    <div class="hm">
+      <div><input id="maxH" type="number" min="0" max="99" step="1" inputmode="numeric"><span>hours</span></div>
+      <div><input id="maxM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
+    </div>
+    <p>The bar and the number's color run from green (zero) through yellow to red (full). The total resets to zero every day at midnight, and can go negative.</p>
+
+    <label class="sep" for="setH">Set the time the counter shows</label>
+    <div class="hm">
+      <div><input id="setH" type="number" min="0" max="99" step="1" inputmode="numeric"><span>hours</span></div>
+      <div><input id="setM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
+    </div>
+    <label class="chk" style="font-weight:400"><input type="checkbox" id="setNeg"> Negative (below zero)</label>
+    <button class="act setbtn" id="setBtn">Set counter</button>
+    <p id="setMsg" role="status"></p>
+  </div>
+</main>
+
+<script>
+(function(){
+  const KEY='timebank:v1', THEME='timebank:theme';
+  const $=id=>document.getElementById(id);
+  const totalEl=$('total'), statusEl=$('status'), coverEl=$('cover'), blueEl=$('blue');
+  const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+
+  const today=()=>{ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
+  const midnightStart=()=>{ const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); };
+  // total in ms (may be negative); run={mode,start}; maxMin = daily maximum in minutes
+  let state={total:0,run:null,day:today(),maxMin:480};
+  let animating=false;
+
+  try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&typeof s.total==='number') state=Object.assign(state,s); }catch(e){}
+  if(!(state.maxMin>=1)) state.maxMin=Math.round((typeof state.max==='number'&&state.max>0?state.max:8)*60);
+  const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} };
+
+  // Hours are left out when there are none: "30m", not "0h 30m".
+  const fmt=ms=>{ const m=Math.floor(Math.max(0,ms)/60000), h=Math.floor(m/60); return h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m'; };
+  const fmtMax=()=>{ const h=Math.floor(state.maxMin/60), m=state.maxMin%60; return h?(m?h+'h '+String(m).padStart(2,'0')+'m':h+'h'):m+'m'; };
+
+  // New day: total goes back to zero. A run that crosses midnight continues from midnight.
+  function checkDay(){
+    if(state.day===today()) return;
+    state.day=today(); state.total=0;
+    if(state.run) state.run.start=midnightStart();
+    save();
+  }
+
+  /* ---------- Odometer ---------- */
+  function mkDigit(n){
+    const d=document.createElement('span'); d.className='digit';
+    const s=document.createElement('span'); s.className='strip';
+    for(let i=-n;i<=n;i++){ const it=document.createElement('i'); it.textContent=Math.abs(i)%n; s.appendChild(it); }
+    d.appendChild(s); return {el:d,strip:s,n};
+  }
+  const mkUnit=t=>{ const u=document.createElement('span'); u.className='unit'; u.textContent=t; return u; };
+  // The minus sign is its own roller: it slides in and out like a digit, and the slot opens to make room.
+  const signD=document.createElement('span'); signD.className='digit sign';
+  const signStrip=document.createElement('span'); signStrip.className='strip';
+  [String.fromCharCode(8722),''].forEach(t=>{ const it=document.createElement('i'); it.textContent=t; signStrip.appendChild(it); });
+  signD.appendChild(signStrip);
+  const hT=mkDigit(10), hO=mkDigit(10), mT=mkDigit(6), mO=mkDigit(10);
+  const hUnit=mkUnit('h'), mUnit=mkUnit('m');
+  totalEl.append(signD,hT.el,hO.el,hUnit,mT.el,mO.el,mUnit);
+
+  let lastLabel='';
+  // c = minutes (can be fractional while animating, negative when below zero)
+  // span = the largest size the number reaches (so digits stay put during a roll)
+  function setOdo(c,span){
+    const a=Math.abs(c);
+    const P0=a%10;
+    const P1=(Math.floor(a/10)%6)+clamp(P0-9,0,1);
+    const P2=(Math.floor(a/60)%10)+clamp(P1-5,0,1);
+    const P3=(Math.floor(a/600)%10)+clamp(P2-9,0,1);
+    const sg=c<0?-1:1; // signed position: going below zero keeps rolling the same way
+    const put=(dg,p)=>{ dg.strip.style.transform='translateY(calc(var(--u) * '+(-(sg*p+dg.n))+'))'; };
+    put(mO,P0); put(mT,P1); put(hO,P2); put(hT,P3);
+    const q=clamp(-c,0,1);
+    signStrip.style.transform='translateY(calc(var(--u) * '+(-(1-q))+'))';
+    signD.style.width=(q*0.5)+'em';
+    const sp=Math.trunc(span===undefined?a:span);
+    const showH=sp>=60, showHT=sp>=600, showMT=showH||sp>=10;
+    hT.el.style.display=showHT?'':'none';
+    hO.el.style.display=showH?'':'none';
+    hUnit.style.display=showH?'':'none';
+    mT.el.style.display=showMT?'':'none';
+    const t=Math.trunc(a), hrs=Math.floor(t/60);
+    const label=(c<=-1?'minus ':'')+(hrs?hrs+' hours ':'')+(t%60)+' minutes';
+    if(label!==lastLabel){ lastLabel=label; totalEl.setAttribute('aria-label',label); }
+  }
+
+  // Color follows how full the day is: green (0) -> yellow (half) -> red (full). Below -0h 01m it fades to blue.
+  function setColor(c){
+    const r=clamp(c/state.maxMin,0,1);
+    const b=c<0?Math.min(1,-c):0;
+    const hue=Math.round(120*(1-r)+95*b);
+    totalEl.style.color='hsl('+hue+' 85% var(--l))';
+    blueEl.style.opacity=b;
+  }
+
+  function setBar(c){
+    // Below zero the bar stays empty; the extra room shows how far below zero you are.
+    const frac=Math.max(0,c)/state.maxMin;
+    coverEl.style.width=(100-Math.min(100,frac*100))+'%';
+    const neg=c<=-1;
+    $('bar').classList.toggle('neg',neg);
+    if(neg) $('below').textContent=fmt(-c*60000)+' below zero';
+    const pct=Math.round(frac*100);
+    $('bar').setAttribute('aria-valuenow',clamp(pct,0,100));
+    $('pct').textContent=pct+'% of '+fmtMax();
+  }
+
+  const paint=(c,span)=>{ setOdo(c,span); setColor(c); setBar(c); };
+
+  // Time left until the maximum. While a timer runs, it counts live.
+  function setRemaining(ms){
+    const left=Math.max(0,state.maxMin*60000-ms);
+    $('remaining').textContent='('+fmt(left)+' remaining)';
+    // Within 15 minutes of the limit the screen fades toward pure red (#FF0000 at 0).
+    const alarm=clamp(1-left/(15*60000),0,1);
+    document.body.style.setProperty('--alarm',alarm);
+  }
+  function liveTotal(){
+    const r=state.run;
+    if(!r) return state.total;
+    const e=Date.now()-r.start;
+    return state.total+(r.mode==='add'?e:-e);
+  }
+
+  function render(){
+    if(animating) return;
+    checkDay();
+    paint(Math.trunc(state.total/60000));
+    setRemaining(liveTotal());
+    const r=state.run;
+    $('idle').hidden=!!r; $('running').hidden=!r;
+    if(r){
+      $('elapsed').textContent=fmt(Date.now()-r.start);
+      $('mode').textContent=r.mode==='add'?'Adding time. Keeps counting while you are away.':'Subtracting time. Keeps counting while you are away.';
+      statusEl.textContent=r.mode==='add'?'Stopwatch running':'Subtract timer running';
+    }else if(!state.total){ statusEl.textContent='Choose Add or Subtract to start.'; }
+    else statusEl.textContent='Stopped';
+  }
+
+  function start(mode){ state.run={mode,start:Date.now()}; save(); render(); }
+
+  function stop(){
+    checkDay();
+    const r=state.run; if(!r) return;
+    const elapsed=Date.now()-r.start;
+    const old=state.total;
+    const next=r.mode==='add'?old+elapsed:old-elapsed;
+    state.total=next; state.run=null; save();
+    $('idle').hidden=false; $('running').hidden=true;
+    animate(Math.trunc(old/60000),Math.trunc(next/60000),r.mode);
+  }
+
+  // Digits roll like an odometer from the old total to the new one, easing out.
+  function animate(from,to,mode){
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    animating=true;
+    coverEl.classList.add('anim');
+    statusEl.textContent=mode==='add'?'Adding...':'Subtracting...';
+    const span=Math.max(Math.abs(from),Math.abs(to));
+    const dur=reduce?300:(from===to?500:3200), t0=performance.now();
+    const ease=t=>1-Math.pow(1-t,3);
+    function frame(now){
+      const t=Math.min(1,(now-t0)/dur), e=ease(t);
+      const cur=from+(to-from)*e;
+      paint(cur,span); setRemaining(cur*60000);
+      if(t<1) requestAnimationFrame(frame);
+      else{
+        animating=false;
+        coverEl.classList.remove('anim');
+        render();
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  $('add').onclick=()=>start('add');
+  $('sub').onclick=()=>start('sub');
+  $('stop').onclick=stop;
+  $('reset').onclick=()=>{
+    if(state.run||!state.total) return;
+    if(!confirm('Reset the total to zero?')) return;
+    state.total=0; save(); render();
+  };
+
+  // settings (hours + minutes)
+  const maxH=$('maxH'), maxM=$('maxM'), sPanel=$('settings'), sBtn=$('settingsBtn');
+  maxH.value=Math.floor(state.maxMin/60); maxM.value=state.maxMin%60;
+  const setH=$('setH'), setM=$('setM'), setNeg=$('setNeg'), setMsg=$('setMsg');
+  function fillSet(){
+    const c=Math.trunc(liveTotal()/60000), a=Math.abs(c);
+    setH.value=Math.floor(a/60); setM.value=a%60; setNeg.checked=c<0;
+  }
+  sBtn.onclick=()=>{
+    const open=sPanel.hidden; sPanel.hidden=!open; sBtn.setAttribute('aria-expanded',open);
+    if(open){ fillSet(); setMsg.textContent=''; }
+  };
+  $('setBtn').onclick=()=>{
+    const h=parseInt(setH.value||'0',10), m=parseInt(setM.value||'0',10);
+    if(!(h>=0&&h<=99&&m>=0&&m<=59)){ setMsg.textContent='Enter 0 to 99 hours and 0 to 59 minutes.'; return; }
+    checkDay();
+    const neg=setNeg.checked&&(h||m);
+    state.total=(neg?-1:1)*(h*60+m)*60000;
+    if(state.run) state.run.start=Date.now(); // a running timer carries on from the new value
+    save();
+    if(!animating) render();
+    setMsg.textContent='Counter set to '+(neg?'-':'')+(h?h+'h '+String(m).padStart(2,'0')+'m':m+'m')+'.';
+  };
+  function onMax(){
+    const h=parseInt(maxH.value||'0',10), m=parseInt(maxM.value||'0',10);
+    if(!(h>=0&&h<=99&&m>=0&&m<=59)||h*60+m<1) return;
+    state.maxMin=h*60+m; save();
+    if(!animating){ paint(Math.trunc(state.total/60000)); setRemaining(liveTotal()); }
+  }
+  maxH.oninput=onMax; maxM.oninput=onMax;
+
+  setInterval(render,1000);
+  document.addEventListener('visibilitychange',render);
+
+  // theme
+  const root=document.documentElement, tb=$('theme');
+  function setTheme(t){ root.dataset.theme=t; tb.textContent=t==='dark'?'Light mode':'Dark mode'; try{localStorage.setItem(THEME,t);}catch(e){} }
+  let saved=null; try{saved=localStorage.getItem(THEME);}catch(e){}
+  setTheme(saved||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+  tb.onclick=()=>setTheme(root.dataset.theme==='dark'?'light':'dark');
+
+  render();
+})();
+</script>
+</body>
+</html>
