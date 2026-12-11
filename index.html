@@ -107,6 +107,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     <span class="below" id="below"></span>
   </div>
   <p id="barLabel"><span id="pct">0% of 8h</span> <span id="remaining">(8h 00m remaining)</span></p>
+  <p id="saveWarn" role="alert" hidden style="color:hsl(0 85% var(--l));font-weight:700;margin:0 0 12px">This browser is not saving your time (private browsing or storage turned off). It will be lost when you close the page.</p>
   <p id="status">Choose Add or Subtract to start.</p>
 
   <div id="idle" class="row">
@@ -141,6 +142,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     <label class="chk" style="font-weight:400"><input type="checkbox" id="setNeg"> Negative (below zero)</label>
     <button class="act setbtn" id="setBtn">Set counter</button>
     <p id="setMsg" role="status"></p>
+    <p class="sep">Your total, a running timer, your settings and the theme are saved in this browser and stay after you close the page. They are not shared with other browsers or devices.</p>
   </div>
 </main>
 
@@ -157,9 +159,19 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   let state={total:0,run:null,day:today(),maxMin:480};
   let animating=false;
 
-  try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&typeof s.total==='number') state=Object.assign(state,s); }catch(e){}
-  if(!(state.maxMin>=1)) state.maxMin=Math.round((typeof state.max==='number'&&state.max>0?state.max:8)*60);
-  const save=()=>{ try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){} };
+  // Everything is kept in this browser's localStorage, so it survives closing the tab or restarting.
+  function load(){
+    try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&typeof s.total==='number') state=Object.assign(state,s); }catch(e){}
+    if(!(state.maxMin>=1)) state.maxMin=Math.round((typeof state.max==='number'&&state.max>0?state.max:8)*60);
+  }
+  load();
+  const save=()=>{
+    let ok=true;
+    try{ localStorage.setItem(KEY,JSON.stringify(state)); ok=localStorage.getItem(KEY)!==null; }catch(e){ ok=false; }
+    $('saveWarn').hidden=ok;
+  };
+  // Ask the browser to keep this data instead of clearing it when space runs low.
+  try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 
   // Hours are left out when there are none: "30m", not "0h 30m".
   const fmt=ms=>{ const m=Math.floor(Math.max(0,ms)/60000), h=Math.floor(m/60); return h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m'; };
@@ -344,6 +356,14 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     if(!animating){ paint(Math.trunc(state.total/60000)); setRemaining(liveTotal()); }
   }
   maxH.oninput=onMax; maxM.oninput=onMax;
+
+  // Another open tab changed the data: pick it up so this tab never saves over it with old values.
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY) return;
+    load();
+    maxH.value=Math.floor(state.maxMin/60); maxM.value=state.maxMin%60;
+    render();
+  });
 
   setInterval(render,1000);
   document.addEventListener('visibilitychange',render);
