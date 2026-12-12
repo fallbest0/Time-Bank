@@ -47,7 +47,7 @@ h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
   font-size:clamp(3.4rem,17vw,5rem);font-weight:700;line-height:var(--u);
   margin:8px auto 4px;color:hsl(120 85% var(--l));
   /* Box around the number: its border uses the text color, so it changes color with it. */
-  width:fit-content;max-width:100%;padding:.12em .3em;
+  width:fit-content;padding:.12em .3em;
   border:.06em solid currentColor;border-radius:.28em;
   font-variant-numeric:tabular-nums;
 }
@@ -107,11 +107,11 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </style>
 </head>
 <body>
-<span class="version" aria-label="Version 1.0.3">v1.0.3</span>
+<span class="version" aria-label="Version 1.0.4">v1.0.4</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
-  <div id="total" role="img" aria-label="0 hours 0 minutes"></div>
+  <div id="total" role="img" aria-label="0 seconds"></div>
   <div class="bar" id="bar" role="progressbar" aria-label="Share of maximum daily time" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
     <div class="layer grad"></div>
     <div class="layer blue" id="blue"></div>
@@ -213,16 +213,16 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   const signStrip=document.createElement('span'); signStrip.className='strip';
   [String.fromCharCode(8722),''].forEach(t=>{ const it=document.createElement('i'); it.textContent=t; signStrip.appendChild(it); });
   signD.appendChild(signStrip);
-  const hT=mkDigit(10,true), hO=mkDigit(10,true), mT=mkDigit(6,true), mO=mkDigit(10);
-  const hUnit=mkUnit('h'), mUnit=mkUnit('m');
-  totalEl.append(signD,hT.el,hO.el,hUnit,mT.el,mO.el,mUnit);
+  const hT=mkDigit(10,true), hO=mkDigit(10,true), mT=mkDigit(6,true), mO=mkDigit(10,true), sT=mkDigit(6,true), sO=mkDigit(10);
+  const hUnit=mkUnit('h'), mUnit=mkUnit('m'), sUnit=mkUnit('s');
+  totalEl.append(signD,hT.el,hO.el,hUnit,mT.el,mO.el,mUnit,sT.el,sO.el,sUnit);
 
   /* Leading digits come and go smoothly: a digit that is no longer needed rolls on past its 0
      into a blank while its slot closes; a new one rolls in from blank while its slot opens.
      pres = how present each leading digit is right now (0 gone, 1 shown); it eases toward target. */
   const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const leads=[['hT',hT],['hO',hO],['mT',mT]];
-  const pres={hT:0,hO:0,mT:0}, target={hT:0,hO:0,mT:0};
+  const leads=[['hT',hT],['hO',hO],['mT',mT],['mO',mO],['sT',sT]];
+  const pres={hT:0,hO:0,mT:0,mO:0,sT:0}, target={hT:0,hO:0,mT:0,mO:0,sT:0};
   let presReady=false, presRaf=0, presLast=0, rollSg=1;
   function applyPres(){
     for(const [k,dg] of leads){
@@ -231,10 +231,28 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       // Same direction the digits roll in: down while counting down, up while counting up.
       dg.roll.style.transform='translateY(calc(var(--u) * '+(rollSg*(1-e))+'))';
     }
-    const v=pres.hO, e=v*v*(3-2*v);
-    hUnit.style.opacity=e; hUnit.style.maxWidth=(e*2)+'em';
-    hUnit.style.marginLeft=(.1*e)+'em'; hUnit.style.marginRight=(.45*e)+'em';
+    // A unit (h, m) comes and goes with the digit just before it.
+    for(const [u,k] of [[hUnit,'hO'],[mUnit,'mO']]){
+      const v=pres[k], e=v*v*(3-2*v);
+      u.style.opacity=e; u.style.maxWidth=(e*2)+'em';
+      u.style.marginLeft=(.1*e)+'em'; u.style.marginRight=(.45*e)+'em';
+    }
+    fitTotal();
   }
+
+  /* With seconds the number can get wide (-99h 59m 59s). Shrink the text just enough to fit
+     the card, and grow it back when the number gets shorter. Every size inside is in em,
+     so the width scales with the font size and one measurement is enough. */
+  const baseSize=()=>Math.min(80,Math.max(54.4,innerWidth*.17)); // same as the CSS clamp
+  function fitTotal(){
+    const box=totalEl.parentElement, cs=getComputedStyle(box);
+    const avail=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
+    const f=parseFloat(totalEl.style.fontSize)||parseFloat(getComputedStyle(totalEl).fontSize);
+    const em=totalEl.getBoundingClientRect().width/f;
+    const next=Math.min(baseSize(),avail/em);
+    if(Math.abs(next-f)>.25) totalEl.style.fontSize=next+'px';
+  }
+  addEventListener('resize',fitTotal);
   function presStep(now){
     const dt=presLast?now-presLast:16; presLast=now;
     const r=dt/(reduceMotion()?120:450);
@@ -258,33 +276,41 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   }
 
   let lastLabel='';
-  // c = minutes (can be fractional while animating, negative when below zero)
+  // c = seconds (can be fractional while animating, negative when below zero)
   // Leading digits follow the number as it rolls: one rolls out as soon as the number drops
-  // below what needs it (under 10m, 1h or 10h) and rolls back in as soon as it climbs past.
+  // below what needs it (under 10s, 1m, 10m, 1h or 10h) and rolls back in as soon as it climbs past.
   function setOdo(c){
     const a=Math.abs(c);
+    // Each digit's position; a digit rolls on to the next value while the one after it goes 9 -> 0 (or 5 -> 0).
     const P0=a%10;
     const P1=(Math.floor(a/10)%6)+clamp(P0-9,0,1);
     const P2=(Math.floor(a/60)%10)+clamp(P1-5,0,1);
-    const P3=(Math.floor(a/600)%10)+clamp(P2-9,0,1);
+    const P3=(Math.floor(a/600)%6)+clamp(P2-9,0,1);
+    const P4=(Math.floor(a/3600)%10)+clamp(P3-5,0,1);
+    const P5=(Math.floor(a/36000)%10)+clamp(P4-9,0,1);
     const sg=c<0?-1:1; // signed position: going below zero keeps rolling the same way
     const put=(dg,p)=>{ dg.strip.style.transform='translateY(calc(var(--u) * '+(-(sg*p+dg.n))+'))'; };
-    put(mO,P0); put(mT,P1); put(hO,P2); put(hT,P3);
+    put(sO,P0); put(sT,P1); put(mO,P2); put(mT,P3); put(hO,P4); put(hT,P5);
     const q=clamp(-c,0,1);
     signStrip.style.transform='translateY(calc(var(--u) * '+(-(1-q))+'))';
     signD.style.width=(q*0.5)+'em';
-    const sp=Math.trunc(a);
-    const showH=sp>=60, showHT=sp>=600, showMT=showH||sp>=10;
-    setPres({hT:showHT?1:0,hO:showH?1:0,mT:showMT?1:0},sg);
-    const t=Math.trunc(a), hrs=Math.floor(t/60);
-    const label=(c<=-1?'minus ':'')+(hrs?hrs+' hours ':'')+(t%60)+' minutes';
+    // Shown as 7s, 45s, 3m 07s, 12m 07s, 1h 02m 07s: no leading zeros on the first part.
+    const t=Math.trunc(a);
+    const showH=t>=3600, showHT=t>=36000, showM=t>=60, showMT=showH||t>=600, showST=showM||t>=10;
+    setPres({hT:showHT?1:0,hO:showH?1:0,mT:showMT?1:0,mO:showM?1:0,sT:showST?1:0},sg);
+    fitTotal();
+    const hrs=Math.floor(t/3600), mins=Math.floor(t/60)%60;
+    const label=(t>=1&&c<0?'minus ':'')+(hrs?hrs+' hours ':'')+(hrs||mins?mins+' minutes ':'')+(t%60)+' seconds';
     if(label!==lastLabel){ lastLabel=label; totalEl.setAttribute('aria-label',label); }
   }
+  // Seconds-level text for the same number, e.g. "3m 07s below zero".
+  const fmtSec=sec=>{ const t=Math.floor(Math.abs(sec)), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s2=String(t%60).padStart(2,'0');
+    return h?h+'h '+String(m).padStart(2,'0')+'m '+s2+'s':m?m+'m '+s2+'s':(t%60)+'s'; };
 
-  // Color follows how full the day is: green (0) -> yellow (half) -> red (full). Below -0h 01m it fades to blue.
+  // Color follows how full the day is: green (0) -> yellow (half) -> red (full). Below zero it fades to blue over the first minute.
   function setColor(c){
-    const r=clamp(c/state.maxMin,0,1);
-    const b=c<0?Math.min(1,-c):0;
+    const r=clamp(c/(state.maxMin*60),0,1);
+    const b=c<0?Math.min(1,-c/60):0;
     const hue=Math.round(120*(1-r)+95*b);
     totalEl.style.color='hsl('+hue+' 85% var(--l))';
     blueEl.style.opacity=b;
@@ -292,11 +318,11 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 
   function setBar(c){
     // Below zero the bar stays empty; the extra room shows how far below zero you are.
-    const frac=Math.max(0,c)/state.maxMin;
+    const frac=Math.max(0,c)/(state.maxMin*60);
     coverEl.style.width=(100-Math.min(100,frac*100))+'%';
     const neg=c<=-1;
     $('bar').classList.toggle('neg',neg);
-    if(neg) $('below').textContent=fmt(-c*60000)+' below zero';
+    if(neg) $('below').textContent=fmtSec(c)+' below zero';
     const pct=Math.round(frac*100);
     $('bar').setAttribute('aria-valuenow',clamp(pct,0,100));
     $('pct').textContent=pct+'% of '+fmtMax();
@@ -322,7 +348,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   function render(){
     if(animating) return;
     checkDay();
-    paint(Math.trunc(state.total/60000));
+    paint(Math.trunc(state.total/1000));
     setRemaining(liveTotal());
     const r=state.run;
     $('idle').hidden=!!r; $('running').hidden=!r;
@@ -344,7 +370,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const next=r.mode==='add'?old+elapsed:old-elapsed;
     state.total=next; state.run=null; save();
     $('idle').hidden=false; $('running').hidden=true;
-    animate(Math.trunc(old/60000),Math.trunc(next/60000),r.mode);
+    animate(Math.trunc(old/1000),Math.trunc(next/1000),r.mode);
   }
 
   // Digits roll like an odometer from the old total to the new one, easing out.
@@ -358,7 +384,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     function frame(now){
       const t=Math.min(1,(now-t0)/dur), e=ease(t);
       const cur=from+(to-from)*e;
-      paint(cur); setRemaining(cur*60000);
+      paint(cur); setRemaining(cur*1000);
       if(t<1) requestAnimationFrame(frame);
       else{
         animating=false;
@@ -405,7 +431,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const h=parseInt(maxH.value||'0',10), m=parseInt(maxM.value||'0',10);
     if(!(h>=0&&h<=99&&m>=0&&m<=59)||h*60+m<1) return;
     state.maxMin=h*60+m; save();
-    if(!animating){ paint(Math.trunc(state.total/60000)); setRemaining(liveTotal()); }
+    if(!animating){ paint(Math.trunc(state.total/1000)); setRemaining(liveTotal()); }
   }
   maxH.oninput=onMax; maxM.oninput=onMax;
 
