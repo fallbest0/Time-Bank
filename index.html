@@ -136,7 +136,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   </div>
 
   <div id="running" hidden>
-    <p id="elapsed">0h 00m</p>
+    <p id="elapsed">0s</p>
     <p id="mode" style="color:var(--muted);margin:0 0 20px"></p>
     <button class="act" id="stop" style="width:100%">Stop</button>
   </div>
@@ -399,7 +399,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const r=state.run;
     $('idle').hidden=!!r; $('running').hidden=!r;
     if(r){
-      $('elapsed').textContent=fmt(Date.now()-r.start);
+      $('elapsed').textContent=fmtSec((Date.now()-r.start)/1000);
       const mt=MODE_TEXT[r.mode]||MODE_TEXT.sub;
       $('mode').textContent=mt[1]+(r.mode==='other'?' Takes off '+fmtSec((Date.now()-r.start)*OTHER_RATE/1000)+' so far.':'');
       statusEl.textContent=mt[0];
