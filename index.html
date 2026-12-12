@@ -107,7 +107,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </style>
 </head>
 <body>
-<span class="version" aria-label="Version 1.0.2">v1.0.2</span>
+<span class="version" aria-label="Version 1.0.3">v1.0.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -259,8 +259,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 
   let lastLabel='';
   // c = minutes (can be fractional while animating, negative when below zero)
-  // span = the largest size the number reaches (so digits stay put during a roll)
-  function setOdo(c,span){
+  // Leading digits follow the number as it rolls: one rolls out as soon as the number drops
+  // below what needs it (under 10m, 1h or 10h) and rolls back in as soon as it climbs past.
+  function setOdo(c){
     const a=Math.abs(c);
     const P0=a%10;
     const P1=(Math.floor(a/10)%6)+clamp(P0-9,0,1);
@@ -272,7 +273,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const q=clamp(-c,0,1);
     signStrip.style.transform='translateY(calc(var(--u) * '+(-(1-q))+'))';
     signD.style.width=(q*0.5)+'em';
-    const sp=Math.trunc(span===undefined?a:span);
+    const sp=Math.trunc(a);
     const showH=sp>=60, showHT=sp>=600, showMT=showH||sp>=10;
     setPres({hT:showHT?1:0,hO:showH?1:0,mT:showMT?1:0},sg);
     const t=Math.trunc(a), hrs=Math.floor(t/60);
@@ -301,7 +302,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     $('pct').textContent=pct+'% of '+fmtMax();
   }
 
-  const paint=(c,span)=>{ setOdo(c,span); setColor(c); setBar(c); };
+  const paint=c=>{ setOdo(c); setColor(c); setBar(c); };
 
   // Time left until the maximum. While a timer runs, it counts live.
   function setRemaining(ms){
@@ -352,13 +353,12 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     animating=true;
     coverEl.classList.add('anim');
     statusEl.textContent=mode==='add'?'Adding...':'Subtracting...';
-    const span=Math.max(Math.abs(from),Math.abs(to));
     const dur=reduce?300:(from===to?500:3200), t0=performance.now();
     const ease=t=>1-Math.pow(1-t,3);
     function frame(now){
       const t=Math.min(1,(now-t0)/dur), e=ease(t);
       const cur=from+(to-from)*e;
-      paint(cur,span); setRemaining(cur*60000);
+      paint(cur); setRemaining(cur*60000);
       if(t<1) requestAnimationFrame(frame);
       else{
         animating=false;
