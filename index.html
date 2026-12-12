@@ -6,7 +6,7 @@
 <title>Time Bank</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f3f5f1; --card:#ffffff; --text:#1b2420; --muted:#5c6b64; --line:#d9dfd9;
@@ -43,6 +43,8 @@ h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
 /* Rolling-digit (odometer) counter */
 #total{
   --u:1.15em;
+  --dw:.66em; /* width of one digit slot: fits Figtree's widest digit */
+  font-family:"Figtree","Atkinson Hyperlegible",system-ui,sans-serif;
   display:flex;justify-content:center;align-items:center;
   font-size:clamp(3.4rem,17vw,5rem);font-weight:700;line-height:var(--u);
   margin:8px auto 4px;color:hsl(120 85% var(--l));
@@ -53,16 +55,19 @@ h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
   transition:color .35s;
 }
 .digit{
-  display:block;width:.62em;height:var(--u);overflow:hidden;text-align:center;
+  display:block;width:var(--dw);height:var(--u);overflow:hidden;text-align:center;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);
           mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 88%,transparent 100%);
 }
 .strip{display:block;will-change:transform}
 .strip i{display:block;height:var(--u);font-style:normal}
-.unit{font-size:.26em;font-weight:400;color:var(--muted);align-self:flex-end;padding-bottom:.5em;margin:0 .45em 0 .1em;line-height:1;overflow:hidden;white-space:nowrap}
+/* A unit (h, m, s) sits in a box as tall as a digit, with the same line height and font size,
+   so its small letter lands on exactly the same baseline as the numbers. */
+.unit{display:block;height:var(--u);line-height:var(--u);font-weight:400;color:var(--muted);margin:0 .117em 0 .026em;overflow:hidden;white-space:nowrap}
+.unit > span{font-size:.26em;line-height:1}
 /* A leading digit's roller: it slides in or out of its slot while the slot opens or closes. */
 .digit.lead{display:flex;justify-content:flex-end}
-.roller{display:block;flex:none;width:.62em;height:var(--u);will-change:transform}
+.roller{display:block;flex:none;width:var(--dw);height:var(--u);will-change:transform}
 .digit.sign{width:0}
 
 /* Gradient bar: green (empty) to red (full), fading to blue when negative */
@@ -114,7 +119,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.1.4">v1.1.4</span>
+<span class="version" aria-label="Version 1.1.5">v1.1.5</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -214,7 +219,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     else d.appendChild(s);
     return {el:d,strip:s,roll:r,n};
   }
-  const mkUnit=t=>{ const u=document.createElement('span'); u.className='unit'; u.textContent=t; return u; };
+  const mkUnit=t=>{ const u=document.createElement('span'); u.className='unit'; const l=document.createElement('span'); l.textContent=t; u.appendChild(l); return u; };
   // The minus sign is its own roller: it slides in and out like a digit, and the slot opens to make room.
   const signD=document.createElement('span'); signD.className='digit sign';
   const signStrip=document.createElement('span'); signStrip.className='strip';
@@ -234,15 +239,15 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   function applyPres(){
     for(const [k,dg] of leads){
       const v=pres[k], e=v*v*(3-2*v); // smoothstep
-      dg.el.style.width=(e*.62)+'em';
+      dg.el.style.width='calc(var(--dw) * '+e+')';
       // Same direction the digits roll in: down while counting down, up while counting up.
       dg.roll.style.transform='translateY(calc(var(--u) * '+(rollSg*(1-e))+'))';
     }
     // A unit (h, m) comes and goes with the digit just before it.
     for(const [u,k] of [[hUnit,'hO'],[mUnit,'mO']]){
       const v=pres[k], e=v*v*(3-2*v);
-      u.style.opacity=e; u.style.maxWidth=(e*2)+'em';
-      u.style.marginLeft=(.1*e)+'em'; u.style.marginRight=(.45*e)+'em';
+      u.style.opacity=e; u.style.maxWidth=(e*.6)+'em';
+      u.style.marginLeft=(.026*e)+'em'; u.style.marginRight=(.117*e)+'em';
     }
     fitTotal();
   }
