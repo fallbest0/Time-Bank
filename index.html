@@ -50,6 +50,7 @@ h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
   width:fit-content;padding:.12em .3em;
   border:.06em solid currentColor;border-radius:.28em;
   font-variant-numeric:tabular-nums;
+  transition:color .35s;
 }
 .digit{
   display:block;width:.62em;height:var(--u);overflow:hidden;text-align:center;
@@ -84,7 +85,12 @@ button.act{
   flex:1 1 140px;font:inherit;font-size:1.15rem;font-weight:700;padding:16px 20px;border-radius:14px;
   border:2px solid var(--btn);background:var(--btn);color:var(--btn-text);cursor:pointer;
 }
-button.act.alt{background:transparent;color:var(--text)}
+/* Add, Subtract and Other share one row, each in its own color. */
+#idle{gap:8px;flex-wrap:nowrap}
+#idle button.act{flex:1 1 0;min-width:0;padding:16px 6px;font-size:1.05rem}
+#add{background:#c62828;border-color:#c62828;color:#fff}
+#sub{background:#1d5fd1;border-color:#1d5fd1;color:#fff}
+#other{background:#f2c418;border-color:#f2c418;color:#1b2420}
 button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .reset{margin-top:20px;background:none;border:none;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer;padding:8px}
 .links{display:flex;gap:16px;justify-content:center;margin-top:12px}
@@ -107,7 +113,8 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </style>
 </head>
 <body>
-<span class="version" aria-label="Version 1.0.4">v1.0.4</span>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
+<span class="version" aria-label="Version 1.1">v1.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -118,17 +125,18 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     <div class="cover" id="cover"></div>
     <span class="below" id="below"></span>
   </div>
-  <p id="barLabel"><span id="pct">0% of 8h</span> <span id="remaining">(8h 00m remaining)</span></p>
+  <p id="barLabel"><span id="pct">0%</span> <span aria-hidden="true">•</span> <span id="remaining">8h 00m remaining</span></p>
   <p id="saveWarn" role="alert" hidden style="color:hsl(0 85% var(--l));font-weight:700;margin:0 0 12px">This browser is not saving your time (private browsing or storage turned off). It will be lost when you close the page.</p>
   <p id="status">Choose Add or Subtract to start.</p>
 
   <div id="idle" class="row">
-    <button class="act" id="add">Add time</button>
-    <button class="act alt" id="sub">Subtract</button>
+    <button class="act" id="add">Add</button>
+    <button class="act" id="sub">Subtract</button>
+    <button class="act" id="other">Other</button>
   </div>
 
   <div id="running" hidden>
-    <p id="elapsed">0h 00m</p>
+    <p id="elapsed">0s</p>
     <p id="mode" style="color:var(--muted);margin:0 0 20px"></p>
     <button class="act" id="stop" style="width:100%">Stop</button>
   </div>
@@ -187,7 +195,6 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 
   // Hours are left out when there are none: "30m", not "0h 30m".
   const fmt=ms=>{ const m=Math.floor(Math.max(0,ms)/60000), h=Math.floor(m/60); return h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m'; };
-  const fmtMax=()=>{ const h=Math.floor(state.maxMin/60), m=state.maxMin%60; return h?(m?h+'h '+String(m).padStart(2,'0')+'m':h+'h'):m+'m'; };
 
   // New day: total goes back to zero. A run that crosses midnight continues from midnight.
   function checkDay(){
@@ -275,6 +282,32 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     }
   }
 
+  /* Motion blur: each digit has its own vertical-only blur, set from how far it moved since the
+     last frame. Fast digits smear, slow ones stay sharp, and it clears when the roll stops. */
+  const SVGNS='http://www.w3.org/2000/svg', blurDefs=$('blurDefs');
+  let blurId=0;
+  function addBlur(dg){
+    const f=document.createElementNS(SVGNS,'filter'), g=document.createElementNS(SVGNS,'feGaussianBlur');
+    f.id='mb'+(blurId++); f.setAttribute('x','-10%'); f.setAttribute('width','120%'); f.setAttribute('y','-20%'); f.setAttribute('height','140%');
+    g.setAttribute('stdDeviation','0 0'); f.appendChild(g); blurDefs.appendChild(f);
+    dg.blur={node:g,id:f.id,y:null,t:0,on:false};
+  }
+  function blurFor(dg,y){
+    const b=dg.blur, now=performance.now();
+    let d=b.y===null?0:Math.abs(y-b.y);
+    if(d>dg.n/2) d=Math.abs(d-dg.n); // the strip wrapped around (9 -> 0): that jump is not motion
+    const dt=b.t?Math.max(8,now-b.t):16.7;
+    b.y=y; b.t=now;
+    if(!animating||reduceMotion()) d=0;
+    // Digit heights moved per 60fps frame -> blur size in px, capped so digits stay readable.
+    const uPx=parseFloat(getComputedStyle(totalEl).fontSize)*1.15;
+    const sd=Math.min(.16*uPx, d*(16.7/dt)*uPx*.45);
+    if(sd<.4){ if(b.on){ dg.strip.style.filter=''; b.on=false; } return; }
+    b.node.setAttribute('stdDeviation','0 '+sd.toFixed(1));
+    if(!b.on){ dg.strip.style.filter='url(#'+b.id+')'; b.on=true; }
+  }
+  [hT,hO,mT,mO,sT,sO].forEach(addBlur);
+
   let lastLabel='';
   // c = seconds (can be fractional while animating, negative when below zero)
   // Leading digits follow the number as it rolls: one rolls out as soon as the number drops
@@ -289,7 +322,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const P4=(Math.floor(a/3600)%10)+clamp(P3-5,0,1);
     const P5=(Math.floor(a/36000)%10)+clamp(P4-9,0,1);
     const sg=c<0?-1:1; // signed position: going below zero keeps rolling the same way
-    const put=(dg,p)=>{ dg.strip.style.transform='translateY(calc(var(--u) * '+(-(sg*p+dg.n))+'))'; };
+    const put=(dg,p)=>{ const y=-(sg*p+dg.n); dg.strip.style.transform='translateY(calc(var(--u) * '+y+'))'; blurFor(dg,y); };
     put(sO,P0); put(sT,P1); put(mO,P2); put(mT,P3); put(hO,P4); put(hT,P5);
     const q=clamp(-c,0,1);
     signStrip.style.transform='translateY(calc(var(--u) * '+(-(1-q))+'))';
@@ -312,7 +345,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const r=clamp(c/(state.maxMin*60),0,1);
     const b=c<0?Math.min(1,-c/60):0;
     const hue=Math.round(120*(1-r)+95*b);
-    totalEl.style.color='hsl('+hue+' 85% var(--l))';
+    // Over the maximum the counter (and its box) turns gray.
+    const over=c>state.maxMin*60;
+    totalEl.style.color=over?'hsl(0 0% var(--l))':'hsl('+hue+' 85% var(--l))';
     blueEl.style.opacity=b;
   }
 
@@ -325,7 +360,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     if(neg) $('below').textContent=fmtSec(c)+' below zero';
     const pct=Math.round(frac*100);
     $('bar').setAttribute('aria-valuenow',clamp(pct,0,100));
-    $('pct').textContent=pct+'% of '+fmtMax();
+    $('pct').textContent=pct+'%';
   }
 
   const paint=c=>{ setOdo(c); setColor(c); setBar(c); };
@@ -333,16 +368,27 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   // Time left until the maximum. While a timer runs, it counts live.
   function setRemaining(ms){
     const left=Math.max(0,state.maxMin*60000-ms);
-    $('remaining').textContent='('+fmt(left)+' remaining)';
+    // Past the maximum, say how far over instead.
+    const over=ms-state.maxMin*60000;
+    $('remaining').textContent=over>=60000?fmt(over)+' over':fmt(left)+' remaining';
     // Within 15 minutes of the limit the screen fades toward pure red (#FF0000 at 0).
     const alarm=clamp(1-left/(15*60000),0,1);
     document.body.style.setProperty('--alarm',alarm);
   }
+  // How much a timer changes the total: Add adds it all, Subtract takes it all off,
+  // Other takes off one fifth (5m running = 1m off).
+  const OTHER_RATE=0.2;
+  const delta=(mode,e)=>mode==='add'?e:mode==='other'?-e*OTHER_RATE:-e;
+  const MODE_TEXT={
+    add:['Stopwatch running','Adding time. Keeps counting while you are away.','Adding...'],
+    sub:['Subtract timer running','Subtracting time. Keeps counting while you are away.','Subtracting...'],
+    other:['Other timer running','Subtracting one fifth of this time. Keeps counting while you are away.','Subtracting...']
+  };
   function liveTotal(){
     const r=state.run;
     if(!r) return state.total;
     const e=Date.now()-r.start;
-    return state.total+(r.mode==='add'?e:-e);
+    return state.total+delta(r.mode,e);
   }
 
   function render(){
@@ -353,9 +399,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const r=state.run;
     $('idle').hidden=!!r; $('running').hidden=!r;
     if(r){
-      $('elapsed').textContent=fmt(Date.now()-r.start);
-      $('mode').textContent=r.mode==='add'?'Adding time. Keeps counting while you are away.':'Subtracting time. Keeps counting while you are away.';
-      statusEl.textContent=r.mode==='add'?'Stopwatch running':'Subtract timer running';
+      $('elapsed').textContent=fmtSec((Date.now()-r.start)/1000);
+      const mt=MODE_TEXT[r.mode]||MODE_TEXT.sub;
+      $('mode').textContent=mt[1]+(r.mode==='other'?' Takes off '+fmtSec((Date.now()-r.start)*OTHER_RATE/1000)+' so far.':'');
+      statusEl.textContent=mt[0];
     }else if(!state.total){ statusEl.textContent='Choose Add or Subtract to start.'; }
     else statusEl.textContent='Stopped';
   }
@@ -367,7 +414,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const r=state.run; if(!r) return;
     const elapsed=Date.now()-r.start;
     const old=state.total;
-    const next=r.mode==='add'?old+elapsed:old-elapsed;
+    const next=old+delta(r.mode,elapsed);
     state.total=next; state.run=null; save();
     $('idle').hidden=false; $('running').hidden=true;
     animate(Math.trunc(old/1000),Math.trunc(next/1000),r.mode);
@@ -378,7 +425,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
     animating=true;
     coverEl.classList.add('anim');
-    statusEl.textContent=mode==='add'?'Adding...':'Subtracting...';
+    statusEl.textContent=(MODE_TEXT[mode]||MODE_TEXT.sub)[2];
     const dur=reduce?300:(from===to?500:3200), t0=performance.now();
     const ease=t=>1-Math.pow(1-t,3);
     function frame(now){
@@ -397,6 +444,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 
   $('add').onclick=()=>start('add');
   $('sub').onclick=()=>start('sub');
+  $('other').onclick=()=>start('other');
   $('stop').onclick=stop;
   $('reset').onclick=()=>{
     if(state.run||!state.total) return;
