@@ -82,9 +82,6 @@ h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
 .cover{position:absolute;top:0;bottom:0;right:0;width:100%;background:var(--line);transition:width .4s ease-out}
 .cover.anim{transition:none}
 .bar{transition:height .35s ease-out}
-.bar.neg{height:30px}
-.below{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.95rem;font-weight:700;color:var(--text);opacity:0;transition:opacity .3s;pointer-events:none}
-.bar.neg .below{opacity:1}
 #barLabel{color:var(--muted);font-size:1rem;margin:0 0 12px}
 
 #status{min-height:1.5em;color:var(--muted);font-size:1.1rem;margin:0 0 24px}
@@ -123,7 +120,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.1.6">v1.1.6</span>
+<span class="version" aria-label="Version 1.1.7">v1.1.7</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -132,7 +129,6 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     <div class="layer grad"></div>
     <div class="layer blue" id="blue"></div>
     <div class="cover" id="cover"></div>
-    <span class="below" id="below"></span>
   </div>
   <p id="barLabel"><span id="pct">0%</span> <span aria-hidden="true">•</span> <span id="remaining">8h 00m remaining</span></p>
   <p id="saveWarn" role="alert" hidden style="color:hsl(0 85% var(--l));font-weight:700;margin:0 0 12px">This browser is not saving your time (private browsing or storage turned off). It will be lost when you close the page.</p>
@@ -349,7 +345,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const label=(t>=1&&c<0?'minus ':'')+(hrs?hrs+' hours ':'')+(hrs||mins?mins+' minutes ':'')+(t%60)+' seconds';
     if(label!==lastLabel){ lastLabel=label; totalEl.setAttribute('aria-label',label); }
   }
-  // Seconds-level text for the same number, e.g. "3m 07s below zero".
+  // Seconds-level text, e.g. "3m 07s".
   const fmtSec=sec=>{ const t=Math.floor(Math.abs(sec)), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s2=String(t%60).padStart(2,'0');
     return h?h+'h '+String(m).padStart(2,'0')+'m '+s2+'s':m?m+'m '+s2+'s':(t%60)+'s'; };
 
@@ -365,12 +361,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   }
 
   function setBar(c){
-    // Below zero the bar stays empty; the extra room shows how far below zero you are.
+    // Below zero the bar stays empty.
     const frac=Math.max(0,c)/(state.maxMin*60);
     coverEl.style.width=(100-Math.min(100,frac*100))+'%';
-    const neg=c<=-1;
-    $('bar').classList.toggle('neg',neg);
-    if(neg) $('below').textContent=fmtSec(c)+' below zero';
     const pct=Math.round(frac*100);
     $('bar').setAttribute('aria-valuenow',clamp(pct,0,100));
     $('pct').textContent=pct+'%';
