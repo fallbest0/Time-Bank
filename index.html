@@ -21,7 +21,7 @@
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{
-  background:color-mix(in srgb,#FF0000 calc(var(--alarm,0)*100%),var(--bg));color:var(--text);
+  background:var(--bg);color:var(--text);
   font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));
@@ -114,7 +114,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.1.2">v1.1.2</span>
+<span class="version" aria-label="Version 1.1.3">v1.1.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -375,9 +375,6 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     // Past the maximum, say how far over instead.
     const over=ms-state.maxMin*60000;
     $('remaining').textContent=over>=60000?fmt(over)+' over':fmt(left)+' remaining';
-    // Within 15 minutes of the limit the screen fades toward pure red (#FF0000 at 0).
-    const alarm=clamp(1-left/(15*60000),0,1);
-    document.body.style.setProperty('--alarm',alarm);
   }
   // How much a timer changes the total: Add adds it all, Subtract takes it all off,
   // Other takes off one fifth (5m running = 1m off).
