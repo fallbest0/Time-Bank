@@ -114,7 +114,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.1">v1.1</span>
+<span class="version" aria-label="Version 1.1.1">v1.1.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -426,8 +426,14 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     animating=true;
     coverEl.classList.add('anim');
     statusEl.textContent=(MODE_TEXT[mode]||MODE_TEXT.sub)[2];
-    const dur=reduce?300:(from===to?500:3200), t0=performance.now();
-    const ease=t=>1-Math.pow(1-t,3);
+    /* Ease out so the roll always settles gently, however far it goes. A fixed curve stopped
+       abruptly on long rolls: going 0 -> 5h the seconds digit was still spinning ~40 numbers
+       per second just before it stopped. Here the curve gets steeper with distance, chosen so
+       the very last number always takes about SETTLE ms, and longer rolls get a little more time. */
+    const D=Math.abs(to-from), SETTLE=400;
+    const dur=reduce?300:(D===0?500:clamp(1600+550*Math.log10(D+1),1600,4000)), t0=performance.now();
+    const pw=clamp(Math.log(Math.max(D,2))/Math.log(dur/SETTLE),2,6);
+    const ease=t=>1-Math.pow(1-t,pw);
     function frame(now){
       const t=Math.min(1,(now-t0)/dur), e=ease(t);
       const cur=from+(to-from)*e;
