@@ -114,7 +114,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.1.1">v1.1.1</span>
+<span class="version" aria-label="Version 1.1.2">v1.1.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -312,15 +312,19 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   // c = seconds (can be fractional while animating, negative when below zero)
   // Leading digits follow the number as it rolls: one rolls out as soon as the number drops
   // below what needs it (under 10s, 1m, 10m, 1h or 10h) and rolls back in as soon as it climbs past.
-  function setOdo(c){
+  // Place value and number of faces of each digit, ones of seconds first.
+  const PLACES=[[1,10],[10,6],[60,10],[600,6],[3600,10],[36000,10]];
+  // seg (during a roll only) = the size the number starts and ends this stretch at, {A0, A1}.
+  function setOdo(c,seg){
     const a=Math.abs(c);
-    // Each digit's position; a digit rolls on to the next value while the one after it goes 9 -> 0 (or 5 -> 0).
-    const P0=a%10;
-    const P1=(Math.floor(a/10)%6)+clamp(P0-9,0,1);
-    const P2=(Math.floor(a/60)%10)+clamp(P1-5,0,1);
-    const P3=(Math.floor(a/600)%6)+clamp(P2-9,0,1);
-    const P4=(Math.floor(a/3600)%10)+clamp(P3-5,0,1);
-    const P5=(Math.floor(a/36000)%10)+clamp(P4-9,0,1);
+    /* Where each digit sits. At rest, exactly on its number. During a roll, every digit glides
+       in step with the whole number: going 50s -> 40s, at 45s the tens digit is halfway
+       between 5 and 4. Each one starts and ends exactly on its own number. */
+    const f=seg&&seg.A1!==seg.A0?clamp((a-seg.A0)/(seg.A1-seg.A0),0,1):null;
+    const [P0,P1,P2,P3,P4,P5]=PLACES.map(([pl,n])=>{
+      const u=f===null?(pl===1?a:Math.floor(a/pl)):Math.floor(seg.A0/pl)+(Math.floor(seg.A1/pl)-Math.floor(seg.A0/pl))*f;
+      return ((u%n)+n)%n;
+    });
     const sg=c<0?-1:1; // signed position: going below zero keeps rolling the same way
     const put=(dg,p)=>{ const y=-(sg*p+dg.n); dg.strip.style.transform='translateY(calc(var(--u) * '+y+'))'; blurFor(dg,y); };
     put(sO,P0); put(sT,P1); put(mO,P2); put(mT,P3); put(hO,P4); put(hT,P5);
@@ -363,7 +367,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     $('pct').textContent=pct+'%';
   }
 
-  const paint=c=>{ setOdo(c); setColor(c); setBar(c); };
+  const paint=(c,seg)=>{ setOdo(c,seg); setColor(c); setBar(c); };
 
   // Time left until the maximum. While a timer runs, it counts live.
   function setRemaining(ms){
@@ -437,7 +441,11 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     function frame(now){
       const t=Math.min(1,(now-t0)/dur), e=ease(t);
       const cur=from+(to-from)*e;
-      paint(cur); setRemaining(cur*1000);
+      // A roll that crosses zero is two stretches: down to 0, then back up the other side.
+      const crosses=from*to<0;
+      const seg=!crosses?{A0:Math.abs(from),A1:Math.abs(to)}
+        :(Math.sign(cur)===Math.sign(from)&&cur!==0)?{A0:Math.abs(from),A1:0}:{A0:0,A1:Math.abs(to)};
+      paint(cur,seg); setRemaining(cur*1000);
       if(t<1) requestAnimationFrame(frame);
       else{
         animating=false;
