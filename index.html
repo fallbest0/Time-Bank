@@ -110,6 +110,11 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   border:2px solid var(--line);background:var(--bg);color:var(--text);
 }
 .hm span{color:var(--muted)}
+/* Hours / minutes / seconds boxes: three across, with short h m s labels. */
+.hms{gap:10px}
+.hms div{gap:6px}
+.hms input{text-align:center;padding:12px 6px}
+.hms span{flex:none;width:.9em}
 .settings input[type=checkbox]{width:22px;height:22px;padding:0;accent-color:var(--btn)}
 .chk{display:flex;align-items:center;gap:10px;margin:12px 0 0}
 .setbtn{width:100%;margin-top:12px;flex:none}
@@ -120,7 +125,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.1.8">v1.1.8</span>
+<span class="version" aria-label="Version 1.1.9">v1.1.9</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -160,9 +165,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     <p>The bar and the number's color run from green (zero) through yellow to red (full). The total resets to zero every day at midnight, and can go negative.</p>
 
     <label class="sep" for="setH">Set the time the counter shows</label>
-    <div class="hm">
-      <div><input id="setH" type="number" min="0" max="99" step="1" inputmode="numeric"><span>hours</span></div>
-      <div><input id="setM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
+    <div class="hm hms">
+      <div><input id="setH" type="number" min="0" max="99" step="1" inputmode="numeric" aria-label="Hours"><span aria-hidden="true">h</span></div>
+      <div><input id="setM" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Minutes"><span aria-hidden="true">m</span></div>
+      <div><input id="setS" type="number" min="0" max="59" step="1" inputmode="numeric" aria-label="Seconds"><span aria-hidden="true">s</span></div>
     </div>
     <label class="chk" style="font-weight:400"><input type="checkbox" id="setNeg"> Negative (below zero)</label>
     <button class="act setbtn" id="setBtn">Set counter</button>
@@ -507,25 +513,25 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   // settings (hours + minutes)
   const maxH=$('maxH'), maxM=$('maxM'), sPanel=$('settings'), sBtn=$('settingsBtn');
   maxH.value=Math.floor(state.maxMin/60); maxM.value=state.maxMin%60;
-  const setH=$('setH'), setM=$('setM'), setNeg=$('setNeg'), setMsg=$('setMsg');
+  const setH=$('setH'), setM=$('setM'), setS=$('setS'), setNeg=$('setNeg'), setMsg=$('setMsg');
   function fillSet(){
-    const c=Math.trunc(liveTotal()/60000), a=Math.abs(c);
-    setH.value=Math.floor(a/60); setM.value=a%60; setNeg.checked=c<0;
+    const c=Math.trunc(liveTotal()/1000), a=Math.abs(c);
+    setH.value=Math.floor(a/3600); setM.value=Math.floor(a/60)%60; setS.value=a%60; setNeg.checked=c<0;
   }
   sBtn.onclick=()=>{
     const open=sPanel.hidden; sPanel.hidden=!open; sBtn.setAttribute('aria-expanded',open);
     if(open){ fillSet(); setMsg.textContent=''; }
   };
   $('setBtn').onclick=()=>{
-    const h=parseInt(setH.value||'0',10), m=parseInt(setM.value||'0',10);
-    if(!(h>=0&&h<=99&&m>=0&&m<=59)){ setMsg.textContent='Enter 0 to 99 hours and 0 to 59 minutes.'; return; }
+    const h=parseInt(setH.value||'0',10), m=parseInt(setM.value||'0',10), sec=parseInt(setS.value||'0',10);
+    if(!(h>=0&&h<=99&&m>=0&&m<=59&&sec>=0&&sec<=59)){ setMsg.textContent='Enter 0 to 99 hours, 0 to 59 minutes and 0 to 59 seconds.'; return; }
     checkDay();
-    const neg=setNeg.checked&&(h||m);
-    state.total=(neg?-1:1)*(h*60+m)*60000;
+    const t=h*3600+m*60+sec, neg=setNeg.checked&&t>0;
+    state.total=(neg?-1:1)*t*1000;
     if(state.run) state.run.start=Date.now(); // a running timer carries on from the new value
     save();
     if(!animating) render();
-    setMsg.textContent='Counter set to '+(neg?'-':'')+(h?h+'h '+String(m).padStart(2,'0')+'m':m+'m')+'.';
+    setMsg.textContent='Counter set to '+(neg?'-':'')+fmtSec(t)+'.';
   };
   function onMax(){
     const h=parseInt(maxH.value||'0',10), m=parseInt(maxM.value||'0',10);
