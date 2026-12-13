@@ -95,8 +95,14 @@ button.act{
 #idle button.act{flex:1 1 0;min-width:0;padding:10px 4px;font-size:1.05rem;line-height:1.15}
 /* Time used today, as a second line inside each button */
 .used{display:block;margin-top:3px;font-size:.78rem;opacity:.85;font-variant-numeric:tabular-nums;white-space:nowrap}
-#usedCap{margin:8px 0 0;font-size:.8rem;color:var(--muted)}
-#idle[hidden] + #usedCap{display:none}
+/* Share of today's time per button */
+.share{display:flex;height:24px;margin:10px 0 0;border-radius:999px;overflow:hidden;gap:2px;background:var(--line)}
+#idle[hidden] + .share{display:none}
+.share span{display:flex;align-items:center;justify-content:center;min-width:0;font-weight:700;font-size:.8rem;white-space:nowrap;overflow:hidden;transition:flex-grow .4s}
+.share span[hidden]{display:none}
+#shAdd{background:#c62828;color:#fff} #shSub{background:#1d5fd1;color:#fff} #shOther{background:#f2c418;color:#1b2420}
+.share.empty{background:transparent;border:2px dashed var(--line);box-sizing:border-box}
+.share #shEmpty{flex:1;color:var(--muted);font-weight:400}
 #add{background:#c62828;border-color:#c62828;color:#fff}
 #sub{background:#1d5fd1;border-color:#1d5fd1;color:#fff}
 #other{background:#f2c418;border-color:#f2c418;color:#1b2420}
@@ -157,7 +163,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.2.1">v1.2.1</span>
+<span class="version" aria-label="Version 1.2.2">v1.2.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -176,7 +182,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     <button class="act" id="sub">Subtract<span class="used" id="usedSub">0s</span></button>
     <button class="act" id="other">Other<span class="used" id="usedOther">0s</span></button>
   </div>
-  <p id="usedCap">Time used today</p>
+  <div class="share" id="share" role="img">
+    <span id="shAdd"></span><span id="shSub"></span><span id="shOther"></span><span id="shEmpty" hidden>No time used yet today</span>
+  </div>
 
   <div id="running" hidden>
     <p id="elapsed">0s</p>
@@ -529,7 +537,34 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     $('usedAdd').textContent=fmtUsed(state.used.add);
     $('usedSub').textContent=fmtUsed(state.used.sub);
     $('usedOther').textContent=fmtUsed(state.used.other);
+    renderShare();
   }
+  // Split bar: each button's share of today's time, with the percent written inside when it fits.
+  function renderShare(){
+    const u=state.used, tot=u.add+u.sub+u.other, bar=$('share');
+    bar.classList.toggle('empty',!tot); $('shEmpty').hidden=!!tot;
+    const parts=[['shAdd',u.add,'Add'],['shSub',u.sub,'Subtract'],['shOther',u.other,'Other']];
+    const pcts=parts.map(([,v])=>tot?Math.round(v/tot*100):0);
+    for(let i=0;i<3;i++){
+      const [id,v]=parts[i], el=$(id);
+      el.hidden=!tot||!v;
+      el.style.flexGrow=tot?v/tot:0; el.style.flexBasis='0';
+      el.textContent=pcts[i]+'%';
+    }
+    bar.setAttribute('aria-label',tot?'Share of time used today: '+parts.map(([,,n],i)=>n+' '+pcts[i]+'%').join(', '):'No time used yet today');
+    // hide numbers that don't fit their part
+    requestAnimationFrame(fitShare);
+  }
+  function fitShare(){
+    for(const id of ['shAdd','shSub','shOther']){
+      const el=$(id); el.style.color='';
+      if(el.hidden) continue;
+      const r=document.createRange(); r.selectNodeContents(el);
+      if(r.getBoundingClientRect().width+4>el.clientWidth) el.style.color='transparent';
+    }
+  }
+  $('share').addEventListener('transitionend',fitShare);
+  addEventListener('resize',fitShare);
 
   function render(){
     if(!animating) checkDay();
