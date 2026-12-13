@@ -120,7 +120,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.1.7">v1.1.7</span>
+<span class="version" aria-label="Version 1.1.8">v1.1.8</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -358,6 +358,45 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const over=c>state.maxMin*60;
     totalEl.style.color=over?'hsl(0 0% var(--l))':'hsl('+hue+' 85% var(--l))';
     blueEl.style.opacity=b;
+    setRainbow(c<=RAINBOW_AT);
+  }
+
+  /* Rainbow: at -1h 00m 00s or lower, the number and its box turn into a rainbow (red to violet,
+     left to right) that keeps flowing sideways. It fades in and out over RB_FADE ms.
+     The h/m/s letters stay gray so they stay easy to read. */
+  const RAINBOW_AT=-3600, RB_SPEED=60, RB_SPAN=300, RB_FADE=600; // speed: degrees of hue per second
+  const rbParts=[signD,hT.el,hO.el,mT.el,mO.el,sT.el,sO.el];
+  let rbOn=false, rbMix=0, rbRaf=0, rbLast=0, rbHue=0;
+  function setRainbow(on){
+    rbOn=on;
+    if(!rbRaf&&(on||rbMix>0)){ rbLast=0; rbRaf=requestAnimationFrame(rbStep); }
+  }
+  function rbStep(now){
+    const dt=rbLast?Math.min(100,now-rbLast):16; rbLast=now;
+    rbMix=clamp(rbMix+(rbOn?1:-1)*dt/(reduceMotion()?150:RB_FADE),0,1);
+    if(!reduceMotion()) rbHue=(rbHue+RB_SPEED*dt/1000)%360;
+    if(rbOn||rbMix>0){ paintRainbow(); rbRaf=requestAnimationFrame(rbStep); }
+    else { rbRaf=0; clearRainbow(); }
+  }
+  // Hue at a point across the box (0 = left edge, 1 = right edge).
+  const rbHueAt=f=>(((rbHue-f*RB_SPAN)%360)+360)%360;
+  function paintRainbow(){
+    const base=totalEl.style.color||'hsl(215 85% var(--l))', k=Math.round(rbMix*100);
+    const col=h=>{ const c='hsl('+Math.round(h)+' 85% var(--l))'; return k>=100?c:'color-mix(in srgb,'+c+' '+k+'%,'+base+')'; };
+    const box=totalEl.getBoundingClientRect();
+    for(const el of rbParts){
+      const r=el.getBoundingClientRect(); if(r.width<1) continue;
+      el.style.color=col(rbHueAt(((r.left+r.right)/2-box.left)/box.width));
+    }
+    const stops=[];
+    for(let i=0;i<=10;i++) stops.push(col(rbHueAt(i/10))+' '+(i*10)+'%');
+    // The box keeps its card color inside; the rainbow shows only in the border.
+    totalEl.style.borderColor='transparent';
+    totalEl.style.background='linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(90deg,'+stops.join(',')+') border-box';
+  }
+  function clearRainbow(){
+    for(const el of rbParts) el.style.color='';
+    totalEl.style.borderColor=''; totalEl.style.background='';
   }
 
   function setBar(c){
