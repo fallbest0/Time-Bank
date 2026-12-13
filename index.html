@@ -6,7 +6,7 @@
 <title>Time Bank</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Figtree:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f3f5f1; --card:#ffffff; --text:#1b2420; --muted:#5c6b64; --line:#d9dfd9;
@@ -26,7 +26,7 @@ body{
   /* Faint checkerboard: every other 48px square tinted 5% toward the text color. Follows the theme. */
   background-image:conic-gradient(var(--check) 25%,transparent 0 50%,var(--check) 0 75%,transparent 0);
   background-size:96px 96px;background-attachment:fixed;
-  font-family:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-family:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));
   transition:background .6s linear,color .3s;
@@ -48,7 +48,6 @@ h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
 #total{
   --u:1.15em;
   --dw:.66em; /* width of one digit slot: fits Figtree's widest digit */
-  font-family:"Figtree","Atkinson Hyperlegible",system-ui,sans-serif;
   display:flex;justify-content:center;align-items:center;
   font-size:clamp(3.4rem,17vw,5rem);font-weight:700;line-height:var(--u);
   margin:8px auto 4px;color:hsl(120 85% var(--l));
@@ -125,7 +124,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.1.9">v1.1.9</span>
+<span class="version" aria-label="Version 1.1.10">v1.1.10</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
