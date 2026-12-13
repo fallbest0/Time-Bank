@@ -5,6 +5,7 @@ A simple, single-page time tracker that runs in any browser. Open `index.html` �
 ## Features
 
 - **Add / Subtract / Other timers** — start a stopwatch that adds to (red) or subtracts from (blue) your running total. **Other** (yellow) subtracts one fifth of the time it runs: 5 minutes takes off 1 minute. Timers keep counting while the page is closed. Each button shows how much time it has been used today (for Other, how much it took off); these reset at midnight.
+- **Enter time** — type an amount in hours, minutes and seconds and Add, Subtract or Other it right away. It counts toward the time used today.
 - **Odometer-style total** in hours, minutes and seconds, with rolling, motion-blurred digits when a timer stops.
 - **Daily maximum** (default 8h) with a progress bar and number color that runs green → yellow → red as you fill the day. You can go past it: the counter turns gray and the label shows how far over you are.
 - **Negative totals** — the total can go below zero; the bar turns blue and shows how far below.
