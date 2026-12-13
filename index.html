@@ -128,9 +128,22 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .mpanel input{width:100%;min-width:0;font:inherit;font-size:1.1rem;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--text)}
 .macts{display:flex;gap:8px;margin-top:12px}
 .macts button{flex:1 1 0;min-width:0;font:inherit;font-weight:700;font-size:1rem;padding:12px 4px;border-radius:12px;border:none;cursor:pointer}
-#mAdd{background:#c62828;color:#fff}
-#mSub{background:#1d5fd1;color:#fff}
-#mOther{background:#f2c418;color:#1b2420}
+#mAdd,#eAdd{background:#c62828;color:#fff}
+#mSub,#eSub{background:#1d5fd1;color:#fff}
+#mOther,#eOther{background:#f2c418;color:#1b2420}
+.trow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:16px}
+.trow .mtoggle{margin:0}
+.mtoggle[hidden]{display:none}
+/* "Start earlier": switch between time ago and a clock time */
+.seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.seg button{flex:1;font:inherit;font-weight:700;font-size:.95rem;padding:8px 4px;border:none;background:transparent;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
+.tin{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.tin input{min-width:150px}
+@media (max-width:360px){.mpanel{padding:14px 10px}.macts{gap:6px}.macts button{font-size:.9rem;padding:12px 2px}}
+.tin[hidden]{display:none}
+.tin label{color:var(--muted);flex:none}
+.tin input{flex:1;text-align:center;padding:12px 6px}
 .mnote{margin:10px 0 0;color:var(--muted);font-size:.9rem;min-height:1.3em}
 .settings input[type=checkbox]{width:22px;height:22px;padding:0;accent-color:var(--btn)}
 .chk{display:flex;align-items:center;gap:10px;margin:12px 0 0}
@@ -142,7 +155,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.2">v1.2</span>
+<span class="version" aria-label="Version 1.2.1">v1.2.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -169,7 +182,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     <button class="act" id="stop" style="width:100%">Stop</button>
   </div>
 
+  <div class="trow">
   <button class="mtoggle" id="mToggle" aria-expanded="false" aria-controls="mPanel">Enter time <svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5.25 7 9.25 11 5.25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <button class="mtoggle" id="eToggle" aria-expanded="false" aria-controls="ePanel">Start earlier <svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5.25 7 9.25 11 5.25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
   <div class="mpanel" id="mPanel" hidden>
     <p class="mtitle">Add or take off a set amount</p>
     <div class="hm hms">
@@ -183,6 +199,29 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       <button id="mOther">Other</button>
     </div>
     <p class="mnote" id="mNote" role="status"></p>
+  </div>
+
+  <div class="mpanel" id="ePanel" hidden>
+    <p class="mtitle">Start a timer from earlier</p>
+    <div class="seg" role="group" aria-label="How to give the start">
+      <button type="button" id="eAgoBtn" aria-pressed="true">Time ago</button>
+      <button type="button" id="eClockBtn" aria-pressed="false">Clock time</button>
+    </div>
+    <div class="hm hms" id="eAgo">
+      <div><input id="eH" type="number" min="0" max="23" step="1" inputmode="numeric" placeholder="0" aria-label="Hours ago"><span aria-hidden="true">h</span></div>
+      <div><input id="eM" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="0" aria-label="Minutes ago"><span aria-hidden="true">m</span></div>
+      <div><input id="eS" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="0" aria-label="Seconds ago"><span aria-hidden="true">s</span></div>
+    </div>
+    <div class="tin" id="eClock" hidden>
+      <label for="eT">Started at</label>
+      <input id="eT" type="time">
+    </div>
+    <div class="macts">
+      <button id="eAdd">Add</button>
+      <button id="eSub">Subtract</button>
+      <button id="eOther">Other</button>
+    </div>
+    <p class="mnote" id="eNote" role="status"></p>
   </div>
 
   <div class="links">
@@ -492,6 +531,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     setRemaining(liveTotal());
     const r=state.run;
     $('idle').hidden=!!r; $('running').hidden=!r;
+    eToggle.hidden=!!r; if(r) eClose();
     if(r){
       $('elapsed').textContent=fmtSec((Date.now()-r.start)/1000);
       const mt=MODE_TEXT[r.mode]||MODE_TEXT.sub;
@@ -590,6 +630,66 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   mToggle.onclick=()=>{
     const open=mPanel.hidden; mPanel.hidden=!open; mToggle.setAttribute('aria-expanded',open);
     if(open){ mPreview(); mH.focus(); }
+  };
+
+  /* Start earlier: start a timer as if it had been pressed at an earlier time today. */
+  const eH=$('eH'), eM=$('eM'), eS=$('eS'), eT=$('eT'), eNote=$('eNote'), eToggle=$('eToggle'), ePanel=$('ePanel');
+  let eUseClock=false;
+  const clockText=ms=>new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  // Returns the start time in ms, or a message explaining what is wrong.
+  function eStart(){
+    const now=Date.now();
+    let t;
+    if(eUseClock){
+      if(!eT.value) return 'Choose the time you started.';
+      const [h,m]=eT.value.split(':').map(Number);
+      const d=new Date(); d.setHours(h,m,0,0); t=d.getTime();
+      if(t>now) return 'That time hasn\u2019t happened yet today.';
+    }else{
+      const h=mVal(eH), m=mVal(eM), sec=mVal(eS);
+      if(!(h>=0&&h<=23&&m>=0&&m<=59&&sec>=0&&sec<=59)) return 'Enter 0 to 23 hours, 0 to 59 minutes and 0 to 59 seconds.';
+      const ago=(h*3600+m*60+sec)*1000;
+      if(!ago) return 'Type how long ago you started.';
+      t=now-ago;
+    }
+    if(t<midnightStart()) return 'The start has to be today, after midnight.';
+    return t;
+  }
+  function ePreview(){
+    const t=eStart();
+    if(typeof t==='string'){ eNote.textContent=t; return; }
+    const ago=Date.now()-t;
+    eNote.textContent=eUseClock
+      ? 'Starts the timer as if you pressed it at '+clockText(t)+' ('+fmtSec(ago/1000)+' ago).'
+      : 'Starts the timer as if you pressed it '+fmtSec(ago/1000)+' ago, at '+clockText(t)+'.';
+  }
+  function eSetMode(clock){
+    eUseClock=clock;
+    $('eAgoBtn').setAttribute('aria-pressed',!clock); $('eClockBtn').setAttribute('aria-pressed',clock);
+    $('eAgo').hidden=clock; $('eClock').hidden=!clock;
+    if(clock&&!eT.value) eT.value=hhmm(new Date());
+    ePreview();
+  }
+  function eClose(){ ePanel.hidden=true; eToggle.setAttribute('aria-expanded',false); }
+  function eGo(mode){
+    if(state.run) return;
+    const t=eStart();
+    if(typeof t==='string'){ eNote.textContent=t; return; }
+    checkDay();
+    state.run={mode,start:t}; save();
+    eH.value=eM.value=eS.value=''; eT.value='';
+    eClose(); render();
+  }
+  [eH,eM,eS,eT].forEach(el=>el.addEventListener('input',ePreview));
+  $('eAgoBtn').onclick=()=>eSetMode(false);
+  $('eClockBtn').onclick=()=>eSetMode(true);
+  $('eAdd').onclick=()=>eGo('add');
+  $('eSub').onclick=()=>eGo('sub');
+  $('eOther').onclick=()=>eGo('other');
+  eToggle.onclick=()=>{
+    const open=ePanel.hidden; ePanel.hidden=!open; eToggle.setAttribute('aria-expanded',open);
+    if(open){ eSetMode(eUseClock); (eUseClock?eT:eH).focus(); }
   };
 
   $('add').onclick=()=>start('add');
