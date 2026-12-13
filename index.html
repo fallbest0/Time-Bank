@@ -410,6 +410,23 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     if(!b.on){ dg.strip.style.filter='url(#'+b.id+')'; b.on=true; }
   }
   [hT,hO,mT,mO,sT,sO].forEach(addBlur);
+  // The share bar gets a sideways-only blur, set from how fast its dividers move.
+  const shareBlur=(()=>{ const f=document.createElementNS(SVGNS,'filter'), g=document.createElementNS(SVGNS,'feGaussianBlur');
+    f.id='mbShare'; f.setAttribute('x','-10%'); f.setAttribute('width','120%'); f.setAttribute('y','0'); f.setAttribute('height','100%');
+    g.setAttribute('stdDeviation','0 0'); f.appendChild(g); blurDefs.appendChild(f); return {node:g,last:null,t:0,on:false}; })();
+  function blurShare(u,tot){
+    const b=shareBlur, now=performance.now(), w=$('share').clientWidth;
+    const pos=tot?[u.add/tot*w,(u.add+u.sub)/tot*w]:[0,0];
+    let d=b.last?Math.max(Math.abs(pos[0]-b.last[0]),Math.abs(pos[1]-b.last[1])):0;
+    const dt=b.t?Math.max(8,now-b.t):16.7;
+    b.last=pos; b.t=now;
+    if(!animating||reduceMotion()) d=0;
+    const sd=Math.min(6, d*(16.7/dt)*2.5); // px moved per 60fps frame -> blur in px
+    const parts=['shAdd','shSub','shOther'].map(id=>$(id));
+    if(sd<.3){ if(b.on){ parts.forEach(el=>el.style.filter=''); b.on=false; } return; }
+    b.node.setAttribute('stdDeviation',sd.toFixed(1)+' 0');
+    if(!b.on){ parts.forEach(el=>el.style.filter='url(#mbShare)'); b.on=true; }
+  }
 
   let lastLabel='';
   // c = seconds (can be fractional while animating, negative when below zero)
@@ -560,6 +577,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     bar.setAttribute('aria-label',tot?'Share of time used today: '+parts.map(([,,n],i)=>n+' '+pcts[i]+'%').join(', '):'No time used yet today');
     // hide numbers that don't fit their part
     fitShare();
+    blurShare(u,tot);
   }
   function fitShare(){
     for(const id of ['shAdd','shSub','shOther']){
