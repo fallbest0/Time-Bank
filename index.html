@@ -118,6 +118,20 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .hms div{gap:6px}
 .hms input{text-align:center;padding:12px 6px}
 .hms span{flex:none;width:.9em}
+
+/* "Enter time": add or take off a typed amount */
+.mtoggle{display:inline-flex;align-items:center;gap:8px;margin:16px auto 0;padding:10px 18px;border-radius:999px;border:2px solid var(--line);background:var(--bg);color:var(--text);font:inherit;font-weight:700;font-size:1rem;cursor:pointer}
+.mtoggle .chev{transition:transform .2s}
+.mtoggle[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.mpanel{margin-top:12px;border:2px solid var(--line);border-radius:16px;padding:16px 14px;text-align:left;background:var(--bg)}
+.mtitle{font-weight:700;margin:0 0 10px}
+.mpanel input{width:100%;min-width:0;font:inherit;font-size:1.1rem;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--text)}
+.macts{display:flex;gap:8px;margin-top:12px}
+.macts button{flex:1 1 0;min-width:0;font:inherit;font-weight:700;font-size:1rem;padding:12px 4px;border-radius:12px;border:none;cursor:pointer}
+#mAdd{background:#c62828;color:#fff}
+#mSub{background:#1d5fd1;color:#fff}
+#mOther{background:#f2c418;color:#1b2420}
+.mnote{margin:10px 0 0;color:var(--muted);font-size:.9rem;min-height:1.3em}
 .settings input[type=checkbox]{width:22px;height:22px;padding:0;accent-color:var(--btn)}
 .chk{display:flex;align-items:center;gap:10px;margin:12px 0 0}
 .setbtn{width:100%;margin-top:12px;flex:none}
@@ -128,7 +142,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.1.11">v1.1.11</span>
+<span class="version" aria-label="Version 1.2">v1.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -153,6 +167,22 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     <p id="elapsed">0s</p>
     <p id="mode" style="color:var(--muted);margin:0 0 20px"></p>
     <button class="act" id="stop" style="width:100%">Stop</button>
+  </div>
+
+  <button class="mtoggle" id="mToggle" aria-expanded="false" aria-controls="mPanel">Enter time <svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5.25 7 9.25 11 5.25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="mpanel" id="mPanel" hidden>
+    <p class="mtitle">Add or take off a set amount</p>
+    <div class="hm hms">
+      <div><input id="mH" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="0" aria-label="Hours"><span aria-hidden="true">h</span></div>
+      <div><input id="mM" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="0" aria-label="Minutes"><span aria-hidden="true">m</span></div>
+      <div><input id="mS" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="0" aria-label="Seconds"><span aria-hidden="true">s</span></div>
+    </div>
+    <div class="macts">
+      <button id="mAdd">Add</button>
+      <button id="mSub">Subtract</button>
+      <button id="mOther">Other</button>
+    </div>
+    <p class="mnote" id="mNote" role="status"></p>
   </div>
 
   <div class="links">
@@ -489,8 +519,12 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   }
 
   // Digits roll like an odometer from the old total to the new one, easing out.
+  let rollId=0, shown=0; // shown = the number the counter is showing right now (seconds)
   function animate(from,to,mode){
     const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // If a roll is already running, the new one takes over from where the number is now.
+    if(animating) from=Math.round(shown);
+    const id=++rollId;
     animating=true;
     coverEl.classList.add('anim');
     statusEl.textContent=(MODE_TEXT[mode]||MODE_TEXT.sub)[2];
@@ -503,8 +537,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const pw=clamp(Math.log(Math.max(D,2))/Math.log(dur/SETTLE),2,6);
     const ease=t=>1-Math.pow(1-t,pw);
     function frame(now){
+      if(id!==rollId) return; // a newer roll took over
       const t=Math.min(1,(now-t0)/dur), e=ease(t);
-      const cur=from+(to-from)*e;
+      const cur=from+(to-from)*e; shown=cur;
       // A roll that crosses zero is two stretches: down to 0, then back up the other side.
       const crosses=from*to<0;
       const seg=!crosses?{A0:Math.abs(from),A1:Math.abs(to)}
@@ -519,6 +554,43 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     }
     requestAnimationFrame(frame);
   }
+
+  /* Enter time: add or take off a typed amount right away. It counts toward "time used today"
+     the same way the timers do (for Other, the one fifth it takes off). */
+  const mH=$('mH'), mM=$('mM'), mS=$('mS'), mNote=$('mNote'), mToggle=$('mToggle'), mPanel=$('mPanel');
+  const mVal=el=>el.value===''?0:parseInt(el.value,10);
+  function mAmount(){
+    const h=mVal(mH), m=mVal(mM), sec=mVal(mS);
+    if(!(h>=0&&h<=99&&m>=0&&m<=59&&sec>=0&&sec<=59)) return null;
+    return (h*3600+m*60+sec)*1000;
+  }
+  function mPreview(){
+    const ms=mAmount();
+    if(ms===null){ mNote.textContent='Enter 0 to 99 hours, 0 to 59 minutes and 0 to 59 seconds.'; return; }
+    if(!ms){ mNote.textContent='Type an amount, then choose Add, Subtract or Other.'; return; }
+    mNote.textContent='Add puts on '+fmtSec(ms/1000)+', Subtract takes off '+fmtSec(ms/1000)+', Other takes off '+fmtSec(ms*OTHER_RATE/1000)+'.';
+  }
+  function mApply(mode){
+    const ms=mAmount();
+    if(!ms){ mPreview(); return; }
+    checkDay();
+    const d=delta(mode,ms);
+    const old=state.total;
+    state.total=old+d;
+    state.used[mode]+=Math.abs(d);
+    save(); renderUsed();
+    animate(Math.trunc(old/1000),Math.trunc(state.total/1000),mode);
+    mH.value=mM.value=mS.value='';
+    mNote.textContent=(mode==='add'?'Added ':mode==='other'?'Other took off ':'Took off ')+fmtSec(Math.abs(d)/1000)+'.';
+  }
+  [mH,mM,mS].forEach(el=>el.addEventListener('input',mPreview));
+  $('mAdd').onclick=()=>mApply('add');
+  $('mSub').onclick=()=>mApply('sub');
+  $('mOther').onclick=()=>mApply('other');
+  mToggle.onclick=()=>{
+    const open=mPanel.hidden; mPanel.hidden=!open; mToggle.setAttribute('aria-expanded',open);
+    if(open){ mPreview(); mH.focus(); }
+  };
 
   $('add').onclick=()=>start('add');
   $('sub').onclick=()=>start('sub');
