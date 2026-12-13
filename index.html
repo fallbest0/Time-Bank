@@ -98,7 +98,7 @@ button.act{
 /* Share of today's time per button */
 .share{display:flex;height:24px;margin:10px 0 0;border-radius:999px;overflow:hidden;gap:2px;background:var(--line)}
 #idle[hidden] + .share{display:none}
-.share span{display:flex;align-items:center;justify-content:center;min-width:0;font-weight:700;font-size:.8rem;white-space:nowrap;overflow:hidden;}
+.share span{display:flex;align-items:center;justify-content:center;min-width:0;font-weight:700;font-size:.7rem;white-space:nowrap;overflow:hidden;}
 .share span[hidden]{display:none}
 #shAdd{background:#c62828;color:#fff} #shSub{background:#1d5fd1;color:#fff} #shOther{background:#f2c418;color:#1b2420}
 .share.empty{background:transparent;border:2px dashed var(--line);box-sizing:border-box}
@@ -163,7 +163,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.2.3">v1.2.3</span>
+<span class="version" aria-label="Version 1.2.4">v1.2.4</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -563,32 +563,48 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   // Call before changing state.used for a change that rolls the counter.
   function holdUsed(){ shareFrom={...(shownUsed||state.used)}; }
   // Split bar: each button's share of today's time, with the percent written inside when it fits.
+  // Percents that always add up to exactly 100: round down (to whole points when per=1, to
+  // tenths when per=10), then give the leftover to the parts that were closest to rounding up.
+  function sharePcts(vals,tot,per=1){
+    if(!tot) return vals.map(()=>0);
+    const raw=vals.map(v=>v/tot*100*per), out=raw.map(Math.floor);
+    let left=100*per-out.reduce((a,b)=>a+b,0);
+    raw.map((r,i)=>[r-out[i],i]).filter(([,i])=>vals[i]>0).sort((a,b)=>b[0]-a[0]||vals[b[1]]-vals[a[1]])
+      .forEach(([,i])=>{ if(left>0){ out[i]++; left--; } });
+    return out.map(n=>n/per);
+  }
   function renderShare(u=state.used){
     const tot=u.add+u.sub+u.other, bar=$('share');
     bar.classList.toggle('empty',!tot); $('shEmpty').hidden=!!tot;
     const parts=[['shAdd',u.add,'Add'],['shSub',u.sub,'Subtract'],['shOther',u.other,'Other']];
-    const pcts=parts.map(([,v])=>tot?Math.round(v/tot*100):0);
+    const vals=parts.map(([,v])=>v);
+    const pcts=sharePcts(vals,tot,10), whole=sharePcts(vals,tot,1);
     for(let i=0;i<3;i++){
       const [id,v]=parts[i], el=$(id);
       el.hidden=!tot||!v;
       el.style.flexGrow=tot?v/tot:0; el.style.flexBasis='0';
-      el.textContent=pcts[i]+'%';
+      el.textContent=pcts[i].toFixed(1)+'%';
+      el.dataset.whole=whole[i]+'%'; el.dataset.dec=pcts[i].toFixed(1)+'%';
     }
-    bar.setAttribute('aria-label',tot?'Share of time used today: '+parts.map(([,,n],i)=>n+' '+pcts[i]+'%').join(', '):'No time used yet today');
+    bar.setAttribute('aria-label',tot?'Share of time used today: '+parts.map(([,,n],i)=>n+' '+pcts[i].toFixed(1)+'%').join(', '):'No time used yet today');
     // hide numbers that don't fit their part
     fitShare();
     blurShare(u,tot);
   }
   function fitShare(){
-    for(const id of ['shAdd','shSub','shOther']){
-      const el=$(id); el.style.color='';
-      if(el.hidden) continue;
-      const r=document.createRange(); r.selectNodeContents(el);
-      if(r.getBoundingClientRect().width+4>el.clientWidth) el.style.color='transparent';
-    }
+    // One decimal on every part if they all fit; otherwise whole numbers on every part, so the
+    // numbers shown always add up to 100. A part too narrow even for that shows no number.
+    const els=['shAdd','shSub','shOther'].map(id=>$(id)).filter(el=>!el.hidden);
+    const fits=el=>{ const r=document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width+4<=el.clientWidth; };
+    els.forEach(el=>{ el.style.color=''; el.textContent=el.dataset.dec; });
+    // Switch to whole numbers only if that lets a part show its number (a sliver too thin for
+    // any number doesn't count).
+    const dec=els.every(el=>{ if(fits(el)) return true; el.textContent=el.dataset.whole; const w=fits(el); el.textContent=el.dataset.dec; return !w; });
+    els.forEach(el=>{ if(!dec) el.textContent=el.dataset.whole; if(!fits(el)) el.style.color='transparent'; });
   }
   $('share').addEventListener('transitionend',fitShare);
   addEventListener('resize',fitShare);
+  if(document.fonts) document.fonts.ready.then(fitShare); // re-check once the font has loaded
 
   function render(){
     if(!animating) checkDay();
