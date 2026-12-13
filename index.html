@@ -138,12 +138,14 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .seg{display:flex;border:2px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
 .seg button{flex:1;font:inherit;font-weight:700;font-size:.95rem;padding:8px 4px;border:none;background:transparent;color:var(--muted);cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
-.tin{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.tin input{min-width:150px}
+.clk{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.clk[hidden]{display:none}
+.clk .lbl{color:var(--muted);width:100%;margin-bottom:2px}
+.clk input{flex:1 1 56px;min-width:0;text-align:center;padding:12px 4px}
+.clk .colon{font-weight:700;font-size:1.3rem;color:var(--muted)}
+.clk .seg{margin:0 0 0 6px;flex:1 1 100px}
+.clk .seg button{padding:12px 4px}
 @media (max-width:360px){.mpanel{padding:14px 10px}.macts{gap:6px}.macts button{font-size:.9rem;padding:12px 2px}}
-.tin[hidden]{display:none}
-.tin label{color:var(--muted);flex:none}
-.tin input{flex:1;text-align:center;padding:12px 6px}
 .mnote{margin:10px 0 0;color:var(--muted);font-size:.9rem;min-height:1.3em}
 .settings input[type=checkbox]{width:22px;height:22px;padding:0;accent-color:var(--btn)}
 .chk{display:flex;align-items:center;gap:10px;margin:12px 0 0}
@@ -212,9 +214,15 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       <div><input id="eM" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="0" aria-label="Minutes ago"><span aria-hidden="true">m</span></div>
       <div><input id="eS" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="0" aria-label="Seconds ago"><span aria-hidden="true">s</span></div>
     </div>
-    <div class="tin" id="eClock" hidden>
-      <label for="eT">Started at</label>
-      <input id="eT" type="time">
+    <div class="clk" id="eClock" hidden>
+      <span class="lbl" id="eClkLbl">Started at</span>
+      <input id="eHr" type="number" min="1" max="12" step="1" inputmode="numeric" placeholder="12" aria-label="Hour">
+      <span class="colon" aria-hidden="true">:</span>
+      <input id="eMin" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="00" aria-label="Minute">
+      <div class="seg" role="group" aria-label="AM or PM">
+        <button type="button" id="eAm" aria-pressed="true">AM</button>
+        <button type="button" id="ePm" aria-pressed="false">PM</button>
+      </div>
     </div>
     <div class="macts">
       <button id="eAdd">Add</button>
@@ -633,18 +641,19 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   };
 
   /* Start earlier: start a timer as if it had been pressed at an earlier time today. */
-  const eH=$('eH'), eM=$('eM'), eS=$('eS'), eT=$('eT'), eNote=$('eNote'), eToggle=$('eToggle'), ePanel=$('ePanel');
-  let eUseClock=false;
+  const eH=$('eH'), eM=$('eM'), eS=$('eS'), eHr=$('eHr'), eMin=$('eMin'), eNote=$('eNote'), eToggle=$('eToggle'), ePanel=$('ePanel');
+  let eUseClock=false, ePm=false;
+  function eSetPm(pm){ ePm=pm; $('eAm').setAttribute('aria-pressed',!pm); $('ePm').setAttribute('aria-pressed',pm); }
   const clockText=ms=>new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-  const hhmm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
   // Returns the start time in ms, or a message explaining what is wrong.
   function eStart(){
     const now=Date.now();
     let t;
     if(eUseClock){
-      if(!eT.value) return 'Choose the time you started.';
-      const [h,m]=eT.value.split(':').map(Number);
-      const d=new Date(); d.setHours(h,m,0,0); t=d.getTime();
+      if(eHr.value===''&&eMin.value==='') return 'Type the time you started.';
+      const h=mVal(eHr), m=mVal(eMin);
+      if(!(h>=1&&h<=12&&m>=0&&m<=59)) return 'Enter an hour from 1 to 12 and minutes from 0 to 59.';
+      const d=new Date(); d.setHours(h%12+(ePm?12:0),m,0,0); t=d.getTime();
       if(t>now) return 'That time hasn\u2019t happened yet today.';
     }else{
       const h=mVal(eH), m=mVal(eM), sec=mVal(eS);
@@ -668,7 +677,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     eUseClock=clock;
     $('eAgoBtn').setAttribute('aria-pressed',!clock); $('eClockBtn').setAttribute('aria-pressed',clock);
     $('eAgo').hidden=clock; $('eClock').hidden=!clock;
-    if(clock&&!eT.value) eT.value=hhmm(new Date());
+    if(clock&&eHr.value===''&&eMin.value===''){
+      const d=new Date(), h=d.getHours();
+      eHr.value=h%12||12; eMin.value=String(d.getMinutes()).padStart(2,'0'); eSetPm(h>=12);
+    }
     ePreview();
   }
   function eClose(){ ePanel.hidden=true; eToggle.setAttribute('aria-expanded',false); }
@@ -678,10 +690,12 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     if(typeof t==='string'){ eNote.textContent=t; return; }
     checkDay();
     state.run={mode,start:t}; save();
-    eH.value=eM.value=eS.value=''; eT.value='';
+    eH.value=eM.value=eS.value=''; eHr.value=eMin.value='';
     eClose(); render();
   }
-  [eH,eM,eS,eT].forEach(el=>el.addEventListener('input',ePreview));
+  [eH,eM,eS,eHr,eMin].forEach(el=>el.addEventListener('input',ePreview));
+  $('eAm').onclick=()=>{ eSetPm(false); ePreview(); };
+  $('ePm').onclick=()=>{ eSetPm(true); ePreview(); };
   $('eAgoBtn').onclick=()=>eSetMode(false);
   $('eClockBtn').onclick=()=>eSetMode(true);
   $('eAdd').onclick=()=>eGo('add');
@@ -689,7 +703,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   $('eOther').onclick=()=>eGo('other');
   eToggle.onclick=()=>{
     const open=ePanel.hidden; ePanel.hidden=!open; eToggle.setAttribute('aria-expanded',open);
-    if(open){ eSetMode(eUseClock); (eUseClock?eT:eH).focus(); }
+    if(open){ eSetMode(eUseClock); (eUseClock?eHr:eH).focus(); }
   };
 
   $('add').onclick=()=>start('add');
