@@ -98,7 +98,7 @@ button.act{
 /* Share of today's time per button */
 .share{display:flex;height:24px;margin:10px 0 0;border-radius:999px;overflow:hidden;gap:2px;background:var(--line)}
 #idle[hidden] + .share{display:none}
-.share span{display:flex;align-items:center;justify-content:center;min-width:0;font-weight:700;font-size:.8rem;white-space:nowrap;overflow:hidden;transition:flex-grow .4s}
+.share span{display:flex;align-items:center;justify-content:center;min-width:0;font-weight:700;font-size:.8rem;white-space:nowrap;overflow:hidden;}
 .share span[hidden]{display:none}
 #shAdd{background:#c62828;color:#fff} #shSub{background:#1d5fd1;color:#fff} #shOther{background:#f2c418;color:#1b2420}
 .share.empty{background:transparent;border:2px dashed var(--line);box-sizing:border-box}
@@ -533,15 +533,21 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 
   // Time used per button. From an hour up the seconds are dropped ("3h 12m") so it fits small phones.
   const fmtUsed=ms=>{ const t=Math.floor(ms/1000); return t>=3600?Math.floor(t/3600)+'h '+String(Math.floor(t/60)%60).padStart(2,'0')+'m':fmtSec(t); };
-  function renderUsed(){
-    $('usedAdd').textContent=fmtUsed(state.used.add);
-    $('usedSub').textContent=fmtUsed(state.used.sub);
-    $('usedOther').textContent=fmtUsed(state.used.other);
-    renderShare();
+  // While a roll runs, the button times and the share bar move along with the counter.
+  let shareFrom=null, shownUsed=null;
+  function renderUsed(u){
+    if(!u){ if(shareFrom) return; u=state.used; }
+    shownUsed=u;
+    $('usedAdd').textContent=fmtUsed(u.add);
+    $('usedSub').textContent=fmtUsed(u.sub);
+    $('usedOther').textContent=fmtUsed(u.other);
+    renderShare(u);
   }
+  // Call before changing state.used for a change that rolls the counter.
+  function holdUsed(){ shareFrom={...(shownUsed||state.used)}; }
   // Split bar: each button's share of today's time, with the percent written inside when it fits.
-  function renderShare(){
-    const u=state.used, tot=u.add+u.sub+u.other, bar=$('share');
+  function renderShare(u=state.used){
+    const tot=u.add+u.sub+u.other, bar=$('share');
     bar.classList.toggle('empty',!tot); $('shEmpty').hidden=!!tot;
     const parts=[['shAdd',u.add,'Add'],['shSub',u.sub,'Subtract'],['shOther',u.other,'Other']];
     const pcts=parts.map(([,v])=>tot?Math.round(v/tot*100):0);
@@ -553,7 +559,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     }
     bar.setAttribute('aria-label',tot?'Share of time used today: '+parts.map(([,,n],i)=>n+' '+pcts[i]+'%').join(', '):'No time used yet today');
     // hide numbers that don't fit their part
-    requestAnimationFrame(fitShare);
+    fitShare();
   }
   function fitShare(){
     for(const id of ['shAdd','shSub','shOther']){
@@ -594,6 +600,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const d=delta(r.mode,elapsed);
     const next=old+d;
     const k=r.mode==='add'||r.mode==='other'?r.mode:'sub';
+    holdUsed();
     state.used[k]+=Math.abs(d); // Other counts what it took off, not how long it ran
     state.total=next; state.run=null; save();
     renderUsed();
@@ -628,9 +635,13 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       const seg=!crosses?{A0:Math.abs(from),A1:Math.abs(to)}
         :(Math.sign(cur)===Math.sign(from)&&cur!==0)?{A0:Math.abs(from),A1:0}:{A0:0,A1:Math.abs(to)};
       paint(cur,seg); setRemaining(cur*1000);
+      if(shareFrom){
+        const k=to===from?1:Math.min(1,Math.max(0,(cur-from)/(to-from))), v=state.used;
+        renderUsed({add:shareFrom.add+(v.add-shareFrom.add)*k, sub:shareFrom.sub+(v.sub-shareFrom.sub)*k, other:shareFrom.other+(v.other-shareFrom.other)*k});
+      }
       if(t<1) requestAnimationFrame(frame);
       else{
-        animating=false;
+        animating=false; shareFrom=null;
         coverEl.classList.remove('anim');
         render();
       }
@@ -660,6 +671,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const d=delta(mode,ms);
     const old=state.total;
     state.total=old+d;
+    holdUsed();
     state.used[mode]+=Math.abs(d);
     save(); renderUsed();
     animate(Math.trunc(old/1000),Math.trunc(state.total/1000),mode);
