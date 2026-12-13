@@ -92,7 +92,11 @@ button.act{
 }
 /* Add, Subtract and Other share one row, each in its own color. */
 #idle{gap:8px;flex-wrap:nowrap}
-#idle button.act{flex:1 1 0;min-width:0;padding:16px 6px;font-size:1.05rem}
+#idle button.act{flex:1 1 0;min-width:0;padding:10px 4px;font-size:1.05rem;line-height:1.15}
+/* Time used today, as a second line inside each button */
+.used{display:block;margin-top:3px;font-size:.78rem;opacity:.85;font-variant-numeric:tabular-nums;white-space:nowrap}
+#usedCap{margin:8px 0 0;font-size:.8rem;color:var(--muted)}
+#idle[hidden] + #usedCap{display:none}
 #add{background:#c62828;border-color:#c62828;color:#fff}
 #sub{background:#1d5fd1;border-color:#1d5fd1;color:#fff}
 #other{background:#f2c418;border-color:#f2c418;color:#1b2420}
@@ -124,7 +128,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.1.10">v1.1.10</span>
+<span class="version" aria-label="Version 1.1.11">v1.1.11</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -139,10 +143,11 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   <p id="status">Choose Add or Subtract to start.</p>
 
   <div id="idle" class="row">
-    <button class="act" id="add">Add</button>
-    <button class="act" id="sub">Subtract</button>
-    <button class="act" id="other">Other</button>
+    <button class="act" id="add">Add<span class="used" id="usedAdd">0s</span></button>
+    <button class="act" id="sub">Subtract<span class="used" id="usedSub">0s</span></button>
+    <button class="act" id="other">Other<span class="used" id="usedOther">0s</span></button>
   </div>
+  <p id="usedCap">Time used today</p>
 
   <div id="running" hidden>
     <p id="elapsed">0s</p>
@@ -186,13 +191,16 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   const today=()=>{ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
   const midnightStart=()=>{ const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); };
   // total in ms (may be negative); run={mode,start}; maxMin = daily maximum in minutes
-  let state={total:0,run:null,day:today(),maxMin:480};
+  // used = time each button has been used today, in ms (for Other: the time it took off).
+  let state={total:0,run:null,day:today(),maxMin:480,used:{add:0,sub:0,other:0}};
   let animating=false;
 
   // Everything is kept in this browser's localStorage, so it survives closing the tab or restarting.
   function load(){
     try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&typeof s.total==='number') state=Object.assign(state,s); }catch(e){}
     if(!(state.maxMin>=1)) state.maxMin=Math.round((typeof state.max==='number'&&state.max>0?state.max:8)*60);
+    const u=state.used||{};
+    state.used={add:+u.add||0,sub:+u.sub||0,other:+u.other||0};
   }
   load();
   const save=()=>{
@@ -206,10 +214,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   // Hours are left out when there are none: "30m", not "0h 30m".
   const fmt=ms=>{ const m=Math.floor(Math.max(0,ms)/60000), h=Math.floor(m/60); return h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m'; };
 
-  // New day: total goes back to zero. A run that crosses midnight continues from midnight.
+  // New day: total and the per-button times go back to zero. A run that crosses midnight continues from midnight.
   function checkDay(){
     if(state.day===today()) return;
-    state.day=today(); state.total=0;
+    state.day=today(); state.total=0; state.used={add:0,sub:0,other:0};
     if(state.run) state.run.start=midnightStart();
     save();
   }
@@ -438,9 +446,18 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     return state.total+delta(r.mode,e);
   }
 
+  // Time used per button. From an hour up the seconds are dropped ("3h 12m") so it fits small phones.
+  const fmtUsed=ms=>{ const t=Math.floor(ms/1000); return t>=3600?Math.floor(t/3600)+'h '+String(Math.floor(t/60)%60).padStart(2,'0')+'m':fmtSec(t); };
+  function renderUsed(){
+    $('usedAdd').textContent=fmtUsed(state.used.add);
+    $('usedSub').textContent=fmtUsed(state.used.sub);
+    $('usedOther').textContent=fmtUsed(state.used.other);
+  }
+
   function render(){
+    if(!animating) checkDay();
+    renderUsed();
     if(animating) return;
-    checkDay();
     paint(Math.trunc(state.total/1000));
     setRemaining(liveTotal());
     const r=state.run;
@@ -461,8 +478,12 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const r=state.run; if(!r) return;
     const elapsed=Date.now()-r.start;
     const old=state.total;
-    const next=old+delta(r.mode,elapsed);
+    const d=delta(r.mode,elapsed);
+    const next=old+d;
+    const k=r.mode==='add'||r.mode==='other'?r.mode:'sub';
+    state.used[k]+=Math.abs(d); // Other counts what it took off, not how long it ran
     state.total=next; state.run=null; save();
+    renderUsed();
     $('idle').hidden=false; $('running').hidden=true;
     animate(Math.trunc(old/1000),Math.trunc(next/1000),r.mode);
   }
