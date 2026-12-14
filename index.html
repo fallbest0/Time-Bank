@@ -182,7 +182,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.3.2">v1.3.2</span>
+<span class="version" aria-label="Version 1.3.3">v1.3.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -284,7 +284,8 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     <label class="sep">Sound</label>
     <label class="chk" style="font-weight:400"><input type="checkbox" id="sndOn"> Play sounds</label>
     <div class="vol"><span aria-hidden="true">Volume</span><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Volume"><button class="link" id="sndTest" type="button">Test</button></div>
-    <p>Phones only allow sound after you tap the page, and an iPhone on silent may not play it.</p>
+    <label class="chk" style="font-weight:400"><input type="checkbox" id="sndSilent"> Play even when my phone is on silent</label>
+    <p>Phones only allow sound after you tap the page. On an iPhone, sounds are muted by the silent switch unless the option above is on; with it on, a sound may pause music or a podcast that's playing.</p>
     <p class="sep">Your total, a running timer, your settings and the theme are saved in this browser and stay after you close the page. They are not shared with other browsers or devices.</p>
   </div>
 </main>
@@ -297,7 +298,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
      notes, clicks and thumps, built once into audio buffers the first time sound can play.
      Phones only allow sound after the person has tapped the page, so nothing plays before that. */
   const SOUND='timebank:sound';
-  const snd=(()=>{ try{ const v=JSON.parse(localStorage.getItem(SOUND)); if(v&&typeof v.on==='boolean') return {on:v.on,vol:clamp0(v.vol)}; }catch(e){} return {on:true,vol:60}; })();
+  const snd=(()=>{ try{ const v=JSON.parse(localStorage.getItem(SOUND)); if(v&&typeof v.on==='boolean') return {on:v.on,vol:clamp0(v.vol),silent:v.silent===true}; }catch(e){} return {on:true,vol:60,silent:false}; })();
   function clamp0(v){ v=Number(v); return v>=0&&v<=100?v:60; }
   let actx=null, master=null, bufs=null, lastTick=0, newDayWaiting=false;
   function unlockAudio(){
@@ -308,6 +309,29 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       if(newDayWaiting&&animating){ newDayWaiting=false; play('newday'); }
     }).catch(()=>{});
   }
+  /* Play on silent: iPhones treat page sounds as "ambient", which the silent switch mutes. Asking for
+     "playback" (like a music or video player) lets them through, but can pause other audio, so it is
+     a setting and off by default. iOS 17+ has navigator.audioSession for this; on older ones a silent,
+     looping <audio> element playing alongside does the same. */
+  let silentEl=null;
+  function silentClip(){ // half a second of silence as a tiny WAV
+    const n=4000, b=new Uint8Array(44+n), v=new DataView(b.buffer), w=(o,t)=>{ for(let i=0;i<t.length;i++) b[o+i]=t.charCodeAt(i); };
+    w(0,'RIFF'); v.setUint32(4,36+n,true); w(8,'WAVEfmt '); v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+    v.setUint32(24,8000,true); v.setUint32(28,8000,true); v.setUint16(32,1,true); v.setUint16(34,8,true); w(36,'data'); v.setUint32(40,n,true);
+    b.fill(128,44); return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));
+  }
+  function applySilent(gesture){
+    const want=snd.on&&snd.silent;
+    try{ if(navigator.audioSession){ navigator.audioSession.type=want?'playback':'auto'; return; } }catch(e){}
+    if(!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)||!('ontouchend' in document)) return; // only iPhones and iPads need the fallback
+    if(want&&gesture){
+      if(!silentEl){ silentEl=new Audio(silentClip()); silentEl.loop=true; silentEl.setAttribute('playsinline',''); silentEl.setAttribute('x-webkit-airplay','deny'); }
+      if(silentEl.paused&&!document.hidden) silentEl.play().catch(()=>{});
+    }else if(!want&&silentEl) silentEl.pause();
+  }
+  ['pointerdown','touchend'].forEach(ev=>addEventListener(ev,()=>applySilent(true),{capture:true,passive:true}));
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden&&silentEl) silentEl.pause(); });
+  applySilent(false);
   unlockAudio(); // some browsers allow sound straight away; phones wait for the first tap
   ['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
   function setVolume(){ if(master) master.gain.value=Math.pow(snd.vol/100,1.6)*1.4; }
@@ -1062,8 +1086,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   $('other').onclick=()=>start('other');
   $('stop').onclick=stop;
   const sndOn=$('sndOn'), sndVol=$('sndVol');
-  sndOn.checked=snd.on; sndVol.value=snd.vol; sndVol.disabled=!snd.on;
-  sndOn.onchange=()=>{ snd.on=sndOn.checked; sndVol.disabled=!snd.on; saveSound(); if(snd.on) playSoon('land'); };
+  const sndSilent=$('sndSilent');
+  sndOn.checked=snd.on; sndVol.value=snd.vol; sndVol.disabled=!snd.on; sndSilent.checked=snd.silent; sndSilent.disabled=!snd.on;
+  sndOn.onchange=()=>{ snd.on=sndOn.checked; sndVol.disabled=sndSilent.disabled=!snd.on; saveSound(); applySilent(true); if(snd.on) playSoon('land'); };
+  sndSilent.onchange=()=>{ snd.silent=sndSilent.checked; saveSound(); applySilent(true); if(snd.on) playSoon('land'); };
   sndVol.oninput=()=>{ snd.vol=Number(sndVol.value); setVolume(); saveSound(); };
   sndVol.onchange=()=>playSoon('land');
   $('sndTest').onclick=()=>playSoon('land');
