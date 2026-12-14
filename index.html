@@ -182,7 +182,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.3">v1.3</span>
+<span class="version" aria-label="Version 1.3.1">v1.3.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -875,6 +875,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       {transform:'scale(1.07)',filter:(base+' brightness(1.35)').trim(),offset:.35},
       {transform:'scale(1)',filter:(base+' brightness(1)').trim()}],{duration:500,easing:'ease-out'});
   }
+  const ACCEL=true; // rolls speed up into the target and bounce (the new-day roll stays steady)
   function animate(from,to,mode,forceDur){
     if(mode!=='newday') endShareGhost(); // another change mid new-day roll: show the real bar again
     const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -889,36 +890,51 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
        per second just before it stopped. Here the curve gets steeper with distance, chosen so
        the very last number always takes about SETTLE ms, and longer rolls get a little more time. */
     const D=Math.abs(to-from), SETTLE=900;
-    const dur=reduce?300:(forceDur||(D===0?500:clamp(2000+700*Math.log10(D+1),2000,5000))), t0=performance.now();
+    const dur=reduce?300:(forceDur||(D===0?500:ACCEL?clamp(2000+500*Math.log10(D+1),2000,4000):clamp(2000+700*Math.log10(D+1),2000,5000))), t0=performance.now();
     const pw=clamp(Math.log(Math.max(D,2))/Math.log(dur/SETTLE),2,6);
-    const ease=forceDur?(t=>t-Math.sin(2*Math.PI*t)/(2*Math.PI)):(t=>1-Math.pow(1-t,pw)); // new day: steady, gentle at both ends
-    let tickAt=Math.floor(from);
+    const ease=forceDur?(t=>t-Math.sin(2*Math.PI*t)/(2*Math.PI)):ACCEL?(t=>Math.pow(t,5)):(t=>1-Math.pow(1-t,pw)); // new day: steady, gentle at both ends
+    /* Speed-up roll: start slow, speed up all the way to the target, hit it at full speed,
+       then bounce: the digits fly past, swing back, and settle in a couple of shrinking bounces. */
+    const BOUNCE=650;
+    let tickAt=Math.floor(from), hit=false;
+    for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
     function frame(now){
       if(id!==rollId) return; // a newer roll took over
       const t=Math.min(1,(now-t0)/dur), e=ease(t);
+      const acc=ACCEL&&!forceDur&&!reduce&&to!==from, tb=acc?Math.min(1,Math.max(0,(now-t0-dur)/BOUNCE)):0;
       const base=from+(to-from)*e; shown=base;
       /* Landing bounce: over the last fifth of the roll the digits run a little past their number
          (up to 0.4 of a step) and click back onto it, like a mechanical counter. */
-      const bump=(reduce||to===from||Math.abs(to)<1)?0:Math.sign(to-from)*0.4*Math.sin(Math.PI*Math.max(0,(t-0.8)/0.2));
+      const bump=(reduce||to===from||Math.abs(to)<1)?0:acc?Math.sign(to-from)*0.48*Math.exp(-3.2*tb)*Math.sin(3*Math.PI*tb)
+        :Math.sign(to-from)*0.4*Math.sin(Math.PI*Math.max(0,(t-0.8)/0.2));
       const cur=base+bump;
       // A roll that crosses zero is two stretches: down to 0, then back up the other side.
       const crosses=from*to<0;
       const seg=!crosses?{A0:Math.abs(from),A1:Math.abs(to)}
         :(Math.sign(base)===Math.sign(from)&&base!==0)?{A0:Math.abs(from),A1:0}:{A0:0,A1:Math.abs(to)};
       paint(cur,seg,base); setRemaining(base*1000);
+      // Color lean: while rolling, the color leans toward red (adding) or blue (taking off), more as it
+      // speeds up, strongest at impact, then eases back to the real color during the bounce.
+      if(acc&&!rbOn){ const amt=tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25);
+        const tint=to>from?'hsl(0 95% var(--l))':'hsl(218 95% var(--l))';
+        totalEl.style.color='color-mix(in oklch, '+totalEl.style.color+', '+tint+' '+Math.round(amt*100)+'%)'; }
+      // On impact the whole row jolts with the bounce (the last digit already rolls with it).
+      if(acc){ const y=tb>0&&tb<1?(-bump*0.32).toFixed(3)+'em':''; for(const el of totalEl.children) if(el!==sO.el) el.style.translate=y?('0 '+y):''; }
       // One small click each time the last digit moves on; spaced out (at most ~16 a second) so fast stretches don't buzz.
       { const step=Math.floor(cur); if(step!==tickAt){ tickAt=step; play('tick'); } }
       if(shareFrom){
         const k=to===from?1:Math.min(1,Math.max(0,(cur-from)/(to-from))), v=state.used;
         renderUsed({add:shareFrom.add+(v.add-shareFrom.add)*k, sub:shareFrom.sub+(v.sub-shareFrom.sub)*k, other:shareFrom.other+(v.other-shareFrom.other)*k});
       }
-      if(t<1) requestAnimationFrame(frame);
+      // The landing thunk and the share bar's snap go with the impact, not the end of the bounce.
+      if(acc&&t>=1&&!hit){ hit=true; play('land'); if(barMoved){ barMoved=false; snapShare(); } }
+      if(t<1||(acc&&tb<1)) requestAnimationFrame(frame);
       else{
         animating=false; shareFrom=null; newDayWaiting=false;
         coverEl.classList.remove('anim');
         endShareGhost();
         render();
-        if(to!==from) play('land');
+        if(to!==from&&!hit) play('land');
         if(barMoved){ barMoved=false; snapShare(); }
         if(!reduce&&to!==from) pulseTotal();
       }
