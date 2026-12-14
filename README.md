@@ -11,6 +11,7 @@ A simple, single-page time tracker that runs in any browser. Open `index.html` �
 - **Daily maximum** (default 8h) with a progress bar and number color that runs green → yellow → red as you fill the day. You can go past it: the counter turns gray and the label shows how far over you are.
 - **Negative totals** — the total can go below zero. The counter blends from green at 0 to fully blue at -59m 59s, and turns rainbow at -1h and below.
 - **Daily reset** at midnight. The first time you open it on a new day, yesterday's total rolls back to zero over about 10 seconds while the button times and share bar shrink away.
+- **Sounds** — soft tones for start and stop, a tick as the digits roll, a thunk and chime when they land, a coin sound for Enter time, a sparkle when crossing -1h, a chime for the new day, and a gentle nudge when you pass your maximum. All made in the browser; turn them off or change the volume in Settings.
 - **Settings** to change the daily maximum or set the counter directly.
 - **Light / dark mode**, saved between visits.
 
