@@ -125,6 +125,39 @@ button.act{
 button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .reset{margin-top:20px;background:none;border:none;color:var(--muted);font:inherit;text-decoration:underline;cursor:pointer;padding:8px}
 .links{display:flex;gap:16px;justify-content:center;margin-top:12px}
+/* Log of today's changes */
+.logp{margin-top:12px;border-top:1px solid var(--line);padding-top:14px;text-align:left}
+.logp h3{margin:0 0 2px;font-size:1rem}
+.logp .day{margin:0 0 10px;color:var(--muted);font-size:.85rem}
+.logp .day b{color:var(--text)}
+.lrow{display:grid;grid-template-columns:5px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.lrow:last-child{border-bottom:0}
+.lrow .lbar{align-self:stretch;border-radius:3px}
+.lrow .what{font-weight:700;font-size:.95rem}
+.lrow .when{color:var(--muted);font-size:.8rem;margin-top:2px}
+.lrow .amt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lrow .tot{text-align:right;color:var(--muted);font-size:.78rem;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lrow.gray .what{color:var(--muted)}
+.lrow.live .what::after{content:' • running';color:#e53935;font-weight:700;font-size:.75rem;animation:lblink 1.2s infinite}
+@keyframes lblink{50%{opacity:.35}}
+@media (prefers-reduced-motion: reduce){.lrow.live .what::after{animation:none}}
+.c-add{background:#c62828}.c-sub{background:#1d5fd1}.c-other{background:#f2c418}.c-gray{background:var(--muted)}
+.t-add{color:#e53935}.t-sub{color:#4f8df5}.t-other{color:#d9a800}
+.tl{position:relative;height:34px;border-radius:8px;background:var(--line);margin:4px 0;overflow:hidden}
+.tl i{position:absolute;top:0;bottom:0;border-radius:3px;min-width:3px}
+.tl .mk{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--text);border-radius:2px}
+.tl .mk.g{background:var(--muted);opacity:.8}
+.tl .now{position:absolute;top:0;bottom:0;width:2px;background:var(--text);opacity:.7}
+.tl .future{position:absolute;top:0;bottom:0;right:0;background:repeating-linear-gradient(45deg,transparent 0 5px,rgba(127,127,127,.14) 5px 10px)}
+.tlx{position:relative;height:16px;color:var(--muted);font-size:.72rem;margin-bottom:6px}
+.tlx span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.tlx span:first-child{transform:none}.tlx span:last-child{transform:translateX(-100%)}
+.leg{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:.75rem;margin:2px 0 10px}
+.leg span::before{content:'';display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.chips{display:flex;gap:8px;margin:0 0 6px;flex-wrap:wrap}
+.chips button{border:1px solid var(--line);border-radius:999px;padding:5px 11px;font:inherit;font-size:.8rem;color:var(--muted);background:none;cursor:pointer}
+.chips button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.lempty{color:var(--muted);font-size:.85rem;padding:10px 0}
 .links .reset{margin-top:0}
 .settings{margin-top:12px;border-top:1px solid var(--line);padding-top:16px;text-align:left}
 .settings > label{display:block;font-weight:700;margin-bottom:8px}
@@ -182,7 +215,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.3.4">v1.3.4</span>
+<span class="version" aria-label="Version 1.4">v1.4</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -260,10 +293,22 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   </div>
 
   <div class="links">
+    <button class="reset" id="logBtn" aria-expanded="false" aria-controls="logPanel">Log</button>
     <button class="reset" id="settingsBtn" aria-expanded="false" aria-controls="settings">Settings</button>
     <button class="reset" id="reset">Reset total to zero</button>
   </div>
 
+  <section class="logp" id="logPanel" hidden aria-label="Today's log">
+    <h3>Log</h3>
+    <p class="day" id="logDay"></p>
+    <div class="tl" id="logTl" aria-hidden="true"></div>
+    <div class="tlx" id="logTlx" aria-hidden="true"></div>
+    <div class="leg" id="logLeg" aria-hidden="true"></div>
+    <div class="chips" id="logChips" role="group" aria-label="Show">
+      <button data-f="all" aria-pressed="true">All</button><button data-f="add" aria-pressed="false">Add</button><button data-f="sub" aria-pressed="false">Subtract</button><button data-f="other" aria-pressed="false">Other</button>
+    </div>
+    <div id="logList"></div>
+  </section>
   <div class="settings" id="settings" hidden>
     <label for="maxH">Maximum time per day</label>
     <div class="hm">
@@ -419,6 +464,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     // base = what the counter can be without any timer (0 from midnight, or a value set by hand);
     // baseAt = since when timers could have moved it. Older saved data has none: trust it as it is now.
     if(typeof state.base!=='number'||typeof state.baseAt!=='number'){ state.base=state.total; state.baseAt=Date.now(); }
+    if(!Array.isArray(state.log)) state.log=[]; // today's changes, for the Log
   }
   load();
   const save=()=>{
@@ -436,7 +482,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   let dayRoll=null; // yesterday's numbers, rolled down to the new day's on first open
   function checkDay(){
     if(state.day===today()) return;
-    if(state.total||state.used.add||state.used.sub||state.used.other) dayRoll={total:state.total,used:{...state.used}};
+    const had=state.total||state.used.add||state.used.sub||state.used.other;
+    if(had) dayRoll={total:state.total,used:{...state.used}};
+    state.log=had?[{k:'midnight',a:midnightStart(),prev:state.total}]:[]; // the log keeps only today
     state.day=today(); state.total=0; state.used={add:0,sub:0,other:0};
     state.base=0; state.baseAt=midnightStart();
     if(state.run) state.run.start=midnightStart();
@@ -854,6 +902,67 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
      can't be further from its base than the time since then (plus a minute's slack). If it is, for
      example 7h on the counter at 6:00 AM, the data can't be from today: show it for 3 seconds, then
      reset it the same way as a new day. */
+  /* ---------- Log: today's changes, newest first, with a timeline of the day ---------- */
+  function logAdd(e){ state.log.push(e); if(state.log.length>400) state.log.splice(0,state.log.length-400); }
+  let logFilter='all';
+  const LNAME={add:'Add',sub:'Subtract',other:'Other'};
+  const tOf=ms=>new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  const signed=ms=>(ms<0?'−':'+')+fmtSec(Math.abs(ms)/1000);
+  const totStr=ms=>'= '+(ms<0?'-':'')+fmtSec(Math.abs(ms)/1000);
+  function logRows(){
+    const rows=state.log.map(e=>({...e}));
+    if(state.run){ const r=state.run, k=r.mode==='add'||r.mode==='other'?r.mode:'sub';
+      rows.push({k:'live',m:k,a:r.start,d:delta(r.mode,Date.now()-r.start),early:!!r.early}); }
+    return rows;
+  }
+  function rowHtml(e){
+    let cls='', bar='c-gray', what='', when=tOf(e.a), amt='', tot='', tcls='';
+    const notes=[];
+    if(e.k==='timer'||e.k==='live'){
+      bar='c-'+e.m; tcls='t-'+e.m; what=LNAME[e.m]+' timer';
+      when=e.k==='live'?'since '+tOf(e.a):tOf(e.a)+' – '+tOf(e.b);
+      if(e.m==='other'&&e.k==='timer') notes.push('ran '+fmtSec(e.ran/1000));
+      if(e.early) notes.push('started earlier');
+      amt=signed(e.d); tot=e.k==='live'?'so far':totStr(e.tot);
+      if(e.k==='live') cls=' live';
+    }else if(e.k==='enter'){ bar='c-'+e.m; tcls='t-'+e.m; what='Enter time · '+LNAME[e.m]; amt=signed(e.d); tot=totStr(e.tot); }
+    else{ cls=' gray';
+      if(e.k==='set'){ what='Set counter'; tot=totStr(e.tot); }
+      else if(e.k==='zero'){ what='Reset to zero'; notes.push('was '+(e.prev<0?'-':'')+fmtSec(Math.abs(e.prev)/1000)); tot='= 0s'; }
+      else if(e.k==='midnight'){ what='New day'; notes.push('yesterday ended at '+(e.prev<0?'-':'')+fmtSec(Math.abs(e.prev)/1000)); tot='= 0s'; }
+      else if(e.k==='impossible'){ what='Reset'; notes.push((e.prev<0?'-':'')+fmtSec(Math.abs(e.prev)/1000)+' wasn’t possible by '+tOf(e.a)); tot='= 0s'; }
+    }
+    if(notes.length) when+=' · '+notes.join(' · ');
+    return '<div class="lrow'+cls+'"><div class="lbar '+bar+'"></div><div><div class="what">'+what+'</div><div class="when">'+when+'</div></div>'+
+      '<div><div class="amt '+tcls+'">'+amt+'</div><div class="tot">'+tot+'</div></div></div>';
+  }
+  function renderLog(){
+    const panel=$('logPanel'); if(!panel||panel.hidden) return;
+    const now=Date.now(), m0=midnightStart(), H=3600000, rows=logRows();
+    $('logDay').innerHTML='<b>Today</b> · '+new Date().toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
+    // Timeline: 6 AM to 6 PM, widened to fit anything earlier or later.
+    let S=m0+6*H, E=m0+18*H;
+    for(const e of rows){ S=Math.min(S,e.a); E=Math.max(E,e.b||e.a); }
+    E=Math.max(E,now+H/2);
+    S=Math.max(m0,m0+Math.floor((S-m0)/H)*H); E=Math.min(m0+24*H,m0+Math.ceil((E-m0)/H)*H);
+    const step=(E-S)<=12*H?3*H:6*H, pos=t=>((t-S)/(E-S)*100).toFixed(2)+'%';
+    let tl='', seen={};
+    for(const e of rows){
+      if(e.k==='timer'||e.k==='live'){ const b=e.k==='live'?now:e.b; seen[e.m]=1;
+        tl+='<i class="c-'+e.m+'" style="left:'+pos(e.a)+';width:'+((b-e.a)/(E-S)*100).toFixed(2)+'%"></i>'; }
+      else if(e.k==='enter'){ seen.hand=1; tl+='<span class="mk" style="left:'+pos(e.a)+'"></span>'; }
+      else if(e.k==='set'||e.k==='zero'||e.k==='impossible'){ seen.gray=1; tl+='<span class="mk g" style="left:'+pos(e.a)+'"></span>'; }
+    }
+    if(now<E) tl+='<span class="now" style="left:'+pos(now)+'"></span><span class="future" style="left:'+pos(now)+'"></span>';
+    $('logTl').innerHTML=tl;
+    let ticks=''; for(let t=Math.ceil((S-m0)/step)*step+m0;t<=E;t+=step) ticks+='<span style="left:'+pos(t)+'">'+new Date(t).toLocaleTimeString([], {hour:'numeric'})+'</span>';
+    $('logTlx').innerHTML=ticks;
+    $('logLeg').innerHTML='<span style="--c:#c62828">Add</span><span style="--c:#1d5fd1">Subtract</span><span style="--c:#f2c418">Other</span>'+
+      (seen.hand?'<span style="--c:var(--text)">Entered by hand</span>':'')+(seen.gray?'<span style="--c:var(--muted)">Set or reset</span>':'');
+    const shown=rows.filter(e=>logFilter==='all'||((e.k==='timer'||e.k==='live'||e.k==='enter')&&e.m===logFilter)).reverse();
+    $('logList').innerHTML=shown.length?shown.map(rowHtml).join(''):'<p class="lempty">'+(logFilter==='all'?'Nothing yet today.':'No '+LNAME[logFilter]+' yet today.')+'</p>';
+  }
+
   let impWait=0, impEnd=0;
   function impossible(){
     if(state.day!==today()) return false;
@@ -866,12 +975,14 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     if(left>0){ statusEl.textContent='Not possible by '+clockTime()+'. Resetting in '+left+'…'; impWait=setTimeout(impTick,200); return; }
     impWait=0;
     dayRoll={total:state.total,used:{...state.used}};
+    state.log=[{k:'impossible',a:Date.now(),prev:state.total}]; // what was logged couldn't be from today either
     state.total=0; state.used={add:0,sub:0,other:0}; state.base=0; state.baseAt=midnightStart();
     if(state.run) state.run.start=Math.max(state.run.start,midnightStart());
     save(); render();
   }
   function render(){
     if(!animating) checkDay();
+    renderLog();
     if(!animating&&!dayRoll&&!impWait&&impossible()){ impEnd=Date.now()+3000; impWait=1; paint(Math.trunc(state.total/1000)); setRemaining(state.total); impTick(); }
     if(impWait){ renderUsed(); return; }
     if(dayRoll&&!animating){ const d=dayRoll; dayRoll=null; shareFrom=null; renderUsed({...d.used}); if(!reduceMotion()) startShareGhost(); shareFrom={...d.used}; if(d.total<=RAINBOW_AT*1000) rbMix=1; if(actx&&actx.state==='running') play('newday'); else newDayWaiting=true; paint(Math.trunc(d.total/1000)); animate(Math.trunc(d.total/1000),Math.trunc(state.total/1000),'newday',10000); }
@@ -905,6 +1016,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     state.used[k]+=Math.abs(d); // Other counts what it took off, not how long it ran
     state.total=next; state.run=null;
     state.baseAt=Math.min(state.baseAt,r.start); // this timer could have moved it since it started
+    logAdd({k:'timer',m:k,a:r.start,b:Date.now(),d,tot:next,ran:elapsed,early:!!r.early});
     save();
     play('stop');
     renderUsed();
@@ -1022,6 +1134,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     state.total=old+d; state.base+=d; // typed in by hand, so no timer had to run for it
     holdUsed();
     state.used[mode]+=Math.abs(d);
+    logAdd({k:'enter',m:mode,a:Date.now(),d,tot:state.total});
     save(); renderUsed(); play('enter');
     animate(Math.trunc(old/1000),Math.trunc(state.total/1000),mode);
     mH.value=mM.value=mS.value='';
@@ -1085,7 +1198,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const t=eStart();
     if(typeof t==='string'){ eNote.textContent=t; return; }
     checkDay();
-    state.run={mode,start:t}; save(); play('start');
+    state.run={mode,start:t,early:true}; save(); play('start');
     eH.value=eM.value=eS.value=''; eHr.value=eMin.value='';
     eClose(); render();
   }
@@ -1117,7 +1230,8 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   $('reset').onclick=()=>{
     if(state.run||!state.total) return;
     if(!confirm('Reset the total to zero?')) return;
-    state.total=0; save(); render();
+    logAdd({k:'zero',a:Date.now(),prev:state.total});
+    state.total=0; state.base=0; state.baseAt=Date.now(); save(); render();
   };
 
   // settings (hours + minutes)
@@ -1128,6 +1242,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const c=Math.trunc(liveTotal()/1000), a=Math.abs(c);
     setH.value=Math.floor(a/3600); setM.value=Math.floor(a/60)%60; setS.value=a%60; setNeg.checked=c<0;
   }
+  const lBtn=$('logBtn'), lPanel=$('logPanel');
+  lBtn.onclick=()=>{ const open=lPanel.hidden; lPanel.hidden=!open; lBtn.setAttribute('aria-expanded',open); renderLog(); };
+  $('logChips').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; logFilter=b.dataset.f;
+    for(const c of $('logChips').children) c.setAttribute('aria-pressed',c===b); renderLog(); });
   sBtn.onclick=()=>{
     const open=sPanel.hidden; sPanel.hidden=!open; sBtn.setAttribute('aria-expanded',open);
     if(open){ fillSet(); setMsg.textContent=''; }
@@ -1139,6 +1257,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const t=h*3600+m*60+sec, neg=setNeg.checked&&t>0;
     state.total=(neg?-1:1)*t*1000;
     state.base=state.total; state.baseAt=Date.now();
+    logAdd({k:'set',a:Date.now(),tot:state.total});
     if(state.run) state.run.start=Date.now(); // a running timer carries on from the new value
     save();
     if(!animating) render();
