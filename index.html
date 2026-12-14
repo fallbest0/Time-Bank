@@ -178,7 +178,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.2.7">v1.2.7</span>
+<span class="version" aria-label="Version 1.2.8">v1.2.8</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -315,8 +315,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   const fmt=ms=>{ const m=Math.floor(Math.max(0,ms)/60000), h=Math.floor(m/60); return h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m'; };
 
   // New day: total and the per-button times go back to zero. A run that crosses midnight continues from midnight.
+  let dayRoll=null; // yesterday's numbers, rolled down to the new day's on first open
   function checkDay(){
     if(state.day===today()) return;
+    if(state.total||state.used.add||state.used.sub||state.used.other) dayRoll={total:state.total,used:{...state.used}};
     state.day=today(); state.total=0; state.used={add:0,sub:0,other:0};
     if(state.run) state.run.start=midnightStart();
     save();
@@ -482,7 +484,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   // Color follows how full the day is: green (0) -> yellow (half) -> red (full). Below zero it fades to blue over the first minute.
   function setColor(c){
     const r=clamp(c/(state.maxMin*60),0,1);
-    const b=c<0?Math.min(1,-c/60):0;
+    const b=c<0?Math.min(1,-c/3599):0; // 0s green -> -59m 59s fully blue
     const hue=Math.round(120*(1-r)+95*b);
     // Over the maximum the counter (and its box) turns gray.
     const over=c>state.maxMin*60;
@@ -607,7 +609,8 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   const MODE_TEXT={
     add:['Stopwatch running','Adding time. Keeps counting while you are away.','Adding...'],
     sub:['Subtract timer running','Subtracting time. Keeps counting while you are away.','Subtracting...'],
-    other:['Other timer running','Subtracting one fifth of this time. Keeps counting while you are away.','Subtracting...']
+    other:['Other timer running','Subtracting one fifth of this time. Keeps counting while you are away.','Subtracting...'],
+    newday:['','','New day']
   };
   function liveTotal(){
     const r=state.run;
@@ -641,8 +644,46 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       .forEach(([,i])=>{ if(left>0){ out[i]++; left--; } });
     return out.map(n=>n/per);
   }
+  let shareHad=false, ndGhost=null;
+  function startShareGhost(){
+    const bar=$('share'), ghost=bar.cloneNode(true); ghost.removeAttribute('id'); ghost.removeAttribute('role'); ghost.setAttribute('aria-hidden','true');
+    [...bar.children].forEach((el,i)=>{ const g=ghost.children[i], cs=getComputedStyle(el); g.style.background=cs.backgroundColor; g.style.color=cs.color; g.style.fontSize=cs.fontSize; g.style.filter=''; });
+    ghost.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+    const op=bar.offsetParent, r=bar.getBoundingClientRect(), pr=op.getBoundingClientRect(), L=r.left-pr.left-op.clientLeft, T=r.top-pr.top-op.clientTop; // inside the card's border
+    Object.assign(ghost.style,{position:'absolute',left:L+'px',top:T+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:2});
+    bar.offsetParent.appendChild(ghost);
+    ndGhost={el:ghost,left:L,w:r.width,tot:null};
+    shareHad=false;
+  }
+  function sizeShareGhost(f){
+    const g=ndGhost, w=Math.max(0,g.w*f);
+    // follow the real bar each frame, so text or layout shifts above it can't leave the copy off-center
+    const bar=$('share'), op=bar.offsetParent, r=bar.getBoundingClientRect(), pr=op.getBoundingClientRect();
+    g.left=r.left-pr.left-op.clientLeft; g.w=r.width;
+    g.el.style.top=(r.top-pr.top-op.clientTop)+'px'; g.el.style.height=r.height+'px';
+    g.el.style.width=w+'px'; g.el.style.left=(g.left+(g.w-w)/2)+'px';
+    g.el.style.opacity=Math.min(1,f*6).toFixed(3);
+    for(const sp of g.el.children) sp.style.color=f<.45?'transparent':'';
+    $('shEmpty').style.opacity=(1-f).toFixed(3);
+  }
+  function endShareGhost(){ if(!ndGhost) return; ndGhost.el.remove(); ndGhost=null; $('shEmpty').style.opacity=''; }
+  /* When the share bar empties (a new day), its colored parts squeeze into the middle and fade,
+     while the dashed "No time used yet today" outline fades in where they were. */
+  function collapseShare(bar){
+    const ghost=bar.cloneNode(true); ghost.removeAttribute('id'); ghost.removeAttribute('role'); ghost.setAttribute('aria-hidden','true');
+    [...bar.children].forEach((el,i)=>{ const g=ghost.children[i], cs=getComputedStyle(el); g.style.background=cs.backgroundColor; g.style.color=cs.color; g.style.fontSize=cs.fontSize; g.style.filter=''; });
+    ghost.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+    const op=bar.offsetParent, r=bar.getBoundingClientRect(), pr=op.getBoundingClientRect(), L=r.left-pr.left-op.clientLeft, T=r.top-pr.top-op.clientTop; // inside the card's border
+    Object.assign(ghost.style,{position:'absolute',left:L+'px',top:T+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:2,transformOrigin:'50% 50%'});
+    bar.offsetParent.appendChild(ghost);
+    ghost.animate([{transform:'scaleX(1)',opacity:1},{transform:'scaleX(.06)',opacity:.9,offset:.75},{transform:'scaleX(0)',opacity:0}],{duration:650,easing:'cubic-bezier(.5,0,.2,1)'}).onfinish=()=>ghost.remove();
+    bar.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:750,easing:'ease-out'});
+  }
   function renderShare(u=state.used){
-    const tot=u.add+u.sub+u.other, bar=$('share');
+    let tot=u.add+u.sub+u.other; const bar=$('share');
+    if(ndGhost){ if(ndGhost.tot===null) ndGhost.tot=tot||1; sizeShareGhost(tot/ndGhost.tot); u={add:0,sub:0,other:0}; tot=0; }
+    if(!tot&&shareHad&&!reduceMotion()) collapseShare(bar);
+    shareHad=!!tot;
     bar.classList.toggle('empty',!tot); $('shEmpty').hidden=!!tot;
     const parts=[['shAdd',u.add,'Add'],['shSub',u.sub,'Subtract'],['shOther',u.other,'Other']];
     const vals=parts.map(([,v])=>v);
@@ -676,6 +717,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 
   function render(){
     if(!animating) checkDay();
+    if(dayRoll&&!animating){ const d=dayRoll; dayRoll=null; shareFrom=null; renderUsed({...d.used}); if(!reduceMotion()) startShareGhost(); shareFrom={...d.used}; if(d.total<=RAINBOW_AT*1000) rbMix=1; paint(Math.trunc(d.total/1000)); animate(Math.trunc(d.total/1000),Math.trunc(state.total/1000),'newday',10000); }
     renderUsed();
     if(animating) return;
     paint(Math.trunc(state.total/1000));
@@ -719,7 +761,8 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       {transform:'scale(1.07)',filter:(base+' brightness(1.35)').trim(),offset:.35},
       {transform:'scale(1)',filter:(base+' brightness(1)').trim()}],{duration:500,easing:'ease-out'});
   }
-  function animate(from,to,mode){
+  function animate(from,to,mode,forceDur){
+    if(mode!=='newday') endShareGhost(); // another change mid new-day roll: show the real bar again
     const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
     // If a roll is already running, the new one takes over from where the number is now.
     if(animating) from=Math.round(shown);
@@ -732,9 +775,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
        per second just before it stopped. Here the curve gets steeper with distance, chosen so
        the very last number always takes about SETTLE ms, and longer rolls get a little more time. */
     const D=Math.abs(to-from), SETTLE=900;
-    const dur=reduce?300:(D===0?500:clamp(2000+700*Math.log10(D+1),2000,5000)), t0=performance.now();
+    const dur=reduce?300:(forceDur||(D===0?500:clamp(2000+700*Math.log10(D+1),2000,5000))), t0=performance.now();
     const pw=clamp(Math.log(Math.max(D,2))/Math.log(dur/SETTLE),2,6);
-    const ease=t=>1-Math.pow(1-t,pw);
+    const ease=forceDur?(t=>t-Math.sin(2*Math.PI*t)/(2*Math.PI)):(t=>1-Math.pow(1-t,pw)); // new day: steady, gentle at both ends
     function frame(now){
       if(id!==rollId) return; // a newer roll took over
       const t=Math.min(1,(now-t0)/dur), e=ease(t);
@@ -756,6 +799,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       else{
         animating=false; shareFrom=null;
         coverEl.classList.remove('anim');
+        endShareGhost();
         render();
         if(!reduce&&to!==from) pulseTotal();
       }
