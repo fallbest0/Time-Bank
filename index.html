@@ -111,6 +111,7 @@ button.act{
 /* Time used today, as a second line inside each button */
 .used{display:block;margin-top:3px;font-size:.78rem;opacity:.85;font-variant-numeric:tabular-nums;white-space:nowrap}
 /* Share of today's time per button */
+.share.tick{filter:brightness(1.18)}
 .share{display:flex;height:28px;margin:10px 0 0;border-radius:999px;overflow:hidden;gap:2px;background:var(--line)}
 #idle[hidden] + .share{display:none}
 .share span{display:flex;align-items:center;justify-content:center;min-width:38px;font-weight:700;font-size:.74rem;white-space:nowrap;overflow:hidden;}
@@ -181,7 +182,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.2.9">v1.2.9</span>
+<span class="version" aria-label="Version 1.2.10">v1.2.10</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -339,6 +340,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
         a[k]=.6*sw*(.5*Math.sin(2*Math.PI*N(60)*x)+.35*Math.sin(2*Math.PI*N(64)*x)+.35*Math.sin(2*Math.PI*N(67)*x)+.25*Math.sin(2*Math.PI*N(72)*x)); } });
       [79,84,88].forEach((n,i)=>add(o,1+i*.18,bell(N(n),1.6,.6),.5));
       B.newday=fin(o); }
+    // Share bar clicks: A short wooden tick, and a firmer snap when the bar settles.
+    B.barTick=fin(make(.05,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=.7*Math.sin(2*Math.PI*1150*x)*Math.exp(-x/.005)+.6*Math.sin(2*Math.PI*340*x)*Math.exp(-x/.014); } }),.4);
+    B.barSnap=fin(add(make(.5,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=(.5*Math.sin(2*Math.PI*1600*x)+.5*rnd())*Math.exp(-x/.004)+.9*Math.sin(2*Math.PI*190*x)*Math.exp(-x/.03); } }),0,bell(N(91),.45,.12),.25),.55);
     B.over=fin(add(add(blank(.8),0,tone(N(69),.35,.12)),.2,tone(N(65),.5,.18)));
     return B;
   }
@@ -714,7 +718,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       .forEach(([,i])=>{ if(left>0){ out[i]++; left--; } });
     return out.map(n=>n/per);
   }
-  let shareHad=false, ndGhost=null;
+  let shareHad=false, ndGhost=null, shareKey='', barMoved=false, tickOff=0;
   function startShareGhost(){
     const bar=$('share'), ghost=bar.cloneNode(true); ghost.removeAttribute('id'); ghost.removeAttribute('role'); ghost.setAttribute('aria-hidden','true');
     [...bar.children].forEach((el,i)=>{ const g=ghost.children[i], cs=getComputedStyle(el); g.style.background=cs.backgroundColor; g.style.color=cs.color; g.style.fontSize=cs.fontSize; g.style.filter=''; });
@@ -758,6 +762,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const parts=[['shAdd',u.add,'Add'],['shSub',u.sub,'Subtract'],['shOther',u.other,'Other']];
     const vals=parts.map(([,v])=>v);
     const pcts=sharePcts(vals,tot,10), whole=sharePcts(vals,tot,1);
+    // While the bar moves, it clicks each time a whole percentage changes, with a tiny flash.
+    const key=tot?whole.join(','):'';
+    if(animating&&tot&&shareKey&&key!==shareKey&&!ndGhost){ barMoved=true; play('barTick'); bar.classList.add('tick'); clearTimeout(tickOff); tickOff=setTimeout(()=>bar.classList.remove('tick'),70); }
+    shareKey=key;
     for(let i=0;i<3;i++){
       const [id,v]=parts[i], el=$(id);
       el.hidden=!tot||!v;
@@ -826,6 +834,13 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   // Digits roll like an odometer from the old total to the new one, easing out.
   let rollId=0, shown=0; // shown = the number the counter is showing right now (seconds)
   // Pulse: the box briefly grows and brightens the moment the digits stop rolling.
+  // When the bar settles it snaps into place: a quick squash and stretch, brighter for a moment.
+  function snapShare(){
+    play('barSnap');
+    if(reduceMotion()) return;
+    $('share').animate([{transform:'scale(1,1)',filter:'brightness(1)'},{transform:'scale(1.035,1.22)',filter:'brightness(1.3)',offset:.25},
+      {transform:'scale(.99,.94)',filter:'brightness(1.08)',offset:.6},{transform:'scale(1,1)',filter:'brightness(1)'}],{duration:320,easing:'ease-out'});
+  }
   function pulseTotal(){
     const f=getComputedStyle(totalEl).filter, base=f==='none'?'':f;
     totalEl.animate([{transform:'scale(1)',filter:(base+' brightness(1)').trim()},
@@ -876,6 +891,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
         endShareGhost();
         render();
         if(to!==from) play('land');
+        if(barMoved){ barMoved=false; snapShare(); }
         if(!reduce&&to!==from) pulseTotal();
       }
     }
