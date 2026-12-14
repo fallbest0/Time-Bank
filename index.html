@@ -66,6 +66,14 @@ h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
 }
 .strip{display:block;will-change:transform}
 .strip i{display:block;height:var(--u);font-style:normal}
+/* Rainbow extras (at -1h or lower): a rainbow halo behind the box, twinkles, and the entrance burst */
+main{position:relative;isolation:isolate}
+#total{position:relative;z-index:1}
+#total.rbg,:root:not([data-theme="dark"]) #total.rbg{filter:none} /* the halo replaces the single-color glow */
+.rbhalo{position:absolute;z-index:0;pointer-events:none;border-radius:.6em;filter:blur(14px);opacity:0}
+.tw{position:absolute;pointer-events:none;font-size:.36em;line-height:1;color:#fff;text-shadow:0 0 .4em currentColor}
+.burst{position:fixed;pointer-events:none;border-radius:.6em;z-index:5}
+.spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:5}
 /* Soft glow in the counter's own color (fainter in light mode, where a strong glow looks muddy) */
 #total{filter:drop-shadow(0 0 .05em color-mix(in srgb,currentColor 35%,transparent)) drop-shadow(0 0 .22em color-mix(in srgb,currentColor 22%,transparent))}
 :root:not([data-theme="dark"]) #total{filter:drop-shadow(0 0 .2em color-mix(in srgb,currentColor 18%,transparent))}
@@ -170,7 +178,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.2.6">v1.2.6</span>
+<span class="version" aria-label="Version 1.2.7">v1.2.7</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -365,7 +373,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const box=totalEl.parentElement, cs=getComputedStyle(box);
     const avail=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
     const f=parseFloat(totalEl.style.fontSize)||parseFloat(getComputedStyle(totalEl).fontSize);
-    const em=totalEl.getBoundingClientRect().width/f;
+    const em=totalEl.offsetWidth/f; // layout width: ignores the pulse and burst scaling
     const next=Math.min(baseSize(),avail/em);
     if(Math.abs(next-f)>.25) totalEl.style.fontSize=next+'px';
   }
@@ -490,6 +498,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   const rbParts=[signD,hT.el,hO.el,mT.el,mO.el,sT.el,sO.el];
   let rbOn=false, rbMix=0, rbRaf=0, rbLast=0, rbHue=0;
   function setRainbow(on){
+    if(on&&!rbOn&&animating&&!reduceMotion()) rbBurst();
     rbOn=on;
     if(!rbRaf&&(on||rbMix>0)){ rbLast=0; rbRaf=requestAnimationFrame(rbStep); }
   }
@@ -512,13 +521,65 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     }
     const stops=[];
     for(let i=0;i<=10;i++) stops.push(col(rbHueAt(i/10))+' '+(i*10)+'%');
-    // The box keeps its card color inside; the rainbow shows only in the border.
+    // The box has a faint moving rainbow inside, over its card color; the full rainbow is the border.
     totalEl.style.borderColor='transparent';
-    totalEl.style.background='linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(90deg,'+stops.join(',')+') border-box';
+    totalEl.style.background='linear-gradient(90deg,'+rbStops(Math.round(16*rbMix))+') padding-box,linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(90deg,'+stops.join(',')+') border-box';
+    // Rainbow halo behind the box (softer in light mode).
+    const dark=document.documentElement.dataset.theme==='dark';
+    Object.assign(rbHalo.style,{left:(totalEl.offsetLeft-4)+'px',top:(totalEl.offsetTop-4)+'px',width:(totalEl.offsetWidth+8)+'px',height:(totalEl.offsetHeight+8)+'px',
+      background:'linear-gradient(90deg,'+rbStops(100)+')',opacity:(rbMix*(dark?.7:.4)).toFixed(2)});
+    totalEl.classList.toggle('rbg',rbMix>.5);
+    // The card's border and the empty progress bar pick up the rainbow too.
+    rbCard.style.borderColor='transparent'; rbCard.style.borderWidth='2px'; rbCard.style.padding='25px 9px';
+    rbCard.style.background='linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(90deg,'+rbStops(Math.round(80*rbMix))+') border-box';
+    coverEl.style.background='linear-gradient(90deg,'+rbStops(Math.round(45*rbMix))+')';
+    if(reduceMotion()) return;
+    // Wave: the digits bob gently, one after another.
+    const t=performance.now()/1000; let i=0;
+    for(const el of rbParts){ el.style.transform='translateY('+(Math.sin(t*3.2-i*0.7)*0.045*rbMix).toFixed(4)+'em)'; i++; }
+    // Twinkles: a small sparkle appears somewhere around the box every 0.2s.
+    if(rbOn&&t*1000>=rbNextTw){ rbNextTw=t*1000+200; rbTwinkle(); }
   }
   function clearRainbow(){
-    for(const el of rbParts) el.style.color='';
+    for(const el of rbParts){ el.style.color=''; el.style.transform=''; }
     totalEl.style.borderColor=''; totalEl.style.background='';
+    rbHalo.style.opacity=0; totalEl.classList.remove('rbg');
+    rbCard.style.borderColor=''; rbCard.style.borderWidth=''; rbCard.style.padding=''; rbCard.style.background='';
+    coverEl.style.background='';
+  }
+  // Rainbow color stops across the box, at a given strength (0-100%).
+  function rbStops(alpha){
+    const out=[];
+    for(let i=0;i<=10;i++){ const c='hsl('+Math.round(rbHueAt(i/10))+' 85% var(--l))'; out.push((alpha<100?'color-mix(in srgb,'+c+' '+alpha+'%,transparent)':c)+' '+(i*10)+'%'); }
+    return out.join(',');
+  }
+  const rbCard=document.querySelector('main'), rbHalo=document.createElement('div');
+  rbHalo.className='rbhalo'; rbHalo.setAttribute('aria-hidden','true'); rbCard.appendChild(rbHalo);
+  let rbNextTw=0;
+  function rbTwinkle(){
+    const s=document.createElement('span'); s.className='tw'; s.textContent='\u2726'; s.setAttribute('aria-hidden','true');
+    const side=Math.random(), x=Math.random()*100;
+    s.style.left=(side<.5?x:(side<.75?-6:102))+'%'; s.style.top=(side<.5?(Math.random()<.5?-14:104):Math.random()*100)+'%';
+    s.style.color='hsl('+Math.round(rbHueAt(x/100))+' 90% 70%)'; totalEl.appendChild(s);
+    s.animate([{opacity:0,transform:'scale(.2) rotate(0deg)'},{opacity:1,transform:'scale(1) rotate(45deg)',offset:.4},{opacity:0,transform:'scale(.2) rotate(90deg)'}],{duration:1100,easing:'ease-out'}).onfinish=()=>s.remove();
+  }
+  // Entrance burst: the first moment the counter goes past -1h, the box pops, a rainbow ring
+  // expands out of it, and colored sparks fly outward.
+  function rbBurst(){
+    const r=totalEl.getBoundingClientRect(), ring=document.createElement('div'); ring.className='burst';
+    const m='linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0)';
+    Object.assign(ring.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',border:'4px solid transparent',
+      background:'linear-gradient(90deg,hsl(0 90% 60%),hsl(60 90% 55%),hsl(120 80% 50%),hsl(200 90% 55%),hsl(270 85% 65%)) border-box',WebkitMask:m,mask:m});
+    document.body.appendChild(ring);
+    ring.animate([{transform:'scale(1)',opacity:1},{transform:'scale(1.45)',opacity:0}],{duration:900,easing:'ease-out'}).onfinish=()=>ring.remove();
+    totalEl.animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.3},{transform:'scale(1)'}],{duration:650,easing:'ease-out'});
+    const cx=r.left+r.width/2, cy=r.top+r.height/2, N=22;
+    for(let i=0;i<N;i++){
+      const p=document.createElement('div'); p.className='spark'; const a=i/N*Math.PI*2+Math.random()*.3, d=90+Math.random()*90;
+      p.style.left=cx+'px'; p.style.top=cy+'px'; p.style.background='hsl('+Math.round(i/N*360)+' 90% 60%)'; document.body.appendChild(p);
+      p.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate(calc(-50% + '+Math.cos(a)*d+'px),calc(-50% + '+Math.sin(a)*d*.6+'px)) scale(.3)',opacity:0}],
+        {duration:900+Math.random()*300,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove();
+    }
   }
 
   function setBar(c){
