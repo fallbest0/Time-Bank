@@ -182,7 +182,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.2.10">v1.2.10</span>
+<span class="version" aria-label="Version 1.3">v1.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -371,6 +371,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     if(!(state.maxMin>=1)) state.maxMin=Math.round((typeof state.max==='number'&&state.max>0?state.max:8)*60);
     const u=state.used||{};
     state.used={add:+u.add||0,sub:+u.sub||0,other:+u.other||0};
+    // base = what the counter can be without any timer (0 from midnight, or a value set by hand);
+    // baseAt = since when timers could have moved it. Older saved data has none: trust it as it is now.
+    if(typeof state.base!=='number'||typeof state.baseAt!=='number'){ state.base=state.total; state.baseAt=Date.now(); }
   }
   load();
   const save=()=>{
@@ -390,6 +393,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     if(state.day===today()) return;
     if(state.total||state.used.add||state.used.sub||state.used.other) dayRoll={total:state.total,used:{...state.used}};
     state.day=today(); state.total=0; state.used={add:0,sub:0,other:0};
+    state.base=0; state.baseAt=midnightStart();
     if(state.run) state.run.start=midnightStart();
     save();
   }
@@ -684,7 +688,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     add:['Stopwatch running','Adding time. Keeps counting while you are away.','Adding...'],
     sub:['Subtract timer running','Subtracting time. Keeps counting while you are away.','Subtracting...'],
     other:['Other timer running','Subtracting one fifth of this time. Keeps counting while you are away.','Subtracting...'],
-    newday:['','','New day']
+    newday:['','','Resetting...']
   };
   function liveTotal(){
     const r=state.run;
@@ -793,8 +797,30 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   addEventListener('resize',fitShare);
   if(document.fonts) document.fonts.ready.then(fitShare); // re-check once the font has loaded
 
+  /* Impossible-total check: timers move the counter by at most the time they ran, so the counter
+     can't be further from its base than the time since then (plus a minute's slack). If it is, for
+     example 7h on the counter at 6:00 AM, the data can't be from today: show it for 3 seconds, then
+     reset it the same way as a new day. */
+  let impWait=0, impEnd=0;
+  function impossible(){
+    if(state.day!==today()) return false;
+    const since=Math.min(state.baseAt, state.run?state.run.start:Infinity);
+    return Math.abs(state.total-state.base)>Math.max(0,Date.now()-since)+60000;
+  }
+  const clockTime=()=>new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+  function impTick(){
+    const left=Math.ceil((impEnd-Date.now())/1000);
+    if(left>0){ statusEl.textContent='Not possible by '+clockTime()+'. Resetting in '+left+'…'; impWait=setTimeout(impTick,200); return; }
+    impWait=0;
+    dayRoll={total:state.total,used:{...state.used}};
+    state.total=0; state.used={add:0,sub:0,other:0}; state.base=0; state.baseAt=midnightStart();
+    if(state.run) state.run.start=Math.max(state.run.start,midnightStart());
+    save(); render();
+  }
   function render(){
     if(!animating) checkDay();
+    if(!animating&&!dayRoll&&!impWait&&impossible()){ impEnd=Date.now()+3000; impWait=1; paint(Math.trunc(state.total/1000)); setRemaining(state.total); impTick(); }
+    if(impWait){ renderUsed(); return; }
     if(dayRoll&&!animating){ const d=dayRoll; dayRoll=null; shareFrom=null; renderUsed({...d.used}); if(!reduceMotion()) startShareGhost(); shareFrom={...d.used}; if(d.total<=RAINBOW_AT*1000) rbMix=1; if(actx&&actx.state==='running') play('newday'); else newDayWaiting=true; paint(Math.trunc(d.total/1000)); animate(Math.trunc(d.total/1000),Math.trunc(state.total/1000),'newday',10000); }
     renderUsed();
     if(animating) return;
@@ -824,7 +850,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const k=r.mode==='add'||r.mode==='other'?r.mode:'sub';
     holdUsed();
     state.used[k]+=Math.abs(d); // Other counts what it took off, not how long it ran
-    state.total=next; state.run=null; save();
+    state.total=next; state.run=null;
+    state.baseAt=Math.min(state.baseAt,r.start); // this timer could have moved it since it started
+    save();
     play('stop');
     renderUsed();
     $('idle').hidden=false; $('running').hidden=true;
@@ -919,7 +947,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     checkDay();
     const d=delta(mode,ms);
     const old=state.total;
-    state.total=old+d;
+    state.total=old+d; state.base+=d; // typed in by hand, so no timer had to run for it
     holdUsed();
     state.used[mode]+=Math.abs(d);
     save(); renderUsed(); play('enter');
@@ -1036,6 +1064,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     checkDay();
     const t=h*3600+m*60+sec, neg=setNeg.checked&&t>0;
     state.total=(neg?-1:1)*t*1000;
+    state.base=state.total; state.baseAt=Date.now();
     if(state.run) state.run.start=Date.now(); // a running timer carries on from the new value
     save();
     if(!animating) render();
