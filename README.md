@@ -9,8 +9,8 @@ A simple, single-page time tracker that runs in any browser. Open `index.html` �
 - **Start earlier** — start a timer as if you had pressed it earlier today, by typing how long ago or the clock time you started.
 - **Odometer-style total** in hours, minutes and seconds, with rolling, motion-blurred digits when a timer stops.
 - **Daily maximum** (default 8h) with a progress bar and number color that runs green → yellow → red as you fill the day. You can go past it: the counter turns gray and the label shows how far over you are.
-- **Negative totals** — the total can go below zero; the bar turns blue and shows how far below.
-- **Daily reset** at midnight.
+- **Negative totals** — the total can go below zero. The counter blends from green at 0 to fully blue at -59m 59s, and turns rainbow at -1h and below.
+- **Daily reset** at midnight. The first time you open it on a new day, yesterday's total rolls back to zero over about 10 seconds while the button times and share bar shrink away.
 - **Settings** to change the daily maximum or set the counter directly.
 - **Light / dark mode**, saved between visits.
 
