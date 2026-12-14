@@ -215,7 +215,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.4">v1.4</span>
+<span class="version" aria-label="Version 1.4.1">v1.4.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -383,11 +383,13 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   }
   function applySilent(gesture){
     const want=snd.on&&snd.silent;
-    try{ if(navigator.audioSession){ navigator.audioSession.type=want?'playback':'auto'; return; } }catch(e){}
-    if(!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)||!('ontouchend' in document)) return; // only iPhones and iPads need the fallback
-    if(want&&gesture){
+    // Both ways, not one or the other: the audioSession setting alone did not get past the silent
+    // switch in a Home Screen app (sounds came through headphones only), the silent clip does.
+    try{ if(navigator.audioSession) navigator.audioSession.type=want?'playback':'auto'; }catch(e){}
+    if(!/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)||!('ontouchend' in document)) return; // only iPhones and iPads need the clip
+    if(want&&(gesture||(silentEl&&silentEl.dataset.ok))){
       if(!silentEl){ silentEl=new Audio(silentClip()); silentEl.loop=true; silentEl.setAttribute('playsinline',''); silentEl.setAttribute('x-webkit-airplay','deny'); }
-      if(silentEl.paused&&!document.hidden) silentEl.play().catch(()=>{});
+      if(silentEl.paused&&!document.hidden) silentEl.play().then(()=>{ silentEl.dataset.ok=1; }).catch(()=>{});
     }else if(!want&&silentEl) silentEl.pause();
   }
   ['pointerdown','touchend'].forEach(ev=>addEventListener(ev,()=>applySilent(true),{capture:true,passive:true}));
@@ -435,6 +437,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   function playSoon(name){ unlockAudio(); if(actx) actx.resume().then(()=>play(name,true)).catch(()=>{}); }
   function play(name,force){
     if(!(snd.on||force)||!actx) return;
+    if(snd.silent&&silentEl&&silentEl.paused) applySilent(false);
     if(actx.state!=='running'){
       // Try to bring it back and play once it is; ticks are dropped so they don't arrive in a burst.
       if(name!=='tick'){ applySilent(false); actx.resume().then(()=>{ if(actx.state==='running') play(name,force); }).catch(()=>{}); }
