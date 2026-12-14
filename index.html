@@ -66,6 +66,11 @@ h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
 }
 .strip{display:block;will-change:transform}
 .strip i{display:block;height:var(--u);font-style:normal}
+/* Soft glow in the counter's own color (fainter in light mode, where a strong glow looks muddy) */
+#total{filter:drop-shadow(0 0 .05em color-mix(in srgb,currentColor 35%,transparent)) drop-shadow(0 0 .22em color-mix(in srgb,currentColor 22%,transparent))}
+:root:not([data-theme="dark"]) #total{filter:drop-shadow(0 0 .2em color-mix(in srgb,currentColor 18%,transparent))}
+/* Digits shade from lighter at the top to darker at the bottom, in whatever color they are */
+#total .strip i{background:linear-gradient(to bottom,color-mix(in srgb,currentColor 75%,#fff) 0%,currentColor 45%,color-mix(in srgb,currentColor 60%,#000) 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 /* A unit (h, m, s) sits in a box as tall as a digit, with the same line height and font size,
    so its small letter lands on exactly the same baseline as the numbers. */
 .unit{display:block;height:var(--u);line-height:var(--u);font-weight:400;color:var(--muted);margin:0 .117em 0 .026em;overflow:hidden;white-space:nowrap}
@@ -165,7 +170,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.2.5">v1.2.5</span>
+<span class="version" aria-label="Version 1.2.6">v1.2.6</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -437,12 +442,12 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   // Place value and number of faces of each digit, ones of seconds first.
   const PLACES=[[1,10],[10,6],[60,10],[600,6],[3600,10],[36000,10]];
   // seg (during a roll only) = the size the number starts and ends this stretch at, {A0, A1}.
-  function setOdo(c,seg){
+  function setOdo(c,seg,pc=c){
     const a=Math.abs(c);
     /* Where each digit sits. At rest, exactly on its number. During a roll, every digit glides
        in step with the whole number: going 50s -> 40s, at 45s the tens digit is halfway
        between 5 and 4. Each one starts and ends exactly on its own number. */
-    const f=seg&&seg.A1!==seg.A0?clamp((a-seg.A0)/(seg.A1-seg.A0),0,1):null;
+    const f=seg&&seg.A1!==seg.A0?clamp((a-seg.A0)/(seg.A1-seg.A0),-0.5,1.5):null; // a little past either end: the landing bounce
     const [P0,P1,P2,P3,P4,P5]=PLACES.map(([pl,n])=>{
       const u=f===null?(pl===1?a:Math.floor(a/pl)):Math.floor(seg.A0/pl)+(Math.floor(seg.A1/pl)-Math.floor(seg.A0/pl))*f;
       return ((u%n)+n)%n;
@@ -454,12 +459,12 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     signStrip.style.transform='translateY(calc(var(--u) * '+(-(1-q))+'))';
     signD.style.width=(q*0.5)+'em';
     // Shown as 7s, 45s, 3m 07s, 12m 07s, 1h 02m 07s: no leading zeros on the first part.
-    const t=Math.trunc(a);
+    const t=Math.trunc(Math.abs(pc)); // which digits show, and the label, ignore the bounce
     const showH=t>=3600, showHT=t>=36000, showM=t>=60, showMT=showH||t>=600, showST=showM||t>=10;
     setPres({hT:showHT?1:0,hO:showH?1:0,mT:showMT?1:0,mO:showM?1:0,sT:showST?1:0},sg);
     fitTotal();
     const hrs=Math.floor(t/3600), mins=Math.floor(t/60)%60;
-    const label=(t>=1&&c<0?'minus ':'')+(hrs?hrs+' hours ':'')+(hrs||mins?mins+' minutes ':'')+(t%60)+' seconds';
+    const label=(t>=1&&pc<0?'minus ':'')+(hrs?hrs+' hours ':'')+(hrs||mins?mins+' minutes ':'')+(t%60)+' seconds';
     if(label!==lastLabel){ lastLabel=label; totalEl.setAttribute('aria-label',label); }
   }
   // Seconds-level text, e.g. "3m 07s".
@@ -525,7 +530,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     $('pct').textContent=pct+'%';
   }
 
-  const paint=(c,seg)=>{ setOdo(c,seg); setColor(c); setBar(c); };
+  const paint=(c,seg,pc)=>{ setOdo(c,seg,pc); setColor(c); setBar(c); };
 
   // Time left until the maximum. While a timer runs, it counts live.
   function setRemaining(ms){
@@ -646,6 +651,13 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 
   // Digits roll like an odometer from the old total to the new one, easing out.
   let rollId=0, shown=0; // shown = the number the counter is showing right now (seconds)
+  // Pulse: the box briefly grows and brightens the moment the digits stop rolling.
+  function pulseTotal(){
+    const f=getComputedStyle(totalEl).filter, base=f==='none'?'':f;
+    totalEl.animate([{transform:'scale(1)',filter:(base+' brightness(1)').trim()},
+      {transform:'scale(1.07)',filter:(base+' brightness(1.35)').trim(),offset:.35},
+      {transform:'scale(1)',filter:(base+' brightness(1)').trim()}],{duration:500,easing:'ease-out'});
+  }
   function animate(from,to,mode){
     const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
     // If a roll is already running, the new one takes over from where the number is now.
@@ -665,12 +677,16 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     function frame(now){
       if(id!==rollId) return; // a newer roll took over
       const t=Math.min(1,(now-t0)/dur), e=ease(t);
-      const cur=from+(to-from)*e; shown=cur;
+      const base=from+(to-from)*e; shown=base;
+      /* Landing bounce: over the last fifth of the roll the digits run a little past their number
+         (up to 0.4 of a step) and click back onto it, like a mechanical counter. */
+      const bump=(reduce||to===from||Math.abs(to)<1)?0:Math.sign(to-from)*0.4*Math.sin(Math.PI*Math.max(0,(t-0.8)/0.2));
+      const cur=base+bump;
       // A roll that crosses zero is two stretches: down to 0, then back up the other side.
       const crosses=from*to<0;
       const seg=!crosses?{A0:Math.abs(from),A1:Math.abs(to)}
-        :(Math.sign(cur)===Math.sign(from)&&cur!==0)?{A0:Math.abs(from),A1:0}:{A0:0,A1:Math.abs(to)};
-      paint(cur,seg); setRemaining(cur*1000);
+        :(Math.sign(base)===Math.sign(from)&&base!==0)?{A0:Math.abs(from),A1:0}:{A0:0,A1:Math.abs(to)};
+      paint(cur,seg,base); setRemaining(base*1000);
       if(shareFrom){
         const k=to===from?1:Math.min(1,Math.max(0,(cur-from)/(to-from))), v=state.used;
         renderUsed({add:shareFrom.add+(v.add-shareFrom.add)*k, sub:shareFrom.sub+(v.sub-shareFrom.sub)*k, other:shareFrom.other+(v.other-shareFrom.other)*k});
@@ -680,6 +696,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
         animating=false; shareFrom=null;
         coverEl.classList.remove('anim');
         render();
+        if(!reduce&&to!==from) pulseTotal();
       }
     }
     requestAnimationFrame(frame);
