@@ -215,7 +215,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.4.1">v1.4.1</span>
+<span class="version" aria-label="Version 1.4.2">v1.4.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -398,8 +398,13 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   unlockAudio(); // some browsers allow sound straight away; phones wait for the first tap
   ['pointerdown','keydown','touchend'].forEach(ev=>addEventListener(ev,unlockAudio,{capture:true,passive:true}));
   function setVolume(){ if(master) master.gain.value=Math.pow(snd.vol/100,1.6)*1.4; }
-  function buildSounds(){
-    const SR=actx.sampleRate, N=n=>440*Math.pow(2,(n-69)/12);
+  /* Each sound is built on its own, once, and kept as plain samples, so it never has to be built
+     again when the audio restarts. They are built ahead of time, one per idle moment after the app
+     opens, so playing the first sound no longer freezes a roll (building them all at once took
+     about a second on a slow phone). */
+  const SR=44100, SOUNDS=soundMakers(), RAW={};
+  function soundMakers(){
+    const N=n=>440*Math.pow(2,(n-69)/12);
     const make=(d,fill)=>{ const a=new Float32Array(Math.round(SR*d)); fill(a); return a; };
     const add=(out,at,src,amp=1)=>{ const i=Math.round(SR*at); for(let k=0;k<src.length&&i+k<out.length;k++) out[i+k]+=src[k]*amp; return out; };
     const tone=(f,d,r)=>make(d,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR, p=2*Math.PI*f*x;
@@ -411,28 +416,41 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const thump=(d,f)=>make(d,a=>{ let ph=0; for(let k=0;k<a.length;k++){ const x=k/SR; ph+=2*Math.PI*f*(1+1.5*Math.exp(-x/.02))/SR; a[k]=Math.sin(ph)*Math.exp(-x/.07)*Math.min(1,x/.002); } });
     const fin=(a,peak=.6)=>{ let m=0; for(const v of a) m=Math.max(m,Math.abs(v)); const fd=Math.round(SR*.01);
       for(let k=0;k<a.length;k++){ a[k]=a[k]/m*peak; if(k>a.length-fd) a[k]*=(a.length-k)/fd; }
-      const b=actx.createBuffer(1,a.length,SR); b.copyToChannel(a,0); return b; };
+      return a; };
     const blank=d=>new Float32Array(Math.round(SR*d));
     const B={};
-    B.start=fin(add(add(blank(.55),0,tone(N(72),.3,.09)),.07,tone(N(79),.4,.14)));
-    B.stop=fin(add(add(blank(.6),0,tone(N(79),.3,.09)),.07,tone(N(72),.45,.16)));
-    B.tick=fin(add(blank(.06),0,click(.04,2600)),.45);
-    B.land=fin(add(add(blank(1.3),0,thump(.3,110),1.2),0,bell(N(84),1.2,.4),.5));
-    B.enter=fin(add(add(blank(.85),0,bell(N(88),.25,.08),.8),.08,bell(N(95),.7,.25)));
-    { const o=blank(2.2); [72,76,79,84,88,91,96].forEach((n,i)=>add(o,i*.06,bell(N(n),1.4,.5),.7));
+    B.start=()=>fin(add(add(blank(.55),0,tone(N(72),.3,.09)),.07,tone(N(79),.4,.14)));
+    B.stop=()=>fin(add(add(blank(.6),0,tone(N(79),.3,.09)),.07,tone(N(72),.45,.16)));
+    B.tick=()=>fin(add(blank(.06),0,click(.04,2600)),.45);
+    B.land=()=>fin(add(add(blank(1.3),0,thump(.3,110),1.2),0,bell(N(84),1.2,.4),.5));
+    B.enter=()=>fin(add(add(blank(.85),0,bell(N(88),.25,.08),.8),.08,bell(N(95),.7,.25)));
+    B.rainbow=()=>{ const o=blank(2.2); [72,76,79,84,88,91,96].forEach((n,i)=>add(o,i*.06,bell(N(n),1.4,.5),.7));
       let s2=3; const r2=()=>{ s2=(s2*48271)%2147483647; return s2/2147483647; };
       for(let i=0;i<14;i++) add(o,.3+r2(),bell(N(100+Math.floor(r2()*8)),.4,.1),.25);
-      B.rainbow=fin(o); }
-    { const o=make(3.2,a=>{ for(let k=0;k<a.length&&k<SR*3;k++){ const x=k/SR, sw=Math.min(1,x/1.2)*Math.exp(-Math.max(0,x-1.2)/.9);
+      return fin(o); };
+    B.newday=()=>{ const o=make(3.2,a=>{ for(let k=0;k<a.length&&k<SR*3;k++){ const x=k/SR, sw=Math.min(1,x/1.2)*Math.exp(-Math.max(0,x-1.2)/.9);
         a[k]=.6*sw*(.5*Math.sin(2*Math.PI*N(60)*x)+.35*Math.sin(2*Math.PI*N(64)*x)+.35*Math.sin(2*Math.PI*N(67)*x)+.25*Math.sin(2*Math.PI*N(72)*x)); } });
       [79,84,88].forEach((n,i)=>add(o,1+i*.18,bell(N(n),1.6,.6),.5));
-      B.newday=fin(o); }
+      return fin(o); };
     // Share bar clicks: A short wooden tick, and a firmer snap when the bar settles.
-    B.barTick=fin(make(.05,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=.7*Math.sin(2*Math.PI*1150*x)*Math.exp(-x/.005)+.6*Math.sin(2*Math.PI*340*x)*Math.exp(-x/.014); } }),.4);
-    B.barSnap=fin(add(make(.5,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=(.5*Math.sin(2*Math.PI*1600*x)+.5*rnd())*Math.exp(-x/.004)+.9*Math.sin(2*Math.PI*190*x)*Math.exp(-x/.03); } }),0,bell(N(91),.45,.12),.25),.55);
-    B.over=fin(add(add(blank(.8),0,tone(N(69),.35,.12)),.2,tone(N(65),.5,.18)));
+    B.barTick=()=>fin(make(.05,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=.7*Math.sin(2*Math.PI*1150*x)*Math.exp(-x/.005)+.6*Math.sin(2*Math.PI*340*x)*Math.exp(-x/.014); } }),.4);
+    B.barSnap=()=>fin(add(make(.5,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=(.5*Math.sin(2*Math.PI*1600*x)+.5*rnd())*Math.exp(-x/.004)+.9*Math.sin(2*Math.PI*190*x)*Math.exp(-x/.03); } }),0,bell(N(91),.45,.12),.25),.55);
+    B.over=()=>fin(add(add(blank(.8),0,tone(N(69),.35,.12)),.2,tone(N(65),.5,.18)));
     return B;
   }
+  function getBuf(name){
+    if(!RAW[name]) RAW[name]=SOUNDS[name]();
+    if(!bufs) bufs={};
+    if(!bufs[name]){ const a=RAW[name], b=actx.createBuffer(1,a.length,SR); b.copyToChannel(a,0); bufs[name]=b; }
+    return bufs[name];
+  }
+  // Build the rest in the background, one sound per idle moment, most-used first.
+  (function prebuild(){
+    const order=['tick','land','start','stop','enter','barTick','barSnap','over','rainbow','newday'];
+    const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
+    const next=()=>{ const n=order.find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
+    idle(next,{timeout:2000});
+  })();
   // Play right after a tap that may be the one unlocking sound (Settings test), once the browser allows it.
   function playSoon(name){ unlockAudio(); if(actx) actx.resume().then(()=>play(name,true)).catch(()=>{}); }
   function play(name,force){
@@ -444,10 +462,13 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       return;
     }
     if(name==='tick'){ const t=actx.currentTime; if(t-lastTick<.06) return; lastTick=t; }
-    try{ if(!bufs) bufs=buildSounds(); const s=actx.createBufferSource(); s.buffer=bufs[name]; s.connect(master); s.start(); }catch(e){}
+    try{ const s=actx.createBufferSource(); s.buffer=getBuf(name); s.connect(master); s.start(); }catch(e){}
   }
   function saveSound(){ try{ localStorage.setItem(SOUND,JSON.stringify(snd)); }catch(e){} }
   const $=id=>document.getElementById(id);
+  // Change a text or style only when it is different: every write makes the browser redo work.
+  const setT=(el,v)=>{ if(el._t!==v){ el._t=v; el.textContent=v; } };
+  const setSt=(el,k,v)=>{ const c=el._s||(el._s={}); if(c[k]!==v){ c[k]=v; el.style[k]=v; } };
   const totalEl=$('total'), statusEl=$('status'), coverEl=$('cover'), blueEl=$('blue');
   const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 
@@ -517,10 +538,11 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   /* Leading digits come and go smoothly: a digit that is no longer needed rolls on past its 0
      into a blank while its slot closes; a new one rolls in from blank while its slot opens.
      pres = how present each leading digit is right now (0 gone, 1 shown); it eases toward target. */
-  const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rmQuery=matchMedia('(prefers-reduced-motion: reduce)'), reduceMotion=()=>rmQuery.matches; // asked once, not every frame
   const leads=[['hT',hT],['hO',hO],['mT',mT],['mO',mO],['sT',sT]];
   const pres={hT:0,hO:0,mT:0,mO:0,sT:0}, target={hT:0,hO:0,mT:0,mO:0,sT:0};
   let presReady=false, presRaf=0, presLast=0, rollSg=1;
+  let lastQ=null, widthChanged=true;
   function applyPres(){
     for(const [k,dg] of leads){
       const v=pres[k], e=v*v*(3-2*v); // smoothstep
@@ -548,7 +570,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const em=totalEl.offsetWidth/f; // layout width: ignores the pulse and burst scaling
     const next=Math.min(baseSize(),avail/em);
     if(Math.abs(next-f)>.25) totalEl.style.fontSize=next+'px';
+    totalPx=Math.abs(next-f)>.25?next:f;
   }
+  let totalPx=0; // the counter's font size, kept here so the blur doesn't have to measure it every frame
   addEventListener('resize',fitTotal);
   function presStep(now){
     const dt=presLast?now-presLast:16; presLast=now;
@@ -590,10 +614,11 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     b.y=y; b.t=now;
     if(!animating||reduceMotion()) d=0;
     // Digit heights moved per 60fps frame -> blur size in px, capped so digits stay readable.
-    const uPx=parseFloat(getComputedStyle(totalEl).fontSize)*1.15;
-    const sd=Math.min(.16*uPx, d*(16.7/dt)*uPx*.45);
-    if(sd<.4){ if(b.on){ dg.strip.style.filter=''; b.on=false; } return; }
-    b.node.setAttribute('stdDeviation','0 '+sd.toFixed(1));
+    const uPx=(totalPx||parseFloat(getComputedStyle(totalEl).fontSize))*1.15;
+    // In half-pixel steps: redrawing a blur is costly, and smaller changes can't be seen.
+    const sd=Math.round(Math.min(.16*uPx, d*(16.7/dt)*uPx*.45)*2)/2;
+    if(sd<.5){ if(b.on){ dg.strip.style.filter=''; b.on=false; b.sd=0; } return; }
+    if(sd!==b.sd){ b.sd=sd; b.node.setAttribute('stdDeviation','0 '+sd); }
     if(!b.on){ dg.strip.style.filter='url(#'+b.id+')'; b.on=true; }
   }
   [hT,hO,mT,mO,sT,sO].forEach(addBlur);
@@ -602,16 +627,17 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     f.id='mbShare'; f.setAttribute('x','-10%'); f.setAttribute('width','120%'); f.setAttribute('y','0'); f.setAttribute('height','100%');
     g.setAttribute('stdDeviation','0 0'); f.appendChild(g); blurDefs.appendChild(f); return {node:g,last:null,t:0,on:false}; })();
   function blurShare(u,tot){
-    const b=shareBlur, now=performance.now(), w=$('share').clientWidth;
+    if(!barW&&tot) barW=$('share').clientWidth; // remembered, not measured every frame
+    const b=shareBlur, now=performance.now(), w=barW||300;
     const pos=tot?[u.add/tot*w,(u.add+u.sub)/tot*w]:[0,0];
     let d=b.last?Math.max(Math.abs(pos[0]-b.last[0]),Math.abs(pos[1]-b.last[1])):0;
     const dt=b.t?Math.max(8,now-b.t):16.7;
     b.last=pos; b.t=now;
     if(!animating||reduceMotion()) d=0;
-    const sd=Math.min(6, d*(16.7/dt)*2.5); // px moved per 60fps frame -> blur in px
+    const sd=Math.round(Math.min(6, d*(16.7/dt)*2.5)*2)/2; // px moved per 60fps frame -> blur in px, in half-pixel steps
     const parts=['shAdd','shSub','shOther'].map(id=>$(id));
-    if(sd<.3){ if(b.on){ parts.forEach(el=>el.style.filter=''); b.on=false; } return; }
-    b.node.setAttribute('stdDeviation',sd.toFixed(1)+' 0');
+    if(sd<.5){ if(b.on){ parts.forEach(el=>el.style.filter=''); b.on=false; b.sd=0; } return; }
+    if(sd!==b.sd){ b.sd=sd; b.node.setAttribute('stdDeviation',sd+' 0'); }
     if(!b.on){ parts.forEach(el=>el.style.filter='url(#mbShare)'); b.on=true; }
   }
 
@@ -637,12 +663,14 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     put(sO,P0); put(sT,P1); put(mO,P2); put(mT,P3); put(hO,P4); put(hT,P5);
     const q=clamp(-c,0,1);
     signStrip.style.transform='translateY(calc(var(--u) * '+(-(1-q))+'))';
-    signD.style.width=(q*0.5)+'em';
+    if(q!==lastQ){ lastQ=q; signD.style.width=(q*0.5)+'em'; widthChanged=true; }
     // Shown as 7s, 45s, 3m 07s, 12m 07s, 1h 02m 07s: no leading zeros on the first part.
     const t=Math.trunc(Math.abs(pc)); // which digits show, and the label, ignore the bounce
     const showH=t>=3600, showHT=t>=36000, showM=t>=60, showMT=showH||t>=600, showST=showM||t>=10;
     setPres({hT:showHT?1:0,hO:showH?1:0,mT:showMT?1:0,mO:showM?1:0,sT:showST?1:0},sg);
-    fitTotal();
+    // Measuring the width forces the browser to lay the page out, so only do it when the width can
+    // have changed (the minus sign coming or going); digits appearing refit from applyPres.
+    if(widthChanged||!totalPx){ widthChanged=false; fitTotal(); }
     const hrs=Math.floor(t/3600), mins=Math.floor(t/60)%60;
     const label=(t>=1&&pc<0?'minus ':'')+(hrs?hrs+' hours ':'')+(hrs||mins?mins+' minutes ':'')+(t%60)+' seconds';
     if(label!==lastLabel){ lastLabel=label; totalEl.setAttribute('aria-label',label); }
@@ -757,10 +785,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   function setBar(c){
     // Below zero the bar stays empty.
     const frac=Math.max(0,c)/(state.maxMin*60);
-    coverEl.style.width=(100-Math.min(100,frac*100))+'%';
-    const pct=Math.round(frac*100);
-    $('bar').setAttribute('aria-valuenow',clamp(pct,0,100));
-    $('pct').textContent=pct+'%';
+    setSt(coverEl,'width',(100-Math.min(100,frac*100)).toFixed(2)+'%');
+    const pct=Math.round(frac*100), bar=$('bar');
+    if(bar._v!==pct){ bar._v=pct; bar.setAttribute('aria-valuenow',clamp(pct,0,100)); }
+    setT($('pct'),pct+'%');
   }
 
   const paint=(c,seg,pc)=>{ setOdo(c,seg,pc); setColor(c); setBar(c); };
@@ -774,7 +802,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const left=Math.max(0,state.maxMin*60000-ms);
     // Past the maximum, say how far over instead.
     const over=ms-state.maxMin*60000;
-    $('remaining').textContent=over>=60000?fmt(over)+' over':fmt(left)+' remaining';
+    setT($('remaining'),over>=60000?fmt(over)+' over':fmt(left)+' remaining');
   }
   // How much a timer changes the total: Add adds it all, Subtract takes it all off,
   // Other takes off one fifth (5m running = 1m off).
@@ -800,9 +828,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   function renderUsed(u){
     if(!u){ if(shareFrom) return; u=state.used; }
     shownUsed=u;
-    $('usedAdd').textContent=fmtUsed(u.add);
-    $('usedSub').textContent=fmtUsed(u.sub);
-    $('usedOther').textContent=fmtUsed(u.other);
+    setT($('usedAdd'),fmtUsed(u.add));
+    setT($('usedSub'),fmtUsed(u.sub));
+    setT($('usedOther'),fmtUsed(u.other));
     renderShare(u);
   }
   // Call before changing state.used for a change that rolls the counter.
@@ -867,13 +895,13 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     if(animating&&tot&&shareKey&&key!==shareKey&&!ndGhost){ barMoved=true; play('barTick'); bar.classList.add('tick'); clearTimeout(tickOff); tickOff=setTimeout(()=>bar.classList.remove('tick'),70); }
     shareKey=key;
     for(let i=0;i<3;i++){
-      const [id,v]=parts[i], el=$(id);
-      el.hidden=!tot||!v;
-      el.style.flexGrow=tot?v/tot:0; el.style.flexBasis='0';
-      el.textContent=pcts[i].toFixed(1)+'%';
-      el.dataset.whole=whole[i]+'%'; el.dataset.dec=pcts[i].toFixed(1)+'%';
+      const [id,v]=parts[i], el=$(id), hide=!tot||!v;
+      if(el.hidden!==hide) el.hidden=hide;
+      setSt(el,'flexGrow',String(tot?v/tot:0)); setSt(el,'flexBasis','0px');
+      el._frac=tot?v/tot:0; el._whole=whole[i]+'%'; el._dec=pcts[i].toFixed(1)+'%';
     }
-    bar.setAttribute('aria-label',tot?'Share of time used today: '+parts.map(([,,n],i)=>n+' '+pcts[i].toFixed(1)+'%').join(', '):'No time used yet today');
+    const aria=tot?'Share of time used today: '+parts.map(([,,n],i)=>n+' '+pcts[i].toFixed(1)+'%').join(', '):'No time used yet today';
+    if(bar._aria!==aria){ bar._aria=aria; bar.setAttribute('aria-label',aria); }
     // hide numbers that don't fit their part
     fitShare();
     blurShare(u,tot);
@@ -883,23 +911,46 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   let growId='', growAmt=0;
   function growShare(){
     for(const id of ['shAdd','shSub','shOther']){ const el=$(id), a=id===growId?growAmt:0;
-      el.style.fontSize=''; if(a) el.style.fontSize=(parseFloat(getComputedStyle(el).fontSize)*(1+.6*a)).toFixed(2)+'px'; }
+      setSt(el,'fontSize',a&&shBase?(shBase*(1+.6*a)).toFixed(1)+'px':''); }
+  }
+  /* Which numbers fit is worked out without measuring the page (measuring forces a full layout,
+     and this runs every frame of a roll): the part widths follow from the bar's width the same
+     way the browser shares it out, and each text's width is measured once and remembered. */
+  let shFont='', shBase=0, barW=0; const textW=new Map(), mctx=document.createElement('canvas').getContext('2d');
+  function shareMetrics(){
+    const el=$('shAdd'), cs=getComputedStyle(el);
+    const fs=el.style.fontSize; if(fs) el.style.fontSize='';
+    shBase=parseFloat(getComputedStyle(el).fontSize); shFont=cs.fontWeight+' '+shBase+'px '+cs.fontFamily;
+    if(fs) el.style.fontSize=fs;
+    textW.clear(); barW=0;
+  }
+  const wOf=t=>{ let w=textW.get(t); if(w===undefined){ mctx.font=shFont; w=mctx.measureText(t).width; textW.set(t,w); } return w; };
+  function partWidths(els){
+    if(!barW) barW=$('share').clientWidth; // read once; again only after a resize
+    const MIN=38, GAP=2; let avail=barW-GAP*(els.length-1), free=els.slice(), w=new Map();
+    for(let pass=0;pass<3;pass++){ // parts below the minimum width get the minimum; the rest share what's left
+      const g=free.reduce((a,el)=>a+el._frac,0); let moved=false;
+      for(const el of free.slice()){ const x=g?avail*el._frac/g:0; if(x<MIN){ w.set(el,MIN); avail-=MIN; free.splice(free.indexOf(el),1); moved=true; } }
+      if(!moved) break;
+    }
+    const g=free.reduce((a,el)=>a+el._frac,0); for(const el of free) w.set(el,g?avail*el._frac/g:0);
+    return w;
   }
   function fitShare(){
-    for(const id of ['shAdd','shSub','shOther']) $(id).style.fontSize=''; // measure at normal size
+    if(!shFont) shareMetrics();
     // One decimal on every part if they all fit; otherwise whole numbers on every part, so the
     // numbers shown always add up to 100. A part too narrow even for that shows no number.
-    const els=['shAdd','shSub','shOther'].map(id=>$(id)).filter(el=>!el.hidden);
-    const fits=el=>{ const r=document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect().width+4<=el.clientWidth; };
-    els.forEach(el=>{ el.style.color=''; el.textContent=el.dataset.dec; });
+    const els=['shAdd','shSub','shOther'].map(id=>$(id)).filter(el=>!el.hidden&&el._dec);
+    if(!els.length) return;
+    const W=partWidths(els), fits=(el,t)=>wOf(t)+4<=W.get(el);
     // Switch to whole numbers only if that lets a part show its number (a sliver too thin for
     // any number doesn't count).
-    const dec=els.every(el=>{ if(fits(el)) return true; el.textContent=el.dataset.whole; const w=fits(el); el.textContent=el.dataset.dec; return !w; });
-    els.forEach(el=>{ if(!dec) el.textContent=el.dataset.whole; if(!fits(el)) el.style.color='transparent'; });
+    const dec=els.every(el=>fits(el,el._dec)||!fits(el,el._whole));
+    for(const el of els){ const t=dec?el._dec:el._whole; setT(el,t); setSt(el,'color',fits(el,t)?'':'transparent'); }
   }
   $('share').addEventListener('transitionend',fitShare);
-  addEventListener('resize',fitShare);
-  if(document.fonts) document.fonts.ready.then(fitShare); // re-check once the font has loaded
+  addEventListener('resize',()=>{ shFont=''; fitShare(); });
+  if(document.fonts) document.fonts.ready.then(()=>{ shFont=''; fitShare(); fitTotal(); }); // re-check once the font has loaded
 
   /* Impossible-total check: timers move the counter by at most the time they ran, so the counter
      can't be further from its base than the time since then (plus a minute's slack). If it is, for
@@ -1046,7 +1097,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   const ACCEL=true; // rolls speed up into the target and bounce (the new-day roll stays steady)
   function animate(from,to,mode,forceDur){
     if(mode!=='newday') endShareGhost(); // another change mid new-day roll: show the real bar again
-    const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduce=reduceMotion();
     // If a roll is already running, the new one takes over from where the number is now.
     if(animating) from=Math.round(shown);
     const id=++rollId;
