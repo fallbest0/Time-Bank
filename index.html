@@ -215,7 +215,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.4.2">v1.4.2</span>
+<span class="version" aria-label="Version 1.4.3">v1.4.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -345,7 +345,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   const SOUND='timebank:sound';
   const snd=(()=>{ try{ const v=JSON.parse(localStorage.getItem(SOUND)); if(v&&typeof v.on==='boolean') return {on:v.on,vol:clamp0(v.vol),silent:v.silent===true}; }catch(e){} return {on:true,vol:60,silent:false}; })();
   function clamp0(v){ v=Number(v); return v>=0&&v<=100?v:60; }
-  let actx=null, master=null, bufs=null, lastTick=0, newDayWaiting=false;
+  let actx=null, master=null, bufs=null, lastTick=0, newDayWaiting=false, staleAudio=false, clockAt=null;
   /* iPhones can stop the audio at any time: after the app goes to the background or the screen locks,
      after a call, or when the audio mode changes. The context is then "suspended" or "interrupted"
      (an iPhone-only state) and stays that way until something resumes it. So every tap, every return
@@ -357,6 +357,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     master=actx.createGain(); master.connect(actx.destination); setVolume(); bufs=null;
   }
   function unlockAudio(){
+    /* After leaving the app, an iPhone can hand back a context that says "running" but plays nothing.
+       Nothing can tell it apart from a working one in advance, so the first tap after coming back
+       (or after a sound went missing) swaps in a fresh context; a tap is what allows one to start. */
+    if(staleAudio){ staleAudio=false; clockAt=null; newAudio(); }
     if(!actx||actx.state==='closed') newAudio(); if(!actx) return;
     if(actx.state!=='running'){
       const ctx=actx;
@@ -368,8 +372,12 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       setTimeout(()=>{ if(actx===ctx&&ctx.state==='interrupted'){ newAudio(); actx&&actx.resume().catch(()=>{}); } },400);
     }
   }
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden) return; applySilent(false); if(actx&&actx.state!=='running') actx.resume().catch(()=>{}); });
-  addEventListener('pageshow',()=>{ if(actx&&actx.state!=='running') actx.resume().catch(()=>{}); });
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){ staleAudio=true; if(actx&&actx.state==='running') actx.suspend().catch(()=>{}); return; }
+    applySilent(false); clockAt=null; if(actx&&actx.state!=='running') actx.resume().catch(()=>{});
+  });
+  addEventListener('pagehide',()=>{ staleAudio=true; });
+  addEventListener('pageshow',()=>{ clockAt=null; if(actx&&actx.state!=='running') actx.resume().catch(()=>{}); });
   /* Play on silent: iPhones treat page sounds as "ambient", which the silent switch mutes. Asking for
      "playback" (like a music or video player) lets them through, but can pause other audio, so it is
      a setting and off by default. iOS 17+ has navigator.audioSession for this; on older ones a silent,
@@ -461,7 +469,11 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       if(name!=='tick'){ applySilent(false); actx.resume().then(()=>{ if(actx.state==='running') play(name,force); }).catch(()=>{}); }
       return;
     }
-    if(name==='tick'){ const t=actx.currentTime; if(t-lastTick<.06) return; lastTick=t; }
+    // A context whose clock has stopped is silent even though it says "running": replace it at the next tap.
+    const now=performance.now(), ct=actx.currentTime;
+    if(clockAt&&now-clockAt.w>500&&ct-clockAt.c<(now-clockAt.w)/1000*.1) staleAudio=true;
+    clockAt={w:now,c:ct};
+    if(name==='tick'){ const t=ct; if(t-lastTick<.06) return; lastTick=t; }
     try{ const s=actx.createBufferSource(); s.buffer=getBuf(name); s.connect(master); s.start(); }catch(e){}
   }
   function saveSound(){ try{ localStorage.setItem(SOUND,JSON.stringify(snd)); }catch(e){} }
