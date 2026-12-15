@@ -531,7 +531,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const today=()=>{ const d=new Date(); return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(); };
   const midnightStart=()=>{ const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); };
   // total in ms (may be negative); run={mode,start}; maxMin = daily maximum in minutes
-  // used = time each button has been used today, in ms (for Other: the time it took off).
+  // used = time each button has been used today, in ms (for Offline: the time it earned).
   let state={total:0,run:null,day:today(),maxMin:480,used:{add:0,sub:0,other:0}};
   let animating=false;
 
@@ -868,7 +868,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     setT($('remaining'),over>=60000?fmt(over)+' over':fmt(left)+' remaining');
   }
   // How much a timer changes the total (inside, before the display flip): Short form adds it all,
-  // Long form takes it all off, Offline takes off two fifths (5m running = 2m off).
+  // Inside, Long form takes it all off the total and Offline two fifths (5m running = 2m earned).
   const OTHER_RATE=0.4;
   const delta=(mode,e)=>mode==='add'?e:mode==='other'?-e*OTHER_RATE:-e;
   const MODE_TEXT={
@@ -1113,7 +1113,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(r){
       $('elapsed').textContent=fmtSec((Date.now()-r.start)/1000);
       const mt=MODE_TEXT[r.mode]||MODE_TEXT.sub;
-      $('mode').textContent=mt[1]+(r.mode==='other'?' Takes off '+fmtSec((Date.now()-r.start)*OTHER_RATE/1000)+' so far.':'');
+      $('mode').textContent=mt[1]+(r.mode==='other'?' Earned '+fmtSec((Date.now()-r.start)*OTHER_RATE/1000)+' so far.':'');
       statusEl.textContent=mt[0];
     }else if(!state.total){ statusEl.textContent='Choose what you are doing to start.'; }
     else statusEl.textContent='Stopped';
@@ -1133,7 +1133,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const next=old+d;
     const k=r.mode==='add'||r.mode==='other'?r.mode:'sub';
     holdUsed();
-    state.used[k]+=Math.abs(d); // Other counts what it took off, not how long it ran
+    state.used[k]+=Math.abs(d); // Offline counts what it earned, not how long it ran
     state.total=next; state.run=null;
     state.baseAt=Math.min(state.baseAt,r.start); // this timer could have moved it since it started
     logAdd({k:'timer',m:k,a:r.start,b:Date.now(),d,tot:next,ran:elapsed,early:!!r.early});
@@ -1233,7 +1233,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
 
   /* Enter time: add or take off a typed amount right away. It counts toward "time used today"
-     the same way the timers do (for Other, the one fifth it takes off). */
+     the same way the timers do (for Offline, the two fifths it earns). */
   const mH=$('mH'), mM=$('mM'), mS=$('mS'), mNote=$('mNote'), mToggle=$('mToggle'), mPanel=$('mPanel');
   const mVal=el=>el.value===''?0:parseInt(el.value,10);
   function mAmount(){
