@@ -215,7 +215,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 1.4.3">v1.4.3</span>
+<span class="version" aria-label="Version 2.0">v2.0</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -227,12 +227,12 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   </div>
   <p id="barLabel"><span id="pct">0%</span> <span aria-hidden="true">•</span> <span id="remaining">8h 00m remaining</span></p>
   <p id="saveWarn" role="alert" hidden style="color:hsl(0 85% var(--l));font-weight:700;margin:0 0 12px">This browser is not saving your time (private browsing or storage turned off). It will be lost when you close the page.</p>
-  <p id="status">Choose Add or Subtract to start.</p>
+  <p id="status">Choose what you are doing to start.</p>
 
   <div id="idle" class="row">
-    <button class="act" id="add">Add<span class="used" id="usedAdd">0s</span></button>
-    <button class="act" id="sub">Subtract<span class="used" id="usedSub">0s</span></button>
-    <button class="act" id="other">Other<span class="used" id="usedOther">0s</span></button>
+    <button class="act" id="add">Short form<span class="used" id="usedAdd">0s</span></button>
+    <button class="act" id="sub">Long form<span class="used" id="usedSub">0s</span></button>
+    <button class="act" id="other">Offline<span class="used" id="usedOther">0s</span></button>
   </div>
   <div class="share" id="share" role="img">
     <span id="shAdd"></span><span id="shSub"></span><span id="shOther"></span><span id="shEmpty" hidden>No time used yet today</span>
@@ -249,16 +249,16 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   <button class="mtoggle" id="eToggle" aria-expanded="false" aria-controls="ePanel">Start earlier <svg class="chev" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 5.25 7 9.25 11 5.25" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </div>
   <div class="mpanel" id="mPanel" hidden>
-    <p class="mtitle">Add or take off a set amount</p>
+    <p class="mtitle">Log a set amount</p>
     <div class="hm hms">
       <div><input id="mH" type="number" min="0" max="99" step="1" inputmode="numeric" placeholder="0" aria-label="Hours"><span aria-hidden="true">h</span></div>
       <div><input id="mM" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="0" aria-label="Minutes"><span aria-hidden="true">m</span></div>
       <div><input id="mS" type="number" min="0" max="59" step="1" inputmode="numeric" placeholder="0" aria-label="Seconds"><span aria-hidden="true">s</span></div>
     </div>
     <div class="macts">
-      <button id="mAdd">Add</button>
-      <button id="mSub">Subtract</button>
-      <button id="mOther">Other</button>
+      <button id="mAdd">Short form</button>
+      <button id="mSub">Long form</button>
+      <button id="mOther">Offline</button>
     </div>
     <p class="mnote" id="mNote" role="status"></p>
   </div>
@@ -285,9 +285,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       </div>
     </div>
     <div class="macts">
-      <button id="eAdd">Add</button>
-      <button id="eSub">Subtract</button>
-      <button id="eOther">Other</button>
+      <button id="eAdd">Short form</button>
+      <button id="eSub">Long form</button>
+      <button id="eOther">Offline</button>
     </div>
     <p class="mnote" id="eNote" role="status"></p>
   </div>
@@ -305,17 +305,17 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     <div class="tlx" id="logTlx" aria-hidden="true"></div>
     <div class="leg" id="logLeg" aria-hidden="true"></div>
     <div class="chips" id="logChips" role="group" aria-label="Show">
-      <button data-f="all" aria-pressed="true">All</button><button data-f="add" aria-pressed="false">Add</button><button data-f="sub" aria-pressed="false">Subtract</button><button data-f="other" aria-pressed="false">Other</button>
+      <button data-f="all" aria-pressed="true">All</button><button data-f="add" aria-pressed="false">Short form</button><button data-f="sub" aria-pressed="false">Long form</button><button data-f="other" aria-pressed="false">Offline</button>
     </div>
     <div id="logList"></div>
   </section>
   <div class="settings" id="settings" hidden>
-    <label for="maxH">Maximum time per day</label>
+    <label for="maxH">Short form limit per day</label>
     <div class="hm">
       <div><input id="maxH" type="number" min="0" max="99" step="1" inputmode="numeric"><span>hours</span></div>
       <div><input id="maxM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
     </div>
-    <p>The bar and the number's color run from green (zero) through yellow to red (full). The total resets to zero every day at midnight, and can go negative.</p>
+    <p>Short form takes time off; as you get close to this limit the bar and the number go from green through yellow to red, and past it they turn gray. Time you earn with Long form or Offline adds to how much is left. Above zero the number turns blue, and rainbow at +1h. It resets to zero every day at midnight.</p>
 
     <label class="sep" for="setH">Set the time the counter shows</label>
     <div class="hm hms">
@@ -443,6 +443,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     // Share bar clicks: A short wooden tick, and a firmer snap when the bar settles.
     B.barTick=()=>fin(make(.05,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=.7*Math.sin(2*Math.PI*1150*x)*Math.exp(-x/.005)+.6*Math.sin(2*Math.PI*340*x)*Math.exp(-x/.014); } }),.4);
     B.barSnap=()=>fin(add(make(.5,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=(.5*Math.sin(2*Math.PI*1600*x)+.5*rnd())*Math.exp(-x/.004)+.9*Math.sin(2*Math.PI*190*x)*Math.exp(-x/.03); } }),0,bell(N(91),.45,.12),.25),.55);
+    // Short form (spending) versions: the same shapes, lower and falling, so earning still sounds like the reward.
+    B.startS=()=>fin(add(add(blank(.6),0,tone(N(67),.3,.09)),.07,tone(N(62),.45,.16)));
+    B.enterS=()=>fin(add(add(blank(.8),0,bell(N(76),.25,.08),.7),.09,bell(N(69),.6,.22)));
+    B.landS=()=>fin(add(add(blank(1.2),0,thump(.3,95),1.25),0,bell(N(72),1,.3),.4));
     B.over=()=>fin(add(add(blank(.8),0,tone(N(69),.35,.12)),.2,tone(N(65),.5,.18)));
     return B;
   }
@@ -454,7 +458,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   }
   // Build the rest in the background, one sound per idle moment, most-used first.
   (function prebuild(){
-    const order=['tick','land','start','stop','enter','barTick','barSnap','over','rainbow','newday'];
+    const order=['tick','land','landS','start','startS','stop','enter','enterS','barTick','barSnap','over','rainbow','newday'];
     const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
     const next=()=>{ const n=order.find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
     idle(next,{timeout:2000});
@@ -803,7 +807,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     setT($('pct'),pct+'%');
   }
 
-  const paint=(c,seg,pc)=>{ setOdo(c,seg,pc); setColor(c); setBar(c); };
+  /* v2: the counter shows the balance the other way up: Long form and Offline raise it, Short form
+     lowers it. Inside, state.total keeps its old meaning (short form adds, the rest takes off), so saved
+     data, colors, the limit and the rainbow work as before; only what is shown is flipped. */
+  const paint=(c,seg,pc=c)=>{ setOdo(-c,seg,-pc); setColor(c); setBar(c); };
 
   // Time left until the maximum. While a timer runs, it counts live.
   let wasOver=null; // first call only records where we are, so opening the app already over is quiet
@@ -816,14 +823,14 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const over=ms-state.maxMin*60000;
     setT($('remaining'),over>=60000?fmt(over)+' over':fmt(left)+' remaining');
   }
-  // How much a timer changes the total: Add adds it all, Subtract takes it all off,
-  // Other takes off one fifth (5m running = 1m off).
-  const OTHER_RATE=0.2;
+  // How much a timer changes the total (inside, before the display flip): Short form adds it all,
+  // Long form takes it all off, Offline takes off two fifths (5m running = 2m off).
+  const OTHER_RATE=0.4;
   const delta=(mode,e)=>mode==='add'?e:mode==='other'?-e*OTHER_RATE:-e;
   const MODE_TEXT={
-    add:['Stopwatch running','Adding time. Keeps counting while you are away.','Adding...'],
-    sub:['Subtract timer running','Subtracting time. Keeps counting while you are away.','Subtracting...'],
-    other:['Other timer running','Subtracting one fifth of this time. Keeps counting while you are away.','Subtracting...'],
+    add:['Short form running','Spending time. Keeps counting while you are away.','Spending...'],
+    sub:['Long form running','Earning time. Keeps counting while you are away.','Earning...'],
+    other:['Offline running','Earning two fifths of this time. Keeps counting while you are away.','Earning...'],
     newday:['','','Resetting...']
   };
   function liveTotal(){
@@ -899,7 +906,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     if(!tot&&shareHad&&!reduceMotion()) collapseShare(bar);
     shareHad=!!tot;
     bar.classList.toggle('empty',!tot); $('shEmpty').hidden=!!tot;
-    const parts=[['shAdd',u.add,'Add'],['shSub',u.sub,'Subtract'],['shOther',u.other,'Other']];
+    const parts=[['shAdd',u.add,'Short form'],['shSub',u.sub,'Long form'],['shOther',u.other,'Offline']];
     const vals=parts.map(([,v])=>v);
     const pcts=sharePcts(vals,tot,10), whole=sharePcts(vals,tot,1);
     // While the bar moves, it clicks each time a whole percentage changes, with a tiny flash.
@@ -971,10 +978,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   /* ---------- Log: today's changes, newest first, with a timeline of the day ---------- */
   function logAdd(e){ state.log.push(e); if(state.log.length>400) state.log.splice(0,state.log.length-400); }
   let logFilter='all';
-  const LNAME={add:'Add',sub:'Subtract',other:'Other'};
+  const LNAME={add:'Short form',sub:'Long form',other:'Offline'};
   const tOf=ms=>new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
-  const signed=ms=>(ms<0?'−':'+')+fmtSec(Math.abs(ms)/1000);
-  const totStr=ms=>'= '+(ms<0?'-':'')+fmtSec(Math.abs(ms)/1000);
+  const signed=ms=>(ms>0?'−':'+')+fmtSec(Math.abs(ms)/1000); // shown flipped, like the counter
+  const totStr=ms=>'= '+(ms>0?'-':'')+fmtSec(Math.abs(ms)/1000);
   function logRows(){
     const rows=state.log.map(e=>({...e}));
     if(state.run){ const r=state.run, k=r.mode==='add'||r.mode==='other'?r.mode:'sub';
@@ -994,9 +1001,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     }else if(e.k==='enter'){ bar='c-'+e.m; tcls='t-'+e.m; what='Enter time · '+LNAME[e.m]; amt=signed(e.d); tot=totStr(e.tot); }
     else{ cls=' gray';
       if(e.k==='set'){ what='Set counter'; tot=totStr(e.tot); }
-      else if(e.k==='zero'){ what='Reset to zero'; notes.push('was '+(e.prev<0?'-':'')+fmtSec(Math.abs(e.prev)/1000)); tot='= 0s'; }
-      else if(e.k==='midnight'){ what='New day'; notes.push('yesterday ended at '+(e.prev<0?'-':'')+fmtSec(Math.abs(e.prev)/1000)); tot='= 0s'; }
-      else if(e.k==='impossible'){ what='Reset'; notes.push((e.prev<0?'-':'')+fmtSec(Math.abs(e.prev)/1000)+' wasn’t possible by '+tOf(e.a)); tot='= 0s'; }
+      else if(e.k==='zero'){ what='Reset to zero'; notes.push('was '+(e.prev>0?'-':'')+fmtSec(Math.abs(e.prev)/1000)); tot='= 0s'; }
+      else if(e.k==='midnight'){ what='New day'; notes.push('yesterday ended at '+(e.prev>0?'-':'')+fmtSec(Math.abs(e.prev)/1000)); tot='= 0s'; }
+      else if(e.k==='impossible'){ what='Reset'; notes.push((e.prev>0?'-':'')+fmtSec(Math.abs(e.prev)/1000)+' wasn’t possible by '+tOf(e.a)); tot='= 0s'; }
     }
     if(notes.length) when+=' · '+notes.join(' · ');
     return '<div class="lrow'+cls+'"><div class="lbar '+bar+'"></div><div><div class="what">'+what+'</div><div class="when">'+when+'</div></div>'+
@@ -1023,7 +1030,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     $('logTl').innerHTML=tl;
     let ticks=''; for(let t=Math.ceil((S-m0)/step)*step+m0;t<=E;t+=step) ticks+='<span style="left:'+pos(t)+'">'+new Date(t).toLocaleTimeString([], {hour:'numeric'})+'</span>';
     $('logTlx').innerHTML=ticks;
-    $('logLeg').innerHTML='<span style="--c:#c62828">Add</span><span style="--c:#1d5fd1">Subtract</span><span style="--c:#f2c418">Other</span>'+
+    $('logLeg').innerHTML='<span style="--c:#c62828">Short form</span><span style="--c:#1d5fd1">Long form</span><span style="--c:#f2c418">Offline</span>'+
       (seen.hand?'<span style="--c:var(--text)">Entered by hand</span>':'')+(seen.gray?'<span style="--c:var(--muted)">Set or reset</span>':'');
     const shown=rows.filter(e=>logFilter==='all'||((e.k==='timer'||e.k==='live'||e.k==='enter')&&e.m===logFilter)).reverse();
     $('logList').innerHTML=shown.length?shown.map(rowHtml).join(''):'<p class="lempty">'+(logFilter==='all'?'Nothing yet today.':'No '+LNAME[logFilter]+' yet today.')+'</p>';
@@ -1064,11 +1071,12 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
       const mt=MODE_TEXT[r.mode]||MODE_TEXT.sub;
       $('mode').textContent=mt[1]+(r.mode==='other'?' Takes off '+fmtSec((Date.now()-r.start)*OTHER_RATE/1000)+' so far.':'');
       statusEl.textContent=mt[0];
-    }else if(!state.total){ statusEl.textContent='Choose Add or Subtract to start.'; }
+    }else if(!state.total){ statusEl.textContent='Choose what you are doing to start.'; }
     else statusEl.textContent='Stopped';
   }
 
-  function start(mode){ state.run={mode,start:Date.now()}; save(); play('start'); render(); }
+  const spendSnd=(name,mode)=>mode==='add'?name+'S':name; // Short form gets the lower, falling version
+  function start(mode){ state.run={mode,start:Date.now()}; save(); play(spendSnd('start',mode)); render(); }
 
   function stop(){
     checkDay();
@@ -1161,14 +1169,14 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
         renderUsed({add:shareFrom.add+(v.add-shareFrom.add)*k, sub:shareFrom.sub+(v.sub-shareFrom.sub)*k, other:shareFrom.other+(v.other-shareFrom.other)*k});
       }
       // The landing thunk and the share bar's snap go with the impact, not the end of the bounce.
-      if(acc&&t>=1&&!hit){ hit=true; play('land'); if(barMoved){ barMoved=false; snapShare(); } }
+      if(acc&&t>=1&&!hit){ hit=true; play(spendSnd('land',mode)); if(barMoved){ barMoved=false; snapShare(); } }
       if(t<1||(acc&&tb<1)) requestAnimationFrame(frame);
       else{
         animating=false; shareFrom=null; newDayWaiting=false;
         coverEl.classList.remove('anim');
         endShareGhost();
         render();
-        if(to!==from&&!hit) play('land');
+        if(to!==from&&!hit) play(spendSnd('land',mode));
         if(barMoved){ barMoved=false; snapShare(); }
         if(!reduce&&to!==from) pulseTotal();
       }
@@ -1188,8 +1196,8 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   function mPreview(){
     const ms=mAmount();
     if(ms===null){ mNote.textContent='Enter 0 to 99 hours, 0 to 59 minutes and 0 to 59 seconds.'; return; }
-    if(!ms){ mNote.textContent='Type an amount, then choose Add, Subtract or Other.'; return; }
-    mNote.textContent='Add puts on '+fmtSec(ms/1000)+', Subtract takes off '+fmtSec(ms/1000)+', Other takes off '+fmtSec(ms*OTHER_RATE/1000)+'.';
+    if(!ms){ mNote.textContent='Type an amount, then choose Short form, Long form or Offline.'; return; }
+    mNote.textContent='Short form takes off '+fmtSec(ms/1000)+', Long form adds '+fmtSec(ms/1000)+', Offline adds '+fmtSec(ms*OTHER_RATE/1000)+'.';
   }
   function mApply(mode){
     const ms=mAmount();
@@ -1201,10 +1209,10 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     holdUsed();
     state.used[mode]+=Math.abs(d);
     logAdd({k:'enter',m:mode,a:Date.now(),d,tot:state.total});
-    save(); renderUsed(); play('enter');
+    save(); renderUsed(); play(spendSnd('enter',mode));
     animate(Math.trunc(old/1000),Math.trunc(state.total/1000),mode);
     mH.value=mM.value=mS.value='';
-    mNote.textContent=(mode==='add'?'Added ':mode==='other'?'Other took off ':'Took off ')+fmtSec(Math.abs(d)/1000)+'.';
+    mNote.textContent=(mode==='add'?'Took off ':mode==='other'?'Offline added ':'Added ')+fmtSec(Math.abs(d)/1000)+'.';
   }
   [mH,mM,mS].forEach(el=>el.addEventListener('input',mPreview));
   $('mAdd').onclick=()=>mApply('add');
@@ -1264,7 +1272,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     const t=eStart();
     if(typeof t==='string'){ eNote.textContent=t; return; }
     checkDay();
-    state.run={mode,start:t,early:true}; save(); play('start');
+    state.run={mode,start:t,early:true}; save(); play(spendSnd('start',mode));
     eH.value=eM.value=eS.value=''; eHr.value=eMin.value='';
     eClose(); render();
   }
@@ -1305,7 +1313,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
   maxH.value=Math.floor(state.maxMin/60); maxM.value=state.maxMin%60;
   const setH=$('setH'), setM=$('setM'), setS=$('setS'), setNeg=$('setNeg'), setMsg=$('setMsg');
   function fillSet(){
-    const c=Math.trunc(liveTotal()/1000), a=Math.abs(c);
+    const c=-Math.trunc(liveTotal()/1000), a=Math.abs(c); // as shown
     setH.value=Math.floor(a/3600); setM.value=Math.floor(a/60)%60; setS.value=a%60; setNeg.checked=c<0;
   }
   const lBtn=$('logBtn'), lPanel=$('logPanel');
@@ -1321,7 +1329,7 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
     if(!(h>=0&&h<=99&&m>=0&&m<=59&&sec>=0&&sec<=59)){ setMsg.textContent='Enter 0 to 99 hours, 0 to 59 minutes and 0 to 59 seconds.'; return; }
     checkDay();
     const t=h*3600+m*60+sec, neg=setNeg.checked&&t>0;
-    state.total=(neg?-1:1)*t*1000;
+    state.total=(neg?1:-1)*t*1000; // what is shown, flipped back
     state.base=state.total; state.baseAt=Date.now();
     logAdd({k:'set',a:Date.now(),tot:state.total});
     if(state.run) state.run.start=Date.now(); // a running timer carries on from the new value
