@@ -227,7 +227,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 2.1.1">v2.1.1</span>
+<span class="version" aria-label="Version 2.1.2">v2.1.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -435,8 +435,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const add=(out,at,src,amp=1)=>{ const i=Math.round(SR*at); for(let k=0;k<src.length&&i+k<out.length;k++) out[i+k]+=src[k]*amp; return out; };
     const tone=(f,d,r)=>make(d,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR, p=2*Math.PI*f*x;
       a[k]=(Math.sin(p)+.3*Math.sin(2*p)+.12*Math.sin(3*p))*Math.min(1,x/.004)*Math.exp(-x/r); } });
-    const bell=(f,d,r)=>make(d,a=>{ const H=[[1,1],[2,.35],[3.01,.15],[4.2,.06]];
-      for(let k=0;k<a.length;k++){ const x=k/SR; let v=0; for(const [m,g] of H) v+=g*Math.sin(2*Math.PI*f*m*x)*Math.exp(-x/(r/Math.sqrt(m))); a[k]=v*Math.min(1,x/.004); } });
+    // Bells are built with rotating oscillators and a decay factor instead of sin and exp for every sample:
+    // the same sound, about 10 times faster to build (the level-up chimes took 0.3s each on a slow phone).
+    const bell=(f,d,r)=>make(d,a=>{ for(const [m,g] of [[1,1],[2,.35],[3.01,.15],[4.2,.06]]){
+        const w=2*Math.PI*f*m/SR, cw=Math.cos(w), sw=Math.sin(w), q=Math.exp(-Math.sqrt(m)/(r*SR)); let sn=0, cs=1, env=g;
+        for(let k=0;k<a.length;k++){ a[k]+=sn*env; const t=sn*cw+cs*sw; cs=cs*cw-sn*sw; sn=t; env*=q; } }
+      const at=Math.round(SR*.004); for(let k=0;k<at&&k<a.length;k++) a[k]*=k/at; });
     let seed=1; const rnd=()=>{ seed=(seed*16807)%2147483647; return seed/2147483647*2-1; };
     const click=(d,f)=>make(d,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=(.6*Math.sin(2*Math.PI*f*x)+.4*rnd())*Math.exp(-x/.004); } });
     const thump=(d,f)=>make(d,a=>{ let ph=0; for(let k=0;k<a.length;k++){ const x=k/SR; ph+=2*Math.PI*f*(1+1.5*Math.exp(-x/.02))/SR; a[k]=Math.sin(ph)*Math.exp(-x/.07)*Math.min(1,x/.002); } });
@@ -454,8 +458,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       let s2=3; const r2=()=>{ s2=(s2*48271)%2147483647; return s2/2147483647; };
       for(let i=0;i<14;i++) add(o,.3+r2(),bell(N(100+Math.floor(r2()*8)),.4,.1),.25);
       return fin(o); };
-    B.newday=()=>{ const o=make(3.2,a=>{ for(let k=0;k<a.length&&k<SR*3;k++){ const x=k/SR, sw=Math.min(1,x/1.2)*Math.exp(-Math.max(0,x-1.2)/.9);
-        a[k]=.6*sw*(.5*Math.sin(2*Math.PI*N(60)*x)+.35*Math.sin(2*Math.PI*N(64)*x)+.35*Math.sin(2*Math.PI*N(67)*x)+.25*Math.sin(2*Math.PI*N(72)*x)); } });
+    B.newday=()=>{ const o=make(3.2,a=>{ const n=Math.min(a.length,SR*3), sw=new Float32Array(n);
+        for(let k=0;k<n;k++){ const x=k/SR; sw[k]=.6*Math.min(1,x/1.2)*Math.exp(-Math.max(0,x-1.2)/.9); }
+        for(const [nn,g] of [[60,.5],[64,.35],[67,.35],[72,.25]]){ const w=2*Math.PI*N(nn)/SR, cw=Math.cos(w), s1=Math.sin(w); let sn=0, cs=1;
+          for(let k=0;k<n;k++){ a[k]+=g*sw[k]*sn; const t=sn*cw+cs*s1; cs=cs*cw-sn*s1; sn=t; } } });
       [79,84,88].forEach((n,i)=>add(o,1+i*.18,bell(N(n),1.6,.6),.5));
       return fin(o); };
     // Share bar clicks: A short wooden tick, and a firmer snap when the bar settles.
@@ -498,7 +504,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   // Build the rest in the background, one sound per idle moment, most-used first.
   (function prebuild(){
-    const order=['tick','tickS','tickO','land','landS','landO','start','startS','startO','stop','stopO','barTick','barTickS','barTickO','barSnap','enter','enterS','enterO','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','rainbow','newday'];
+    const order=['tick','tickS','tickO','land','landS','landO','barTick','barTickS','barTickO','barSnap','start','startS','startO','stop','stopO','enter','enterS','enterO','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday'];
     const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
     const next=()=>{ const n=order.find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
     idle(next,{timeout:2000});
@@ -854,7 +860,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   /* v2: the counter shows the balance the other way up: Long form and Offline raise it, Short form
      lowers it. Inside, state.total keeps its old meaning (short form adds, the rest takes off), so saved
      data, colors, the limit and the rainbow work as before; only what is shown is flipped. */
-  const paint=(c,seg,pc=c)=>{ window.__disp=-c; setOdo(-c,seg,-pc); setColor(c); setBar(c); };
+  // Colors, the rainbow and its levels follow the roll itself (pc), not the landing bounce, so landing exactly
+  // on +1h or a level doesn't switch it off and on again (and play its chime twice) as the digits bounce.
+  const paint=(c,seg,pc=c)=>{ window.__disp=-pc; setOdo(-c,seg,-pc); setColor(pc); setBar(c); };
 
   // Time left until the maximum. While a timer runs, it counts live.
   let wasOver=null; // first call only records where we are, so opening the app already over is quiet
