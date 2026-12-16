@@ -263,7 +263,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 3.0.3">v3.0.3</span>
+<span class="version" aria-label="Version 3.0.4">v3.0.4</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1503,15 +1503,63 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     red:['Short form is fine in small doses. Like hot sauce.','A little scroll never hurt. A lot might.','Quick check: still enjoying it?','One more video, or one good chapter?','Your thumb deserves a break.','The algorithm will survive without you.','Easy to earn back. A walk works wonders.','Nothing a little Long form can not fix.'],
     screws:['The counter is coming apart. Maybe a walk?','Screws are popping. Time for a breather.','Even the counter needs a break.','Hold it together. Go outside for a bit.','That was a lot of scrolling. Stretch?','Something is loose. Probably the feed.','A few screws short of a good day. Fixable.','Put it down, look up, breathe.'],
     over:['Phone down. The internet will still be there later.','Past the limit. The rest of today is yours.','That is the limit. Go do something real.','The feed is endless. Your day is not.','Limit reached. Time for literally anything else.','Okay, that is enough for one day.','Close the app, open a window.','Tomorrow is a fresh start. Tonight, rest.'] };
+  // Quotes for the time of day, mixed in with each situation's own list. Parts: morning 5am-noon, afternoon noon-5pm,
+  // evening 5-10pm, late night 10pm-5am.
+  const QT={
+    start:{morning:['Morning! Nothing spent yet. Keep it that way for a bit.','Breakfast before the feed.','Good morning. The day’s all yours.','Sun’s up, counter is clean.'],
+      afternoon:['Still at zero. Calm and steady.','Lunch break? Maybe skip the scroll.','A quiet afternoon so far.','Even keel. Nice.'],
+      evening:['A quiet day on the clock. Nice.','Evening already, and still even.','Nothing spent, nothing lost. Easy evening.','Unwind with something good.'],
+      night:['Late and even. Time to rest.','A calm day ends calm.','Nothing left to do but sleep.','Good night, even counter.']},
+    earn:{morning:['Early start, early minutes.','Banking time before lunch. Impressive.','What a way to start the day.','The early bird gets the minutes.'],
+      afternoon:['Afternoon well spent.','Halfway through the day and banking time.','Keep the afternoon rolling.','Steady gains. Love it.'],
+      evening:['Ending the day ahead. Perfect.','Evening, and still in the green.','A good day, banked.','Wind down. You earned it.'],
+      night:['Ahead at bedtime. Sleep well.','Banked and done. Good night.','Save some energy for tomorrow.','Late, but on the right side.']},
+    rainbow:{morning:['Rainbow before noon? Show-off.','A colorful morning.','You’re on fire today.','Rainbow already. The day’s young.'],
+      afternoon:['Afternoon in full color.','The rainbow keeps on going.','Peak focus. Peak colors.','A bright afternoon.'],
+      evening:['A rainbow sunset.','A full day of good choices.','Glowing all evening.','Colors to end the day.'],
+      night:['Rainbow at midnight. Now go to bed, champion.','A colorful day. Rest up.','Even the rainbow needs sleep.','Bright day. Dark room. Sleep.']},
+    red:{morning:['Early scroll. Plenty of day left to earn it back.','A slow start. Lots of morning left.','Breakfast and a book?','Easy fix: go do one good thing.'],
+      afternoon:['Afternoon slump? Try a short walk.','Plenty of time to turn it around.','A chapter or a walk would even it out.','The afternoon is still yours.'],
+      evening:['A walk after dinner would fix this nicely.','Evening reset: phone down, lights low.','Close it out with something you love.','Still time to finish strong.'],
+      night:['It’s late. Tomorrow is a fresh start.','Rest now. Tomorrow evens things out.','Bedtime beats one more scroll.','The best fix right now is sleep.']},
+    screws:{morning:['Rough morning. Step outside for a bit.','Too much too early. Time to reset.','Coffee, sunlight, deep breath.','The day’s long. Turn it around.'],
+      afternoon:['Screws loose. Take a proper break.','Afternoon reset: go for a walk.','Your eyes could use a rest.','Something offline sounds good right now.'],
+      evening:['Loose screws. Put the phone in another room.','Dinner without a screen?','Wind down, unplug, breathe.','Call it for today.'],
+      night:['Too late for loose screws. Bed.','Lights off. Phone off. Done.','Tomorrow will tighten things up.','Sleep fixes more than you think.']},
+    over:{morning:['Limit gone already? Find something offline.','Past the limit before lunch. Time to unplug.','The rest of the day is screen-free.','Go do something real this morning.'],
+      afternoon:['Past the limit. The rest of the afternoon is yours.','Close it and go outside.','Enough screen for one day.','Plenty of day left for anything else.'],
+      evening:['Limit reached. Enjoy your evening.','Screen time’s over. Evening time’s on.','Do something with your hands.','Read, cook, call a friend.'],
+      night:['Past the limit and past bedtime. Phone down.','The day’s done. So is the feed.','Sleep now. Tomorrow resets.','Good night. Really, good night.']} };
+  const QS={ // situations that come before the everyday ones
+    lateScroll:['It’s late. The feed will still be there tomorrow.','Sleep is the best Long form there is.','One more video turns into ten at this hour.','Your pillow misses you.','Late-night scrolling: zero stars, would not recommend.','Screen off, lights off, done.'],
+    near:['Almost at your limit. Make the last bit count.','Running low. Spend it on something you’ll enjoy.','A few minutes left. Maybe save them?','Nearly there. You can stop before the limit too.','Last call for Short form today.','The tank’s nearly empty. Choose wisely.'],
+    runShort:['Timer’s on. Enjoy it, then move on.','Scroll with a plan, not on autopilot.','Watching for fun? Great. Just keep an eye on the clock.','Pick your favorites, skip the rest.','This one’s on the clock.','Five good videos beat fifty okay ones.'],
+    runLong:['Settle in. This is the good stuff.','One thing, all the way through.','Deep focus mode: on.','Good choice. Take your time with it.','Minutes like these add up.','Long form, long attention. Nice.'],
+    runOff:['Out in the world. Love that for you.','The best views don’t need a screen.','Fresh air is the original refresh.','Enjoy it. The counter’s keeping score.','Go on, notice something new.','No signal needed.'],
+    pass:['A Day pass in your pocket. Nice work.','You earned a safety net today.','Ticket earned. Save it for a rainy day.','That pass is proof of a great day.'],
+    fresh:['Yesterday’s done. Today is a clean slate.','New day, new numbers.','Every streak starts with one good day.','Fresh start. You’ve got this.'] };
+  const MILESTONE={3:'3 days in a row. It’s becoming a habit.',7:'A whole week! That’s a real streak.',14:'Two weeks strong. Look at you go.',30:'30 days. That’s not luck, that is you.',50:'50 days. Legendary.'};
   const quoteEl=$('quote');
   let quoteKey='';
+  const dayPart=()=>{ const h=new Date().getHours(); return h<5||h>=22?'night':h<12?'morning':h<17?'afternoon':'evening'; };
   function renderQuote(){
-    const t=state.total, cat=t>=state.maxMin*60000?'over':t>=3600e3?'screws':t>0?'red':t<=-3600e3?'rainbow':t<0?'earn':'start';
-    const list=QUOTES[cat], k=state.day+cat; if(k===quoteKey) return; quoteKey=k;
+    const t=state.total, lim=state.maxMin*60000, run=state.run&&state.run.mode, part=dayPart(), last=state.hist[state.hist.length-1];
+    const base=t>=lim?'over':t>=3600e3?'screws':t>0?'red':t<=-3600e3?'rainbow':t<0?'earn':'start';
+    // Most specific first: a timer running, nearly at the limit, a streak milestone, a Day pass, a fresh start after a day below zero.
+    let cat=run==='add'&&part==='night'?'lateScroll':run==='add'?'runShort':run==='sub'?'runLong':run==='other'?'runOff'
+      :base!=='over'&&t>0&&lim-t<=30*60000?'near'
+      :(base==='start'||base==='earn')&&MILESTONE[state.streak.cur]?'streak'
+      :(base==='earn'||base==='rainbow')&&state.passDay===state.day?'pass'
+      :base==='start'&&last&&last.t>0?'fresh':base;
+    const k=state.day+cat+part; if(k===quoteKey) return; quoteKey=k;
     let h=0; for(const c of k) h=(h*31+c.charCodeAt(0))>>>0;
-    quoteEl.textContent=list[h%list.length];
+    // Everyday situations use the part of the day's own lines about half the time, the general ones otherwise.
+    const list=cat==='streak'?[MILESTONE[state.streak.cur]]:QS[cat]||((h>>>4)%2?QT[cat][part]:QUOTES[cat]);
+    let q=list[h%list.length]; if(q===quoteEl.textContent&&list.length>1) q=list[(h+1)%list.length]; // never the same line twice in a row
+    quoteEl.textContent=q;
     if(!reduceMotion()) quoteEl.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'});
   }
+  setInterval(renderQuote,60000); // the part of the day can change while nothing else happens
   const FLAME='<svg class="fl" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><defs><linearGradient id="flg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e0436e"/><stop offset=".55" stop-color="#ff922b"/><stop offset="1" stop-color="#ffd43b"/></linearGradient></defs><path d="M7 .5c.6 2.6 3 4 4.6 6.4 1.9 2.9.9 7.6-4.6 8.6-5.5-1-6.5-5.7-4.6-8.6.8-1.2 1.7-1.8 2.2-3 .5 1.3.2 2.4.9 3C6.7 5.6 6.2 3 7 .5z" fill="url(#flg)"/></svg>';
   const TICKET=(s=16)=>'<svg width="'+s+'" height="'+Math.round(s*.72)+'" viewBox="0 0 22 16" aria-hidden="true"><defs><linearGradient id="tkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a48cf7"/><stop offset="1" stop-color="#6a45e0"/></linearGradient></defs><path d="M3 1h16a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V3a2 2 0 0 1 2-2z" fill="url(#tkg)"/><path d="M15 3.5v9" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="1.6 1.4"/><path d="M8 5.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L5.1 7.3l2-.3z" fill="#fff"/></svg>';
   const chip=$('streak'), verEl=document.querySelector('.version');
