@@ -4,9 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Time Bank</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;700&display=swap" rel="stylesheet">
+<link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{
   --bg:#f3f1f8; --card:#ffffff; --text:#1d1830; --muted:#665f7c; --line:#dfdaea;
@@ -223,12 +221,51 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 #total>.l7wrap{position:absolute;inset:0;pointer-events:none;z-index:2}
 .l7wrap>.g{position:absolute;display:block;transform-style:preserve-3d;text-align:center}
 .l7wrap>.g>i{position:absolute;inset:0;display:block;height:var(--u);line-height:inherit;font-style:normal;backface-visibility:visible}
+@font-face{font-family:'Figtree';font-style:normal;font-weight:400 900;font-display:swap;src:url(figtree.woff2) format('woff2')} /* saved with the app, so it works offline */
+/* Quote under the status line */
+.quote{margin:-4px 12px 14px;font-size:.9rem;line-height:1.35;color:var(--muted);font-style:italic;min-height:2.7em;display:flex;align-items:center;justify-content:center;gap:6px}
+.quote::before{content:'\201C';font-style:normal;font-weight:900;font-size:1.6rem;line-height:0;color:color-mix(in srgb,var(--c-earn) 55%,transparent);transform:translateY(.15em)}
+/* Streak chip, next to the version */
+.streak{position:absolute;top:max(16px,env(safe-area-inset-top));left:84px;display:inline-flex;align-items:center;gap:6px;padding:11px 13px 11px 11px;border-radius:999px;line-height:1;
+  background:var(--card);border:1px solid var(--line);font-size:.85rem;font-weight:700;color:var(--text);white-space:nowrap}
+.streak svg{display:block}
+.streak.off svg.fl{filter:grayscale(1) opacity(.55)}
+.streak .pc{display:inline-flex;align-items:center;gap:4px;border-left:1px solid var(--line);padding-left:8px;margin-left:2px}
+.ticket-fly{position:fixed;z-index:20;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;color:var(--text);white-space:nowrap}
+.ticket-fly span{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:.85rem}
+/* History */
+.histp h3{margin:0 0 10px}
+.hstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.hstats div{border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}
+.hstats b{display:flex;align-items:center;justify-content:center;gap:5px;font-size:1.1rem;color:var(--text)} .hstats span{font-size:.72rem;color:var(--muted)}
+.hnote{font-size:.78rem;color:var(--muted);margin:0 0 12px}
+.hweek{display:flex;align-items:center;justify-content:space-between;margin:0 0 6px;font-size:.85rem;color:var(--muted)}
+.hweek b{color:var(--text)} .hweek button{background:none;border:1px solid var(--line);border-radius:8px;color:var(--text);width:30px;height:28px;font:inherit;cursor:pointer}
+.hweek button:disabled{opacity:.35;cursor:default}
+.hchart{position:relative;display:grid;grid-template-columns:repeat(7,1fr);gap:6px;height:150px;margin:22px 0 2px}
+.hchart .ax{position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--line)}
+.hchart .col{position:relative}
+.hchart .b{position:absolute;left:12%;right:12%;border-radius:6px}
+.hchart .up{bottom:50%;background:var(--c-earn)} .hchart .dn{top:50%;background:var(--c-spend)}
+.hchart .today{background:repeating-linear-gradient(45deg,currentColor 0 4px,transparent 4px 8px)!important;border:2px solid currentColor;opacity:.75}
+.hchart .v{position:absolute;left:-4px;right:-4px;font-size:.62rem;color:var(--muted);text-align:center;white-space:nowrap}
+.hchart .tk{position:absolute;left:50%;transform:translateX(-50%);top:calc(50% - 22px)}
+.hdays{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;font-size:.72rem;color:var(--muted);text-align:center;margin-bottom:12px}
+.hdays .t{color:var(--text);font-weight:700} .hdays .fu{opacity:.45}
+.hrow{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:.86rem}
+.hrow .d{color:var(--text);font-weight:600} .hrow .so{color:var(--muted);font-weight:400} .hrow .bal{font-weight:800;text-align:right}
+.hrow .det{grid-column:1/-1;color:var(--muted);font-size:.76rem;margin-top:-2px}
+.hrow .mini{grid-column:1/-1;display:flex;height:8px;border-radius:999px;overflow:hidden;gap:2px;background:var(--line)}
+.hrow .mini i{display:block} .hrow .f{display:inline-block;vertical-align:-2px;margin-left:5px}
+.hrow .pass{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:.72rem;font-weight:700;color:var(--c-earn);background:color-mix(in srgb,var(--c-earn) 14%,transparent);border-radius:999px;padding:1px 7px 1px 5px;vertical-align:1px}
+.links{flex-wrap:wrap}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 2.2">v2.2</span>
+<span class="version" aria-label="Version 3.0">v3.0</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
+<div class="streak" id="streak" role="img"></div>
 <main>
   <h1>Total time</h1>
   <div id="total" role="img" aria-label="0 seconds"></div>
@@ -240,6 +277,8 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   <p id="barLabel"><span id="pct">0%</span> <span aria-hidden="true">•</span> <span id="remaining">8h 00m remaining</span></p>
   <p id="saveWarn" role="alert" hidden style="color:hsl(0 85% var(--l));font-weight:700;margin:0 0 12px">This browser is not saving your time (private browsing or storage turned off). It will be lost when you close the page.</p>
   <p id="status">Choose what you are doing to start.</p>
+  <p class="quote" id="quote"></p>
+  <p id="passMsg" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></p>
 
   <div id="idle" class="row">
     <button class="act" id="add">Short form<span class="used" id="usedAdd">0s</span></button>
@@ -306,8 +345,9 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 
   <div class="links">
     <button class="reset" id="logBtn" aria-expanded="false" aria-controls="logPanel">Log</button>
+    <button class="reset" id="histBtn" aria-expanded="false" aria-controls="histPanel">History</button>
     <button class="reset" id="settingsBtn" aria-expanded="false" aria-controls="settings">Settings</button>
-    <button class="reset" id="reset">Reset total to zero</button>
+    <button class="reset" id="reset">Reset to zero</button>
   </div>
 
   <section class="logp" id="logPanel" hidden aria-label="Today's log">
@@ -321,13 +361,14 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
     </div>
     <div id="logList"></div>
   </section>
+  <section class="logp histp" id="histPanel" hidden aria-label="History"></section>
   <div class="settings" id="settings" hidden>
     <label for="maxH">Short form limit per day</label>
     <div class="hm">
       <div><input id="maxH" type="number" min="0" max="99" step="1" inputmode="numeric"><span>hours</span></div>
       <div><input id="maxM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
     </div>
-    <p>Short form takes time off; as you get close to this limit the bar and the number go from green through yellow to red, and past it they turn gray. Time you earn with Long form or Offline adds to how much is left. Above zero the number turns blue, and rainbow at +1h. It resets to zero every day at midnight.</p>
+    <p>Short form spends time; Long form earns it, and Offline earns 2/5 of its time. Below zero the bar and the number go from a soft neutral through orange to pink-red as you get close to this limit, and past it they turn gray. Time you earn adds to how much is left. Above zero the number turns violet, and rainbow at +1h. The counter goes back to zero every day at midnight; the day is saved in History.</p>
 
     <label class="sep" for="setH">Set the time the counter shows</label>
     <div class="hm hms">
@@ -343,7 +384,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
     <div class="vol"><span aria-hidden="true">Volume</span><input type="range" id="sndVol" min="0" max="100" step="5" aria-label="Volume"><button class="link" id="sndTest" type="button">Test</button></div>
     <label class="chk" style="font-weight:400"><input type="checkbox" id="sndSilent"> Play even when my phone is on silent</label>
     <p>Phones only allow sound after you tap the page. On an iPhone, sounds are muted by the silent switch unless the option above is on; with it on, a sound may pause music or a podcast that's playing.</p>
-    <p class="sep">Your total, a running timer, your settings and the theme are saved in this browser and stay after you close the page. They are not shared with other browsers or devices.</p>
+    <p class="sep">Your total, a running timer, your history, streak and Day passes, your settings and the theme are saved in this browser and stay after you close the page. They are not shared with other browsers or devices. The app works offline once it has been opened with a connection.</p>
   </div>
 </main>
 
@@ -520,6 +561,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       return fin(o,.55); };
     B.backIn=()=>{ const o=blank(.6); let at=0; for(let i=0;i<10;i++){ add(o,at,sTick(2000+i*220),.5); at+=.022; }
       add(o,at+.02,metal(2637,.35,.07),.5); add(o,at+.12,metal(3520,.4,.08),.45); return fin(o,.45); };
+    // Day pass: a paper flick and a rising run of bells as it pops out, then a small click as it lands in the chip.
+    B.pass=()=>{ const o=blank(1.3);
+      add(o,0,lp(make(.06,a=>{ for(let k=0;k<a.length;k++) a[k]=rnd(); }),.35).map((v,k)=>v*Math.exp(-k/SR/.012)),.7);
+      [79,84,88,91].forEach((n,i)=>add(o,.04+i*.07,bell(N(n),.9,.28),.7));
+      let s4=5; const r4=()=>{ s4=(s4*48271)%2147483647; return s4/2147483647; };
+      for(let i=0;i<8;i++) add(o,.3+i*.05+r4()*.02,bell(N(100+Math.floor(r4()*8)),.35,.07),.18);
+      return fin(o); };
+    B.passLand=()=>fin(add(make(.45,a=>{ let ph=0; for(let k=0;k<a.length&&k<SR*.18;k++){ const x=k/SR; ph+=2*Math.PI*200*(1+Math.exp(-x/.015))/SR; a[k]=Math.sin(ph)*Math.exp(-x/.04)*Math.min(1,x/.002); } }),0,bell(N(96),.4,.1),.5),.4);
     B.over=()=>fin(add(add(blank(.8),0,tone(N(69),.35,.12)),.2,tone(N(65),.5,.18)));
     return B;
   }
@@ -531,7 +580,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   // Build the rest in the background, one sound per idle moment, most-used first.
   (function prebuild(){
-    const order=['tick','tickS','tickO','land','landS','landO','barTick','barTickS','barTickO','barSnap','start','startS','startO','stop','stopO','enter','enterS','enterO','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn'];
+    const order=['tick','tickS','tickO','land','landS','landO','barTick','barTickS','barTickO','barSnap','start','startS','startO','stop','stopO','enter','enterS','enterO','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
     const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
     const next=()=>{ const n=order.find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
     idle(next,{timeout:2000});
@@ -578,6 +627,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     // baseAt = since when timers could have moved it. Older saved data has none: trust it as it is now.
     if(typeof state.base!=='number'||typeof state.baseAt!=='number'){ state.base=state.total; state.baseAt=Date.now(); }
     if(!Array.isArray(state.log)) state.log=[]; // today's changes, for the Log
+    if(!Array.isArray(state.hist)) state.hist=[]; // past days, oldest first
+    const st=state.streak||{}; state.streak={cur:+st.cur||0,best:+st.best||0};
+    state.passes=Math.min(3,Math.max(0,+state.passes||0)); if(typeof state.passDay!=='string') state.passDay='';
   }
   load();
   const save=()=>{
@@ -591,10 +643,34 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   // Hours are left out when there are none: "30m", not "0h 30m".
   const fmt=ms=>{ const m=Math.floor(Math.max(0,ms)/60000), h=Math.floor(m/60); return h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m'; };
 
+
+  /* ---------- History, streak and Day passes ----------
+     When a day is over, its final balance and times are added to state.hist. A day that ends above 0s adds one
+     to the streak. One that ends at 0s or below (days the app wasn't opened included) breaks it, unless there is
+     a Day pass to spend: then the streak just carries on. A pass is earned the first time a day reaches +2h
+     (one a day, up to 3 kept), and one earned on a day can't be spent on that same day. */
+  const PASS_AT=7200e3, PASS_MAX=3, HIST_MAX=400;
+  const dayKey=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
+  const parseDay=s=>{ const p=String(s).split('-').map(Number); return new Date(p[0],(p[1]||1)-1,p[2]||1); };
+  function endDay(k,t,u){
+    const s=state.streak, r={d:k,t,u};
+    if(t<0){ s.cur++; s.best=Math.max(s.best,s.cur); r.s=1; }
+    else if(state.passes>(state.passDay===k?1:0)){ state.passes--; r.p=1; }
+    else s.cur=0;
+    state.hist.push(r); if(state.hist.length>HIST_MAX) state.hist.splice(0,state.hist.length-HIST_MAX);
+  }
+  function closeDays(){ // state.day is over: record it, and any days after it that the app wasn't opened on
+    const d=parseDay(state.day), end=today();
+    if(!(d.getTime()<midnightStart())) return; // a clock set back: nothing to record
+    let first=true, guard=0;
+    while(dayKey(d)!==end&&guard++<HIST_MAX){ endDay(dayKey(d),first?state.total:0,first?{...state.used}:{add:0,sub:0,other:0}); first=false; d.setDate(d.getDate()+1); }
+  }
+
   // New day: total and the per-button times go back to zero. A run that crosses midnight continues from midnight.
   let dayRoll=null; // yesterday's numbers, rolled down to the new day's on first open
   function checkDay(){
     if(state.day===today()) return;
+    closeDays();
     const had=state.total||state.used.add||state.used.sub||state.used.other;
     if(had) dayRoll={total:state.total,used:{...state.used}};
     state.log=had?[{k:'midnight',a:midnightStart(),prev:state.total}]:[]; // the log keeps only today
@@ -1134,12 +1210,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   function render(){
     if(!animating) checkDay();
-    renderLog();
+    renderLog(); checkPass(); renderChip(); renderHist();
     if(!animating&&!dayRoll&&!impWait&&impossible()){ impEnd=Date.now()+3000; impWait=1; paint(Math.trunc(state.total/1000)); setRemaining(state.total); impTick(); }
     if(impWait){ renderUsed(); return; }
     if(dayRoll&&!animating){ const d=dayRoll; dayRoll=null; shareFrom=null; renderUsed({...d.used}); if(!reduceMotion()) startShareGhost(); shareFrom={...d.used}; if(d.total<=RAINBOW_AT*1000) rbMix=1; if(actx&&actx.state==='running') play('newday'); else newDayWaiting=true; paint(Math.trunc(d.total/1000)); animate(Math.trunc(d.total/1000),Math.trunc(state.total/1000),'newday',10000); }
     renderUsed();
     if(animating) return;
+    renderQuote();
     paint(Math.trunc(state.total/1000));
     setRemaining(liveTotal());
     const r=state.run;
@@ -1391,6 +1468,109 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     logAdd({k:'zero',a:Date.now(),prev:state.total});
     state.total=0; state.base=0; state.baseAt=Date.now(); save(); render();
   };
+
+
+  /* ---------- Quotes, streak chip, Day pass, History ---------- */
+  const QUOTES={
+    start:['A fresh day. Spend it on purpose.','New day, empty bank. Fill it with something good.','Nothing spent yet. Nice and quiet.','Today is wide open.','Start with something you will remember.','The feed can wait. Coffee first.','Zero on the clock, all of it yours.','Every day starts even.'],
+    earn:['Every minute here is one you chose.','Look at you, banking time.','Time well spent, saved.','Keep stacking those minutes.','Your attention is paying off.','This is what a good day looks like.','Future you is taking notes.','Small wins add up.'],
+    rainbow:['Rainbow mode. Your future self says thanks.','Look at those colors. You earned them.','An hour in the bank. Treat yourself to a walk.','Okay, you are on a roll.','Pure focus, in full color.','Somewhere, a feed is very lonely. Good.','You make this look easy.','Bright day, bright counter.'],
+    red:['Short form is fine in small doses. Like hot sauce.','A little scroll never hurt. A lot might.','Quick check: still enjoying it?','One more video, or one good chapter?','Your thumb deserves a break.','The algorithm will survive without you.','Easy to earn back. A walk works wonders.','Nothing a little Long form can not fix.'],
+    screws:['The counter is coming apart. Maybe a walk?','Screws are popping. Time for a breather.','Even the counter needs a break.','Hold it together. Go outside for a bit.','That was a lot of scrolling. Stretch?','Something is loose. Probably the feed.','A few screws short of a good day. Fixable.','Put it down, look up, breathe.'],
+    over:['Phone down. The internet will still be there later.','Past the limit. The rest of today is yours.','That is the limit. Go do something real.','The feed is endless. Your day is not.','Limit reached. Time for literally anything else.','Okay, that is enough for one day.','Close the app, open a window.','Tomorrow is a fresh start. Tonight, rest.'] };
+  const quoteEl=$('quote');
+  let quoteKey='';
+  function renderQuote(){
+    const t=state.total, cat=t>=state.maxMin*60000?'over':t>=3600e3?'screws':t>0?'red':t<=-3600e3?'rainbow':t<0?'earn':'start';
+    const list=QUOTES[cat], k=state.day+cat; if(k===quoteKey) return; quoteKey=k;
+    let h=0; for(const c of k) h=(h*31+c.charCodeAt(0))>>>0;
+    quoteEl.textContent=list[h%list.length];
+    if(!reduceMotion()) quoteEl.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'});
+  }
+  const FLAME='<svg class="fl" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><defs><linearGradient id="flg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e0436e"/><stop offset=".55" stop-color="#ff922b"/><stop offset="1" stop-color="#ffd43b"/></linearGradient></defs><path d="M7 .5c.6 2.6 3 4 4.6 6.4 1.9 2.9.9 7.6-4.6 8.6-5.5-1-6.5-5.7-4.6-8.6.8-1.2 1.7-1.8 2.2-3 .5 1.3.2 2.4.9 3C6.7 5.6 6.2 3 7 .5z" fill="url(#flg)"/></svg>';
+  const TICKET=(s=16)=>'<svg width="'+s+'" height="'+Math.round(s*.72)+'" viewBox="0 0 22 16" aria-hidden="true"><defs><linearGradient id="tkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a48cf7"/><stop offset="1" stop-color="#6a45e0"/></linearGradient></defs><path d="M3 1h16a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V3a2 2 0 0 1 2-2z" fill="url(#tkg)"/><path d="M15 3.5v9" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="1.6 1.4"/><path d="M8 5.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L5.1 7.3l2-.3z" fill="#fff"/></svg>';
+  const chip=$('streak'), verEl=document.querySelector('.version');
+  let passPending=false, chipKey=''; // while a new pass is on its way to the chip, the chip still shows the old count
+  const days=n=>n+' day'+(n===1?'':'s');
+  function renderChip(){
+    const shownPasses=Math.max(0,state.passes-(passPending?1:0)), n=state.streak.cur, lit=(window.__disp||0)>0, k=[n,shownPasses,lit].join();
+    if(k!==chipKey){ chipKey=k;
+      chip.innerHTML=FLAME+'<span class="sd">'+days(n)+'</span><span class="pc">'+TICKET(18)+'<span>'+shownPasses+'</span></span>';
+      chip.classList.toggle('off',!lit);
+      chip.setAttribute('aria-label',n+'-day streak, '+shownPasses+' Day pass'+(shownPasses===1?'':'es')+(lit?'. Today is above zero.':'. Today is not above zero yet.')); }
+    chip.style.left=(verEl.offsetLeft+verEl.offsetWidth+8)+'px';
+  }
+  function checkPass(){
+    if(state.day!==today()||state.passDay===state.day||state.passes>=PASS_MAX||-state.total<PASS_AT) return;
+    state.passes++; state.passDay=state.day; passPending=true; save(); passShow();
+  }
+  // The pass gets its own moment: it waits for the roll (and the level name) to finish, then pops out of the
+  // counter and flies into the chip.
+  function passShow(){
+    let last=null, since=0;
+    (function chk(now){
+      if((window.__disp||0)<PASS_AT/1000||animating){ last=null; requestAnimationFrame(chk); return; }
+      if(window.__disp!==last){ last=window.__disp; since=now; }
+      if(now-since<600){ requestAnimationFrame(chk); return; }
+      setTimeout(passFly,400);
+    })(performance.now());
+  }
+  function passFly(){
+    play('pass');
+    const done=()=>{ passPending=false; renderChip(); if(!reduceMotion()) chip.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:450,easing:'cubic-bezier(.3,1.6,.5,1)'}); play('passLand'); };
+    if(reduceMotion()){ done(); return; }
+    const box=totalEl.getBoundingClientRect(), cr=chip.querySelector('.pc').getBoundingClientRect();
+    const f=document.createElement('div'); f.className='ticket-fly'; f.setAttribute('aria-hidden','true'); f.innerHTML=TICKET(64)+'<span>+1 Day pass</span>'; document.body.appendChild(f);
+    const w=f.offsetWidth, h=f.offsetHeight, x0=box.left+box.width/2-w/2, y0=box.top+box.height/2-h/2, x1=cr.left+cr.width/2-w/2, y1=cr.top+cr.height/2-h/2;
+    f.style.left=x0+'px'; f.style.top=y0+'px';
+    f.animate([{transform:'scale(.2) rotate(-25deg)',opacity:0},{transform:'scale(1.15) rotate(6deg)',opacity:1,offset:.12},{transform:'scale(1) rotate(-3deg)',opacity:1,offset:.22},
+      {transform:'scale(1) rotate(0deg)',opacity:1,offset:.55},{transform:'translate('+(x1-x0)+'px,'+(y1-y0)+'px) scale(.18) rotate(-8deg)',opacity:.9}],{duration:2200,easing:'cubic-bezier(.45,0,.25,1)'})
+      .onfinish=()=>{ f.remove(); done(); };
+    $('passMsg').textContent='You earned a Day pass.';
+  }
+
+  // History: this week (or an earlier one) as a chart, then its days.
+  const hBtn=$('histBtn'), hPanel=$('histPanel');
+  let histWeek=0, histKey='';
+  const balTxt=t=>{ const v=-Math.trunc(t/1000), a=Math.abs(v), h=Math.floor(a/3600), m=Math.floor(a/60)%60;
+    return (v>0?'+':v<0?'-':'')+(h?h+'h '+String(m).padStart(2,'0')+'m':(a<60&&a>0?a+'s':m+'m')); };
+  const hm=ms=>{ const m=Math.round(ms/60000), h=Math.floor(m/60); return h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m'; };
+  function renderHist(){
+    if(hPanel.hidden) return;
+    const now=new Date(), mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)-7*histWeek);
+    const byDay={}; for(const r of state.hist) byDay[r.d]=r;
+    const tk=today(), wk=[];
+    for(let i=0;i<7;i++){ const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i), k=dayKey(d);
+      wk.push(k===tk?{d,k,today:1,t:liveTotal(),u:{...state.used}}:byDay[k]?{...byDay[k],d,k}:{d,k,none:1,future:d>now}); }
+    const max=Math.max(3600e3,...wk.filter(x=>!x.none).map(x=>Math.abs(x.t)));
+    const md=d=>d.toLocaleDateString([], {month:'short',day:'numeric'});
+    const oldest=state.hist.length?parseDay(state.hist[0].d):now;
+    const key=JSON.stringify([histWeek,wk.map(x=>[x.k,x.t,x.u,x.s,x.p]),state.streak,state.passes]);
+    if(key===histKey) return; histKey=key;
+    const bars=wk.map(x=>{ if(x.none) return '<div class="col"></div>';
+      const v=-x.t, hg=Math.abs(v)/max*50, up=v>=0, col=up?'var(--c-earn)':'var(--c-spend)';
+      return '<div class="col" style="color:'+col+'"><div class="b '+(up?'up':'dn')+(x.today?' today':'')+'" style="height:'+Math.max(hg,v?1.5:0)+'%"></div>'
+        +(x.p?'<span class="tk">'+TICKET(18)+'</span>':'')
+        +'<div class="v" style="'+(up?'bottom:calc(50% + '+hg+'% + 2px)':'top:calc(50% + '+hg+'% + 2px)')+'">'+balTxt(x.t)+'</div></div>'; }).join('');
+    const names=wk.map(x=>'<span class="'+(x.today?'t':'')+(x.future?' fu':'')+'">'+(x.today?'Today':x.d.toLocaleDateString([], {weekday:'short'}))+'</span>').join('');
+    const rows=wk.filter(x=>!x.none).reverse().map(x=>{ const u=x.u, tot=u.add+u.sub+u.other;
+      const name=x.today?'Today <span class="so">(so far)</span>':x.d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
+      return '<div class="hrow"><span class="d">'+name+(x.s?'<span class="f">'+FLAME+'</span>':'')+(x.p?'<span class="pass">'+TICKET(14)+'Day pass used</span>':'')+'</span>'
+        +'<span class="bal" style="color:'+(x.t<0?'var(--c-earn)':x.t>0?'var(--c-spend)':'var(--muted)')+'">'+balTxt(x.t)+'</span>'
+        +'<span class="det">'+(tot?'Short form '+hm(u.add)+' · Long form '+hm(u.sub)+' · Offline '+hm(u.other):'Nothing logged')+'</span>'
+        +(tot?'<span class="mini" aria-hidden="true"><i style="width:'+u.add/tot*100+'%;background:#e0436e"></i><i style="width:'+u.sub/tot*100+'%;background:#6a45e0"></i><i style="width:'+u.other/tot*100+'%;background:#a48cf7"></i></span>':'')+'</div>'; }).join('');
+    const end=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
+    hPanel.innerHTML='<h3>History</h3>'
+      +'<div class="hstats"><div><b>'+days(state.streak.cur)+'</b><span>Current streak</span></div><div><b>'+days(state.streak.best)+'</b><span>Best streak</span></div>'
+      +'<div><b class="tkb">'+TICKET(20)+' '+state.passes+'</b><span>Day passes (max '+PASS_MAX+')</span></div></div>'
+      +'<p class="hnote">A day that ends above 0s adds to your streak. Reach +2h to earn a Day pass: it saves your streak on a day that doesn\'t.</p>'
+      +'<div class="hweek"><button id="hPrev" aria-label="Previous week"'+(mon<=oldest?' disabled':'')+'>‹</button><span><b>'+(histWeek===0?'This week':histWeek===1?'Last week':'Week of '+md(mon))+'</b> · '+md(mon)+' – '+md(end)+'</span><button id="hNext" aria-label="Next week"'+(histWeek===0?' disabled':'')+'>›</button></div>'
+      +'<div class="hchart" aria-hidden="true"><div class="ax"></div>'+bars+'</div><div class="hdays" aria-hidden="true">'+names+'</div>'
+      +(rows||'<p class="lempty">Nothing saved for this week.</p>')
+      +(state.hist.length?'':'<p class="hnote">Past days show up here after midnight.</p>');
+    $('hPrev').onclick=()=>{ histWeek++; renderHist(); }; $('hNext').onclick=()=>{ if(histWeek>0){ histWeek--; renderHist(); } };
+  }
+  hBtn.onclick=()=>{ const open=hPanel.hidden; hPanel.hidden=!open; hBtn.setAttribute('aria-expanded',open); histWeek=0; histKey=''; renderHist(); };
 
   // settings (hours + minutes)
   const maxH=$('maxH'), maxM=$('maxM'), sPanel=$('settings'), sBtn=$('settingsBtn');
@@ -1726,5 +1906,6 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   requestAnimationFrame(frame);
 })();
 </script>
+<script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
