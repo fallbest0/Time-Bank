@@ -263,7 +263,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 3.0.2">v3.0.2</span>
+<span class="version" aria-label="Version 3.0.3">v3.0.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -535,6 +535,20 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       return fin(add(add(o,.35,chirp(1250,1550,.2),.35),.58,chirp(1400,1200,.24),.3),.55); };
     B.startO=()=>fin(add(add(blank(.7),0,chirp(1050,1350,.2)),.2,chirp(1200,1550,.22)));
     B.stopO=()=>fin(add(add(blank(.7),0,chirp(1500,1200,.22)),.22,chirp(1300,1000,.26)));
+    // Long form: a video player. Soft button presses for play and pause with warm electric-piano notes,
+    // a jog-wheel tick while rolling, and a warm chord rolling upward when it lands.
+    const press=(f,d=.05)=>{ const a=lp(make(d,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=.7*Math.sin(2*Math.PI*f*x)*Math.exp(-x/.006)+.5*rnd()*Math.exp(-x/.002); } }),.45);
+      for(let k=0;k<a.length;k++){ const x=k/SR; a[k]+=.6*Math.sin(2*Math.PI*f*.32*x)*Math.exp(-x/.012); } return a; };
+    const keys=(f,d,r)=>make(d,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR, p=2*Math.PI*f*x;
+      a[k]=(Math.sin(p)+.35*Math.sin(2*p)*Math.exp(-x/.15)+.08*Math.sin(3*p)*Math.exp(-x/.06))*Math.exp(-x/r)*Math.min(1,x/.005)*(1+.12*Math.sin(2*Math.PI*5.5*x)); } });
+    B.startL=()=>fin(add(add(add(blank(.75),0,press(900),.9),.05,keys(N(76),.4,.12),.6),.13,keys(N(83),.55,.2),.6));
+    B.stopL=()=>fin(add(add(add(add(blank(.8),0,press(900),.8),.07,press(820),.7),.12,keys(N(83),.35,.1),.55),.2,keys(N(76),.55,.2),.6));
+    B.tickL=()=>{ const a=lp(make(.035,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=Math.sin(2*Math.PI*1500*x)*Math.exp(-x/.004)+.4*rnd()*Math.exp(-x/.0015); } }),.6);
+      for(let k=0;k<a.length;k++){ const x=k/SR; a[k]+=.5*Math.sin(2*Math.PI*480*x)*Math.exp(-x/.008); } return fin(a,.3); };
+    B.landL=()=>{ const o=add(add(blank(1.8),0,make(.3,a=>{ let ph=0; for(let k=0;k<a.length;k++){ const x=k/SR; ph+=2*Math.PI*100*(1+1.3*Math.exp(-x/.02))/SR; a[k]=Math.sin(ph)*Math.exp(-x/.08)*Math.min(1,x/.002); } }),1.1),0,press(700),.5);
+      [64,71,76,79,83].forEach((n,i)=>add(o,.02+i*.045,keys(N(n),1.6,.6),.38)); return fin(o,.6); };
+    B.enterL=()=>fin(add(add(add(add(blank(.9),0,press(1000),.7),.06,press(1100),.7),.1,keys(N(83),.35,.12),.6),.18,keys(N(88),.6,.25),.6));
+    B.barTickL=()=>fin(make(.04,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=Math.sin(2*Math.PI*1900*x)*Math.exp(-x/.003)+.6*Math.sin(2*Math.PI*640*x)*Math.exp(-x/.01); } }),.36);
     B.enterO=()=>fin(add(add(add(blank(.9),0,chirp(1150,1400,.16)),.15,chirp(1250,1500,.16),.9),.32,chirp(1350,1650,.24),.8));
     // Rainbow level-ups: a quick rising run of bells with a sparkle on top, one step higher up the scale for each level.
     [0,2,4,5,7,9,12].forEach((st,i)=>{ B['lv'+(i+1)]=()=>{ const r=72+st, o=blank(1.3);
@@ -588,14 +602,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   // Build the rest in the background, one sound per idle moment, most-used first.
   (function prebuild(){
-    const order=['tick','tickS','tickO','land','landS','landO','barTick','barTickS','barTickO','barSnap','bloom1','bloom2','bloom3','bloom4','bloom5','bloom6','bloom7','start','startS','startO','stop','stopO','enter','enterS','enterO','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
+    const order=['tick','tickS','tickO','tickL','land','landS','landO','landL','barTick','barTickS','barTickO','barTickL','barSnap','bloom1','bloom2','bloom3','bloom4','bloom5','bloom6','bloom7','start','startS','startO','startL','stop','stopO','stopL','enter','enterS','enterO','enterL','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
     const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
     const next=()=>{ const n=order.find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
     idle(next,{timeout:2000});
   })();
   // Play right after a tap that may be the one unlocking sound (Settings test), once the browser allows it.
   function playSoon(name){ unlockAudio(); if(actx) actx.resume().then(()=>play(name,true)).catch(()=>{}); }
-  function play(name,force){
+  function play(name,force,rate){
     if(!(snd.on||force)||!actx) return;
     if(snd.silent&&silentEl&&silentEl.paused) applySilent(false);
     if(actx.state!=='running'){
@@ -608,7 +622,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(clockAt&&now-clockAt.w>500&&ct-clockAt.c<(now-clockAt.w)/1000*.1) staleAudio=true;
     clockAt={w:now,c:ct};
     if(name.startsWith('tick')){ const t=ct; if(t-lastTick<.06) return; lastTick=t; }
-    try{ const s=actx.createBufferSource(); s.buffer=getBuf(name); s.connect(master); s.start(); }catch(e){}
+    try{ const s=actx.createBufferSource(); s.buffer=getBuf(name); if(rate) s.playbackRate.value=rate; s.connect(master); s.start(); }catch(e){}
   }
   function saveSound(){ try{ localStorage.setItem(SOUND,JSON.stringify(snd)); }catch(e){} }
   const $=id=>document.getElementById(id);
@@ -1240,7 +1254,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
 
   // Each kind has its own sounds where they exist: Short form lower and falling, Offline soft nature sounds.
-  const spendSnd=(name,mode)=>{ const k=name+(mode==='add'?'S':mode==='other'?'O':''); return SOUNDS[k]?k:name; };
+  const spendSnd=(name,mode)=>{ const k=name+(mode==='add'?'S':mode==='other'?'O':mode==='sub'?'L':''); return SOUNDS[k]?k:name; };
   window.__levelUp=lv=>play('lv'+lv);
   window.__screwSnd=name=>play(name);
   window.__bloomSnd=i=>play('bloom'+i);
@@ -1329,7 +1343,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       // On impact the whole row jolts with the bounce (the last digit already rolls with it).
       if(acc){ const y=tb>0&&tb<1?(-bump*0.32).toFixed(3)+'em':''; for(const el of totalEl.children) if(el!==sO.el) el.style.translate=y?('0 '+y):''; }
       // One small click each time the last digit moves on; spaced out (at most ~16 a second) so fast stretches don't buzz.
-      { const step=Math.floor(cur); if(step!==tickAt){ tickAt=step; play(spendSnd('tick',mode)); } }
+      { const step=Math.floor(cur); if(step!==tickAt){ tickAt=step; const pr=Math.max(0,Math.min(1,e));
+        // The ticks change pitch with the roll's progress: Long form and Offline climb an octave, Short form sinks a little, so each lands at the same place whatever the amount.
+        play(spendSnd('tick',mode),false,mode==='add'?Math.pow(2,-.6*pr):mode==='sub'||mode==='other'?Math.pow(2,pr):1); } }
       // Growing percentage: follow the same speed as the color lean, strongest at impact, easing back in the bounce
       window.__fx={mode,amt:acc?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0,hit:tb>0,tb,p:Math.max(0,Math.min(1,e))}; wakeFx(); // the effects wake on the roll's frames, once there is something to follow
       growId=acc&&mode!=='newday'?{add:'shAdd',sub:'shSub',other:'shOther'}[mode]||'':'';
