@@ -263,7 +263,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 3.0">v3.0</span>
+<span class="version" aria-label="Version 3.0.1">v3.0.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -515,16 +515,24 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     B.tickS=()=>fin(make(.07,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=.55*Math.sin(2*Math.PI*520*x)*Math.exp(-x/.012)+.35*rnd()*Math.exp(-x/.003); } }),.45);
     B.barTickS=()=>fin(make(.06,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=.7*Math.sin(2*Math.PI*620*x)*Math.exp(-x/.006)+.7*Math.sin(2*Math.PI*190*x)*Math.exp(-x/.018); } }),.42);
     B.landS=()=>fin(add(add(add(blank(1.3),0,thump(.35,80),1.3),0,bell(N(69),1.1,.35),.45),.08,bell(N(64),1,.35),.35));
-    // Offline: soft nature sounds. Round water drops for ticks, a hollow wood knock from the bar,
+    // Offline: soft nature sounds. Grass swishes for ticks, a hollow wood knock from the bar,
     // a breeze with bird chirps when it lands, and chirps to start, stop and enter time.
     const lp=(a,k)=>{ let y=0; for(let n=0;n<a.length;n++){ y+=k*(a[n]-y); a[n]=y; } return a; };
     const chirp=(f0,f1,d)=>lp(make(d,a=>{ let ph=0; for(let k=0;k<a.length;k++){ const x=k/SR; ph+=2*Math.PI*(f0+(f1-f0)*x/d)/SR; a[k]=Math.sin(ph+.25*Math.sin(2*Math.PI*9*x))*Math.pow(Math.sin(Math.PI*x/d),2.5); } }),.35);
-    const drop=()=>make(.12,a=>{ let ph=0; for(let k=0;k<a.length;k++){ const x=k/SR; ph+=2*Math.PI*520*(1+.9*Math.pow(x/.12,2))/SR; a[k]=Math.sin(ph)*Math.exp(-x/.03)*Math.min(1,x/.006); } });
     const knock=()=>lp(make(.09,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=(.7*Math.sin(2*Math.PI*430*x)*Math.exp(-x/.02)+.5*Math.sin(2*Math.PI*215*x)*Math.exp(-x/.03))*Math.min(1,x/.004); } }),.5);
-    const breeze=d=>make(d,a=>{ let y=0; for(let k=0;k<a.length;k++){ y=.993*y+.007*rnd(); a[k]=y*Math.pow(Math.sin(Math.PI*k/SR/d),2); } });
-    B.tickO=()=>fin(drop(),.2);
+    // Grass for Offline rolls: a soft swish for each tick, a round "pip" as each flower opens (climbing
+    // a pentatonic scale, one note per flower) and a gust with a warm chord and birds when it lands.
+    const swish=()=>{ const d=.09; let y=0, z=0; return make(d,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; y+=.45*(rnd()-y); z+=.08*(y-z);
+      a[k]=(y-z)*Math.pow(Math.sin(Math.PI*Math.min(1,x/d)),1.5)*Math.exp(-x/.05); } }); };
+    const pip=f=>lp(make(.35,a=>{ let ph=0; for(let k=0;k<a.length;k++){ const x=k/SR; ph+=2*Math.PI*f*(1+.12*(1-Math.exp(-x/.02)))/SR;
+      a[k]=(Math.sin(ph)+.25*Math.sin(2*ph)+.08*Math.sin(4*ph))*Math.exp(-x/.09)*Math.min(1,x/.006); } }),.5);
+    const gust=d=>{ const a=lp(make(d,a=>{ for(let k=0;k<a.length;k++) a[k]=rnd(); }),.06); let m=0; for(const v of a) m=Math.max(m,Math.abs(v));
+      for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=a[k]/m*Math.pow(Math.min(1,x/.25),1.5)*Math.exp(-Math.max(0,x-.25)/.45); } return a; };
+    B.tickO=()=>fin(swish(),.18);
+    [72,74,76,79,81,84,86].forEach((n,i)=>{ B['bloom'+(i+1)]=()=>fin(pip(N(n)),.32); });
     B.barTickO=()=>fin(knock(),.36);
-    B.landO=()=>fin(add(add(add(add(blank(1.9),0,breeze(1.7),1.4),0,bell(N(67),1.4,.5),.35),.12,chirp(1150,1450,.22),.55),.42,chirp(1300,1100,.26),.45));
+    B.landO=()=>{ const o=add(add(blank(2),0,thump(.25,120),1),0,gust(1.6),.9); [67,72,76,79].forEach((n,i)=>add(o,.02+i*.03,bell(N(n),1.5,.55),.3));
+      return fin(add(add(o,.35,chirp(1250,1550,.2),.35),.58,chirp(1400,1200,.24),.3),.55); };
     B.startO=()=>fin(add(add(blank(.7),0,chirp(1050,1350,.2)),.2,chirp(1200,1550,.22)));
     B.stopO=()=>fin(add(add(blank(.7),0,chirp(1500,1200,.22)),.22,chirp(1300,1000,.26)));
     B.enterO=()=>fin(add(add(add(blank(.9),0,chirp(1150,1400,.16)),.15,chirp(1250,1500,.16),.9),.32,chirp(1350,1650,.24),.8));
@@ -580,7 +588,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   // Build the rest in the background, one sound per idle moment, most-used first.
   (function prebuild(){
-    const order=['tick','tickS','tickO','land','landS','landO','barTick','barTickS','barTickO','barSnap','start','startS','startO','stop','stopO','enter','enterS','enterO','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
+    const order=['tick','tickS','tickO','land','landS','landO','barTick','barTickS','barTickO','barSnap','bloom1','bloom2','bloom3','bloom4','bloom5','bloom6','bloom7','start','startS','startO','stop','stopO','enter','enterS','enterO','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
     const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
     const next=()=>{ const n=order.find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
     idle(next,{timeout:2000});
@@ -1235,6 +1243,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const spendSnd=(name,mode)=>{ const k=name+(mode==='add'?'S':mode==='other'?'O':''); return SOUNDS[k]?k:name; };
   window.__levelUp=lv=>play('lv'+lv);
   window.__screwSnd=name=>play(name);
+  window.__bloomSnd=i=>play('bloom'+i);
   function start(mode){ state.run={mode,start:Date.now()}; save(); play(spendSnd('start',mode)); render(); }
 
   function stop(){
@@ -1634,11 +1643,17 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
 <script>
 /* Roll effects, drawn inside the counter's box behind the digits while it rolls. They follow the
    roll's speed (window.__fx, set by the roll) and fade away after it lands.
-   Short form: a scrolling feed. Long form: a film strip. Offline: waves of water. */
+   Short form: a scrolling feed. Long form: a film strip. Offline: grass grows and flowers open. */
 (function(){
   const box=document.getElementById('total'), cv=document.createElement('canvas'); cv.className='fx'; box.appendChild(cv);
   const g=cv.getContext('2d'), C={add:'240,80,127',sub:'151,117,250',other:'164,140,247'}, rm=matchMedia('(prefers-reduced-motion: reduce)');
-  let P=[], last=0, live=0, mode='sub', level=0, phase=0, splashed=false, drawn=false;
+  let P=[], last=0, live=0, mode='sub', phase=0, splashed=false, drawn=false;
+  // Offline: grass rises while the roll plays, and 7 flowers open one by one as it speeds up (each with
+  // a climbing note). When it lands, their petals float off and the grass sinks back.
+  const PETAL=['#a48cf7','#f08bb0','#c9b8ff','#e0436e','#8f6cf0','#f5b3cf'];
+  let gs=7; const R=()=>{ gs=(gs*16807)%2147483647; return (gs-1)/2147483646; };
+  const BL=[...Array(70)].map(()=>({x:R(),h:.55+R()*.45,ph:R()*6})), FL=[...Array(7)].map((_,i)=>({x:.08+i*.14+(R()-.5)*.05,th:.12+i*.11,col:PETAL[i%6],h:.75+R()*.3,pop:0,sn:false})), PT=[];
+  let gmix=0, blooms=0;
   // Runs every frame only while there is something to draw; otherwise it sleeps until a roll or the rainbow wakes it.
   let sleeping=false;
   function frame(now){ let go=false; try{ go=step(now); }finally{ if(go) requestAnimationFrame(frame); else sleeping=true; } } // an error can't stop it for good
@@ -1646,15 +1661,15 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function step(now){
     const dt=Math.min(.05,(now-(last||now))/1000); last=now;
     const fx=window.__fx; if(fx&&fx.mode in C&&!rm.matches){ mode=fx.mode; live=Math.max(0,Math.min(1,fx.amt||0)); } else live=Math.max(0,live-dt*1.5);
-    if(mode==='other') level+=(live-level)*Math.min(1,dt*3);
     // Sleep only once no roll is running: at the start of a roll its strength is still zero.
-    if(!fx&&live<=0&&(mode!=='other'||level<.003)&&!P.length){ if(drawn){ g.clearRect(0,0,cv.width,cv.height); drawn=false; } last=0; return false; } // idle: nothing to draw
+    if(mode==='other'){ const on=!!(fx&&fx.mode==='other'); gmix+=((on&&!fx.hit?1:live)-gmix)*Math.min(1,dt*6); }
+    if(!fx&&live<=0&&(mode!=='other'||(gmix<.003&&!PT.length&&FL.every(f=>f.pop<.02)))&&!P.length){ if(mode==='other'){ gmix=0; blooms=0; for(const f of FL){ f.pop=0; f.sn=false; } } if(drawn){ g.clearRect(0,0,cv.width,cv.height); drawn=false; } last=0; return false; } // idle: nothing to draw
     drawn=true;
     const W=box.offsetWidth, H=box.offsetHeight, dpr=devicePixelRatio||1;
     if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
     g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
     const col=C[mode], a=live;
-    if(fx&&fx.hit&&!splashed){ splashed=true; if(mode==='other') splash(W,H); } if(!fx) splashed=false;
+    if(fx&&fx.hit&&!splashed){ splashed=true; if(mode==='other') petals(W,H); } if(!fx) splashed=false;
     cv.style.opacity=mode==='other'?1:Math.min(1,a*4);
     if(mode==='add'){ // feed: outlined cards scrolling up, thinned out where the digits are
       phase+=dt*(40+a*900);
@@ -1675,31 +1690,30 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       g.fillStyle=lk; g.fillRect(0,12,W,H-24);
       for(let k=0;k<a*60;k++){ g.fillStyle='rgba(255,255,255,'+(.18*Math.random())+')'; g.fillRect(Math.random()*W,12+Math.random()*(H-24),1,1); }
       if(Math.random()<a*.25){ g.fillStyle='rgba(255,255,255,.05)'; g.fillRect(0,12,W,H-24); }
-    }else{ // waves: three layers, foam on the crest, sun glints, a leaf riding the water, light shimmering below
-      phase+=dt*(1+a*5);
-      const base=H*(1-(.12+.5*level)), vis=.4+.6*Math.max(level,a);
-      const surf=(x,amp,k,sp)=>base+Math.sin(x*k+phase*sp*2)*amp+Math.sin(x*k*2.3-phase*1.7)*amp*.35;
-      const L3=[[5+7*level,.03,.7,.16],[4+6*level,.035,1,.22],[3+4*level,.05,-1.4,.3]];
-      g.globalAlpha=Math.min(1,level*6);
-      L3.forEach(([amp,k,sp,al],li)=>{ g.fillStyle='rgba('+col+','+(al*vis)+')'; g.beginPath(); g.moveTo(0,H);
-        for(let x=0;x<=W;x+=4) g.lineTo(x,surf(x,amp,k,sp)-(2-li)*3); g.lineTo(W,H); g.closePath(); g.fill(); });
-      const [amp,k,sp]=L3[2];
-      g.strokeStyle='rgba(235,230,255,'+(.25+.45*level)*vis+')'; g.lineWidth=1.6; g.beginPath();
-      for(let x=0;x<=W;x+=4){ const y=surf(x,amp,k,sp); x?g.lineTo(x,y):g.moveTo(x,y); } g.stroke();
-      for(let q=0;q<6;q++){ const x=((q*W/6)+phase*14*(q%2?1:-1))%W; const y=base+10+((q*13)%Math.max(8,H-base-14));
-        g.strokeStyle='rgba(255,255,255,'+(.08+.1*level)*vis+')'; g.lineWidth=1; g.beginPath(); g.moveTo(x,y); g.quadraticCurveTo(x+8,y-3,x+16,y); g.stroke(); }
-      for(let q=0;q<5;q++){ const x=(q*W/5+W/10+Math.sin(phase+q)*12), tw=Math.max(0,Math.sin(phase*3+q*1.7));
-        g.fillStyle='rgba(255,255,255,'+(.7*tw*vis)+')'; g.beginPath(); g.arc(x,surf(x,amp,k,sp)-1,1+1.6*tw,0,7); g.fill(); }
-      { const lx=(W*.15+phase*18)%(W+30)-15, ly=surf(lx,amp,k,sp)-3, ang=Math.atan2(surf(lx+4,amp,k,sp)-surf(lx-4,amp,k,sp),8);
-        g.save(); g.translate(lx,ly); g.rotate(ang); g.globalAlpha*=vis; g.fillStyle='rgba(170,235,180,.9)'; g.beginPath(); g.ellipse(0,0,7,3,0,0,7); g.fill();
-        g.strokeStyle='rgba(60,110,70,.8)'; g.lineWidth=.8; g.beginPath(); g.moveTo(-7,0); g.lineTo(7,0); g.stroke(); g.restore(); }
+    }else{ // grass and flowers
+      const t=now/1000, dark=document.documentElement.dataset.theme==='dark', g0=dark?'#2f6b45':'#4f9d66', g1=dark?'#6fbf85':'#a3dbab';
+      const on=!!(fx&&fx.mode==='other'), gh=H*.5*gmix;
+      if(gh>.5){ const gr=g.createLinearGradient(0,H,0,H-gh); gr.addColorStop(0,g0); gr.addColorStop(1,g1); g.fillStyle=gr; g.globalAlpha=.85;
+        for(const b of BL){ const x=b.x*W, hh=gh*b.h, ln=Math.sin(t*3+b.ph+b.x*8)*4*gmix;
+          g.beginPath(); g.moveTo(x-2.2,H+2); g.quadraticCurveTo(x-.66+ln*.4,H+2-hh*.55,x+ln,H+2-hh); g.quadraticCurveTo(x+.66+ln*.4,H+2-hh*.55,x+2.2,H+2); g.closePath(); g.fill(); }
+        g.globalAlpha=1; }
+      for(const f of FL){ const want=on&&!fx.hit&&live>f.th?1:on&&fx.hit?f.pop:0;
+        if(want===1&&!f.sn&&f.pop<.05){ f.sn=true; blooms++; if(window.__bloomSnd) window.__bloomSnd(Math.min(7,blooms)); }
+        f.pop+=(want-f.pop)*Math.min(1,dt*(want>f.pop?9:3));
+        if(f.pop>.02&&gh>2){ const x0=f.x*W, x=x0+Math.sin(t*3+f.x*8)*4*gmix, y=H-f.h*gh*1.1, sc=Math.min(1.15,f.pop*1.15);
+          g.strokeStyle=g0; g.lineWidth=1.4; g.beginPath(); g.moveTo(x0,H); g.quadraticCurveTo(x0,H-gh*.5,x,y); g.stroke();
+          g.save(); g.translate(x,y); g.scale(sc,sc); g.rotate(t*.5); g.fillStyle=f.col;
+          for(let k=0;k<5;k++){ const an=k/5*6.283; g.beginPath(); g.ellipse(Math.cos(an)*4.5,Math.sin(an)*4.5,3.7,2.5,an,0,6.283); g.fill(); }
+          g.fillStyle='#ffd43b'; g.beginPath(); g.arc(0,0,2.3,0,6.283); g.fill(); g.restore(); } }
+      for(let i=PT.length-1;i>=0;i--){ const p=PT[i]; p.t+=dt; p.vy-=10*dt; p.x+=p.vx*dt+Math.sin(p.t*5+p.r)*.6; p.y+=p.vy*dt; p.r+=p.vr*dt;
+        if(p.t>1.4){ PT.splice(i,1); continue; } g.globalAlpha=1-p.t/1.4; g.fillStyle=p.col; g.save(); g.translate(p.x,p.y); g.rotate(p.r); g.beginPath(); g.ellipse(0,0,3.6,2.2,0,0,6.283); g.fill(); g.restore(); }
       g.globalAlpha=1;
     }
     for(const p of P){ p.vy+=500*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; g.fillStyle='rgba('+C.other+',.6)'; g.beginPath(); g.arc(p.x,p.y,p.s,0,7); g.fill(); }
     P=P.filter(p=>p.y<H+10);
     return true;
   }
-  function splash(W,H){ const base=H*(1-(.12+.5*level)); for(let i=0;i<16;i++) P.push({x:W*(.15+.7*Math.random()),y:base,vx:(Math.random()-.5)*120,vy:-120-Math.random()*160,s:1.4+Math.random()*2}); }
+  function petals(W,H){ blooms=0; const gh=H*.5*gmix; for(const f of FL){ f.sn=false; if(f.pop>.5) for(let k=0;k<5;k++) PT.push({x:f.x*W,y:H-f.h*gh*1.1,vx:(Math.random()-.5)*60,vy:-40-Math.random()*60,r:Math.random()*6,vr:(Math.random()-.5)*8,t:0,col:f.col}); } }
   requestAnimationFrame(frame);
 })();
 </script>
