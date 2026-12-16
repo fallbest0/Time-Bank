@@ -263,7 +263,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 3.0.1">v3.0.1</span>
+<span class="version" aria-label="Version 3.0.2">v3.0.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1331,7 +1331,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       // One small click each time the last digit moves on; spaced out (at most ~16 a second) so fast stretches don't buzz.
       { const step=Math.floor(cur); if(step!==tickAt){ tickAt=step; play(spendSnd('tick',mode)); } }
       // Growing percentage: follow the same speed as the color lean, strongest at impact, easing back in the bounce
-      window.__fx={mode,amt:acc?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0,hit:tb>0,tb}; wakeFx(); // the effects wake on the roll's frames, once there is something to follow
+      window.__fx={mode,amt:acc?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0,hit:tb>0,tb,p:Math.max(0,Math.min(1,e))}; wakeFx(); // the effects wake on the roll's frames, once there is something to follow
       growId=acc&&mode!=='newday'?{add:'shAdd',sub:'shSub',other:'shOther'}[mode]||'':'';
       growAmt=growId?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0;
       if(shareFrom){
@@ -1643,7 +1643,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
 <script>
 /* Roll effects, drawn inside the counter's box behind the digits while it rolls. They follow the
    roll's speed (window.__fx, set by the roll) and fade away after it lands.
-   Short form: a scrolling feed. Long form: a film strip. Offline: grass grows and flowers open. */
+   Short form: a scrolling feed. Long form: a video player. Offline: grass grows and flowers open. */
 (function(){
   const box=document.getElementById('total'), cv=document.createElement('canvas'); cv.className='fx'; box.appendChild(cv);
   const g=cv.getContext('2d'), C={add:'240,80,127',sub:'151,117,250',other:'164,140,247'}, rm=matchMedia('(prefers-reduced-motion: reduce)');
@@ -1654,6 +1654,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   let gs=7; const R=()=>{ gs=(gs*16807)%2147483647; return (gs-1)/2147483646; };
   const BL=[...Array(70)].map(()=>({x:R(),h:.55+R()*.45,ph:R()*6})), FL=[...Array(7)].map((_,i)=>({x:.08+i*.14+(R()-.5)*.05,th:.12+i*.11,col:PETAL[i%6],h:.75+R()*.3,pop:0,sn:false})), PT=[];
   let gmix=0, blooms=0;
+  // Long form: a video player. A play button, and a progress bar whose playhead follows the roll (window.__fx.p),
+  // so it reaches the end exactly as the digits land, whatever the amount. A preview frame rides above it;
+  // when it lands, play turns to pause and the preview fades.
+  let vmix=0, vprog=0, vhit=9, vwas=false;
   // Runs every frame only while there is something to draw; otherwise it sleeps until a roll or the rainbow wakes it.
   let sleeping=false;
   function frame(now){ let go=false; try{ go=step(now); }finally{ if(go) requestAnimationFrame(frame); else sleeping=true; } } // an error can't stop it for good
@@ -1662,15 +1666,17 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const dt=Math.min(.05,(now-(last||now))/1000); last=now;
     const fx=window.__fx; if(fx&&fx.mode in C&&!rm.matches){ mode=fx.mode; live=Math.max(0,Math.min(1,fx.amt||0)); } else live=Math.max(0,live-dt*1.5);
     // Sleep only once no roll is running: at the start of a roll its strength is still zero.
+    if(mode==='sub'){ const on=!!(fx&&fx.mode==='sub'); vmix+=((on&&!fx.hit?1:live)-vmix)*Math.min(1,dt*(on?6:2.5));
+      if(on) vprog=fx.hit?1:(fx.p||0); if(on&&fx.hit&&!vwas) vhit=0; vwas=on&&fx.hit; vhit+=dt; }
     if(mode==='other'){ const on=!!(fx&&fx.mode==='other'); gmix+=((on&&!fx.hit?1:live)-gmix)*Math.min(1,dt*6); }
-    if(!fx&&live<=0&&(mode!=='other'||(gmix<.003&&!PT.length&&FL.every(f=>f.pop<.02)))&&!P.length){ if(mode==='other'){ gmix=0; blooms=0; for(const f of FL){ f.pop=0; f.sn=false; } } if(drawn){ g.clearRect(0,0,cv.width,cv.height); drawn=false; } last=0; return false; } // idle: nothing to draw
+    if(!fx&&live<=0&&(mode==='sub'?vmix<.005:mode!=='other'||(gmix<.003&&!PT.length&&FL.every(f=>f.pop<.02)))&&!P.length){ if(mode==='sub'){ vmix=0; vprog=0; vhit=9; } if(mode==='other'){ gmix=0; blooms=0; for(const f of FL){ f.pop=0; f.sn=false; } } if(drawn){ g.clearRect(0,0,cv.width,cv.height); drawn=false; } last=0; return false; } // idle: nothing to draw
     drawn=true;
     const W=box.offsetWidth, H=box.offsetHeight, dpr=devicePixelRatio||1;
     if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
     g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
     const col=C[mode], a=live;
     if(fx&&fx.hit&&!splashed){ splashed=true; if(mode==='other') petals(W,H); } if(!fx) splashed=false;
-    cv.style.opacity=mode==='other'?1:Math.min(1,a*4);
+    cv.style.opacity=mode==='add'?Math.min(1,a*4):1;
     if(mode==='add'){ // feed: outlined cards scrolling up, thinned out where the digits are
       phase+=dt*(40+a*900);
       const ch=24, gap=8, step=ch+gap; g.save();
@@ -1682,14 +1688,22 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       g.save(); g.globalCompositeOperation='destination-out';
       const m=g.createLinearGradient(0,0,0,H); m.addColorStop(0,'rgba(0,0,0,0)'); m.addColorStop(.25,'rgba(0,0,0,.75)'); m.addColorStop(.75,'rgba(0,0,0,.75)'); m.addColorStop(1,'rgba(0,0,0,0)');
       g.fillStyle=m; g.fillRect(0,0,W,H); g.restore();
-    }else if(mode==='sub'){ // film: sprocket strips running along the edges, a flicker of light
-      phase+=dt*(30+a*700);
-      g.fillStyle='rgba('+col+','+(.18+.25*a)+')'; g.fillRect(0,0,W,12); g.fillRect(0,H-12,W,12);
-      g.fillStyle='rgba(20,16,40,.85)'; for(let x=-(phase%18);x<W;x+=18){ g.fillRect(x+5,3,8,6); g.fillRect(x+5,H-9,8,6); }
-      const lk=g.createRadialGradient(W*(.5+.4*Math.sin(now/700)),H/2,4,W*.5,H/2,W*.7); lk.addColorStop(0,'rgba(255,214,170,'+(.12*a)+')'); lk.addColorStop(1,'rgba(255,214,170,0)');
-      g.fillStyle=lk; g.fillRect(0,12,W,H-24);
-      for(let k=0;k<a*60;k++){ g.fillStyle='rgba(255,255,255,'+(.18*Math.random())+')'; g.fillRect(Math.random()*W,12+Math.random()*(H-24),1,1); }
-      if(Math.random()<a*.25){ g.fillStyle='rgba(255,255,255,.05)'; g.fillRect(0,12,W,H-24); }
+    }else if(mode==='sub'){ // video player
+      const t=now/1000, rolling=!!(fx&&fx.mode==='sub'&&!fx.hit), sp=rolling?a:0, pop=vhit<.5?Math.sin(vhit/.5*Math.PI):0;
+      const y=H-9, x0=16, x1=W-16, px=x0+(x1-x0)*vprog, dark=document.documentElement.dataset.theme==='dark';
+      g.globalAlpha=Math.min(1,vmix*1.5);
+      g.fillStyle='rgba('+col+','+(.13+.1*pop)+')';
+      if(vhit<9&&!rolling){ g.fillRect(W/2-16,H/2-22,10,44); g.fillRect(W/2+6,H/2-22,10,44); }
+      else{ g.beginPath(); g.moveTo(W/2-18,H/2-24); g.lineTo(W/2+24,H/2); g.lineTo(W/2-18,H/2+24); g.closePath(); g.fill(); }
+      g.fillStyle='rgba('+col+',.22)'; g.beginPath(); g.roundRect(x0,y-2,x1-x0,4,2); g.fill();
+      g.fillStyle='rgb('+col+')'; g.beginPath(); g.roundRect(x0,y-2,px-x0,4,2); g.fill();
+      g.fillStyle='#fff'; g.beginPath(); g.arc(px,y,5+2*sp+3*pop,0,7); g.fill(); g.strokeStyle='rgb('+col+')'; g.lineWidth=2; g.stroke();
+      if(rolling||vhit<.8){ const tw=46, th=28, tx=Math.max(4,Math.min(W-tw-4,px-tw/2)), ty=y-th-10;
+        g.globalAlpha*=rolling?1:1-vhit/.8;
+        g.fillStyle=dark?'rgba(30,24,56,.95)':'rgba(255,255,255,.95)'; g.strokeStyle='rgba('+col+',.8)'; g.lineWidth=1.5; g.beginPath(); g.roundRect(tx,ty,tw,th,5); g.fill(); g.stroke();
+        const sc=g.createLinearGradient(tx,ty,tx+tw,ty+th); sc.addColorStop(0,'rgba('+col+',.5)'); sc.addColorStop(1,'rgba(224,67,110,.4)'); g.fillStyle=sc; g.beginPath(); g.roundRect(tx+3,ty+3,tw-6,th-6,3); g.fill();
+        g.fillStyle='rgba(255,255,255,.7)'; g.fillRect(tx+3+(t*40*(.2+sp))%(tw-6),ty+3,2,th-6); }
+      g.globalAlpha=1;
     }else{ // grass and flowers
       const t=now/1000, dark=document.documentElement.dataset.theme==='dark', g0=dark?'#2f6b45':'#4f9d66', g1=dark?'#6fbf85':'#a3dbab';
       const on=!!(fx&&fx.mode==='other'), gh=H*.5*gmix;
