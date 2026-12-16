@@ -1194,7 +1194,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
     function frame(now){
       if(id!==rollId) return; // a newer roll took over
-      const t=Math.min(1,(now-t0)/dur), e=ease(t);
+      const t=Math.min(1,Math.max(0,(now-t0)/dur)), e=ease(t); // a frame stamped just before the roll began gave t<0 (and NaN below)
       const acc=ACCEL&&!forceDur&&!reduce&&to!==from, tb=acc?Math.min(1,Math.max(0,(now-t0-dur)/BOUNCE)):0;
       const base=from+(to-from)*e; shown=base;
       /* Landing bounce: over the last fifth of the roll the digits run a little past their number
@@ -1433,11 +1433,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   let P=[], last=0, live=0, mode='sub', level=0, phase=0, splashed=false, drawn=false;
   // Runs every frame only while there is something to draw; otherwise it sleeps until a roll or the rainbow wakes it.
   let sleeping=false;
-  function frame(now){ if(step(now)) requestAnimationFrame(frame); else sleeping=true; }
+  function frame(now){ let go=false; try{ go=step(now); }finally{ if(go) requestAnimationFrame(frame); else sleeping=true; } } // an error can't stop it for good
   (window.__wakers||(window.__wakers=[])).push(()=>{ if(sleeping){ sleeping=false; requestAnimationFrame(frame); } });
   function step(now){
     const dt=Math.min(.05,(now-(last||now))/1000); last=now;
-    const fx=window.__fx; if(fx&&fx.mode in C&&!rm.matches){ mode=fx.mode; live=fx.amt; } else live=Math.max(0,live-dt*1.5);
+    const fx=window.__fx; if(fx&&fx.mode in C&&!rm.matches){ mode=fx.mode; live=Math.max(0,Math.min(1,fx.amt||0)); } else live=Math.max(0,live-dt*1.5);
     if(mode==='other') level+=(live-level)*Math.min(1,dt*3);
     // Sleep only once no roll is running: at the start of a roll its strength is still zero.
     if(!fx&&live<=0&&(mode!=='other'||level<.003)&&!P.length){ if(drawn){ g.clearRect(0,0,cv.width,cv.height); drawn=false; } last=0; return false; } // idle: nothing to draw
@@ -1507,7 +1507,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   let A=null, drawn=false;
   // Runs every frame only while there is something to draw; otherwise it sleeps until a roll or the rainbow wakes it.
   let sleeping=false;
-  function frame(now){ if(step(now)) requestAnimationFrame(frame); else sleeping=true; }
+  function frame(now){ let go=false; try{ go=step(now); }finally{ if(go) requestAnimationFrame(frame); else sleeping=true; } } // an error can't stop it for good
   (window.__wakers||(window.__wakers=[])).push(()=>{ if(sleeping){ sleeping=false; requestAnimationFrame(frame); } });
   function step(now){
     const t=now/1000, rb=window.__rb||{on:false,mix:0}, m=rb.mix;
@@ -1569,7 +1569,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const G=[]; let s7=0, last=0, shown=false;
   // Runs every frame only while there is something to draw; otherwise it sleeps until a roll or the rainbow wakes it.
   let sleeping=false;
-  function frame(now){ if(step(now)) requestAnimationFrame(frame); else sleeping=true; }
+  function frame(now){ let go=false; try{ go=step(now); }finally{ if(go) requestAnimationFrame(frame); else sleeping=true; } } // an error can't stop it for good
   (window.__wakers||(window.__wakers=[])).push(()=>{ if(sleeping){ sleeping=false; requestAnimationFrame(frame); } });
   function step(now){
     const dt=Math.min(.05,(now-(last||now))/1000); last=now; const t=now/1000;
