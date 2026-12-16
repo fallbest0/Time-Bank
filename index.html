@@ -227,7 +227,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 2.1.2">v2.1.2</span>
+<span class="version" aria-label="Version 2.1.3">v2.1.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <main>
   <h1>Total time</h1>
@@ -1505,6 +1505,23 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const sheen=document.createElement('div'); sheen.className='sheen'; main.appendChild(sheen);
   const bd=document.createElement('div'); bd.id='lvb'; box.after(bd);
   let A=null, drawn=false;
+  const LV_NAMES=['','Rainbow','Sparkles','Wave','Border','Shimmer','Aurora','Chrome'];
+  function flashName(lv){ if(!A||rm.matches) return;
+    main.querySelectorAll('.lvname').forEach(e=>e.remove()); // a newer level replaces the one still showing
+    const el=document.createElement('span'); el.className='lvname'; el.textContent=LV_NAMES[lv];
+    const h=k=>Math.round(window.__rbHueAt(k)), mr=main.getBoundingClientRect(), br=box.getBoundingClientRect(), pr=A.pill.getBoundingClientRect();
+    // big over the counter at first, then it shrinks down into the level counter
+    const cx=br.left+br.width/2-mr.left, cy=br.top+br.height/2-mr.top, px=pr.left+pr.width/2-mr.left, py=pr.top+pr.height/2-mr.top;
+    el.style.cssText='position:absolute;left:'+cx+'px;top:'+cy+'px;z-index:6;white-space:nowrap;font-family:inherit;font-weight:900;font-size:2.6rem;line-height:1;letter-spacing:.01em;pointer-events:none;'
+      +'background:linear-gradient(90deg,hsl('+h(0)+' 95% 72%),hsl('+h(.35)+' 95% 72%),hsl('+h(.7)+' 95% 72%));-webkit-background-clip:text;background-clip:text;color:transparent;'
+      +'filter:drop-shadow(0 2px 0 rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(0,0,0,.7)) drop-shadow(0 0 8px hsla('+h(.3)+',90%,65%,.9))';
+    main.appendChild(el);
+    const dx=px-cx, dy=py-cy;
+    el.animate([{opacity:0,transform:'translate(-50%,-50%) scale(1.5)',filter:el.style.filter+' brightness(3)'},
+      {opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:el.style.filter+' brightness(2)',offset:.12},
+      {opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:el.style.filter+' brightness(1)',offset:.45},
+      {opacity:.9,transform:'translate(calc(-50% + '+dx*.85+'px),calc(-50% + '+dy*.85+'px)) scale(.3)',offset:.85},
+      {opacity:0,transform:'translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px)) scale(.15)'}],{duration:1900,easing:'cubic-bezier(.4,0,.2,1)'}).onfinish=()=>el.remove(); }
   // Runs every frame only while there is something to draw; otherwise it sleeps until a roll or the rainbow wakes it.
   let sleeping=false;
   function frame(now){ let go=false; try{ go=step(now); }finally{ if(go) requestAnimationFrame(frame); else sleeping=true; } } // an error can't stop it for good
@@ -1532,7 +1549,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!A){ bd.innerHTML='<div class="lvp" style="display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:4px 12px 4px 6px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid transparent;position:relative" role="img">'
         +'<span class="lvn" style="position:relative;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;overflow:hidden;font:800 .78rem/1 inherit;color:#111"><b style="position:absolute">'+lv+'</b></span>'
         +'<span style="display:flex;gap:4px">'+[1,2,3,4,5,6,7].map(()=>'<i style="position:relative;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15)"></i>').join('')+'</span></div>';
-      A={pill:bd.querySelector('.lvp'),num:bd.querySelector('.lvn'),dots:[...bd.querySelectorAll('i')],lv}; A.pill.setAttribute('aria-label','Rainbow level '+lv+' of 7'); }
+      A={pill:bd.querySelector('.lvp'),num:bd.querySelector('.lvn'),dots:[...bd.querySelectorAll('i')],lv}; if(window.__fx) flashName(lv); A.pill.setAttribute('aria-label','Rainbow level '+lv+' of 7'); }
     A.pill.style.borderColor='hsla('+hue(.5)+',80%,70%,.5)';
     A.num.style.background='linear-gradient(135deg,hsl('+hue(0)+' 85% 65%),hsl('+hue(.6)+' 85% 65%))';
     if(lv!==A.lv){ const up=lv>A.lv, old=A.num.querySelector('b:last-child'), nb=document.createElement('b'); nb.style.position='absolute'; nb.textContent=lv; A.num.appendChild(nb);
@@ -1541,7 +1558,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       else { // the number flips: the old one slides out, the new one slides in
         old.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY('+(up?-120:120)+'%)',opacity:0}],{duration:420,easing:'cubic-bezier(.5,0,.2,1)'}).onfinish=()=>old.remove();
         nb.animate([{transform:'translateY('+(up?120:-120)+'%)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:420,easing:'cubic-bezier(.5,0,.2,1)'}); }
-      if(up){ if(window.__levelUp) window.__levelUp(lv);
+      if(up){ if(window.__levelUp) window.__levelUp(lv); flashName(lv);
         if(!rm.matches){ // the pill pops, the new dot springs in with a ring, and a few sparks fly
           A.pill.animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.35},{transform:'scale(.96)',offset:.7},{transform:'scale(1)'}],{duration:650,easing:'ease-out'});
           const dot=A.dots[lv-1], c='hsl('+hue(lv/7)+' 85% 65%)';
