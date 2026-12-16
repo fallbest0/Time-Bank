@@ -263,7 +263,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 3.0.4">v3.0.4</span>
+<span class="version" aria-label="Version 3.0.5">v3.0.5</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -615,13 +615,16 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(actx.state!=='running'){
       // Try to bring it back and play once it is; ticks are dropped so they don't arrive in a burst.
       if(!name.startsWith('tick')){ applySilent(false); actx.resume().then(()=>{ if(actx.state==='running') play(name,force); }).catch(()=>{}); }
+      else actx.resume().catch(()=>{}); // ticks aren't saved for later, but still wake the sound so the next ones play
       return;
     }
     // A context whose clock has stopped is silent even though it says "running": replace it at the next tap.
     const now=performance.now(), ct=actx.currentTime;
     if(clockAt&&now-clockAt.w>500&&ct-clockAt.c<(now-clockAt.w)/1000*.1) staleAudio=true;
     clockAt={w:now,c:ct};
-    if(name.startsWith('tick')){ const t=ct; if(t-lastTick<.06) return; lastTick=t; }
+    // Ticks are spaced at least 60ms apart, timed with the page's clock: a fresh audio context's clock starts
+    // again at zero, which made every tick look too soon (no ticks at all after coming back to the app).
+    if(name.startsWith('tick')){ if(now-lastTick<60) return; lastTick=now; }
     try{ const s=actx.createBufferSource(); s.buffer=getBuf(name); if(rate) s.playbackRate.value=rate; s.connect(master); s.start(); }catch(e){}
   }
   function saveSound(){ try{ localStorage.setItem(SOUND,JSON.stringify(snd)); }catch(e){} }
