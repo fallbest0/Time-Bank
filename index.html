@@ -141,8 +141,8 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .lrow.live .what::after{content:' • running';color:#e53935;font-weight:700;font-size:.75rem;animation:lblink 1.2s infinite}
 @keyframes lblink{50%{opacity:.35}}
 @media (prefers-reduced-motion: reduce){.lrow.live .what::after{animation:none}}
-.c-add{background:#c62828}.c-sub{background:#1d5fd1}.c-other{background:#f2c418}.c-gray{background:var(--muted)}
-.t-add{color:#e53935}.t-sub{color:#4f8df5}.t-other{color:#d9a800}
+.c-add{background:#c62828}.c-sub{background:#1d5fd1}.c-other{background:#f2c418}.c-game{background:#2ec4a6}.c-gray{background:var(--muted)}
+.t-add{color:#e53935}.t-sub{color:#4f8df5}.t-other{color:#d9a800}.t-game{color:#1fa88e}
 .tl{position:relative;height:34px;border-radius:8px;background:var(--line);margin:4px 0;overflow:hidden}
 .tl i{position:absolute;top:0;bottom:0;border-radius:3px;min-width:3px}
 .tl .mk{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--text);border-radius:2px}
@@ -212,6 +212,8 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .settings p{color:var(--muted);margin:8px 0 0;font-size:.95rem}
 [hidden]{display:none!important}
 #add{background:#e0436e;border-color:#e0436e} #sub{background:#6a45e0;border-color:#6a45e0} #other{background:#a48cf7;border-color:#a48cf7;color:#1d1440}
+#game{background:#2ec4a6;border-color:#2ec4a6;color:#062a24} #shGame,#mGame,#eGame{background:#2ec4a6;color:#062a24} :root{--c-game:#2ec4a6}
+#idle:not([hidden]){display:grid;grid-template-columns:1fr 1fr} .macts{display:grid;grid-template-columns:1fr 1fr}
 #shAdd,#mAdd,#eAdd{background:#e0436e} #shSub,#mSub,#eSub{background:#6a45e0} #shOther,#mOther,#eOther{background:#a48cf7;color:#1d1440}
 .grad{background:linear-gradient(90deg,var(--c-z),var(--c-mid),var(--c-spend))!important} .blue{background:var(--c-earn)!important}
 #total>canvas.fx{position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit;pointer-events:none}
@@ -263,7 +265,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 3.0.6">v3.0.6</span>
+<span class="version" aria-label="Version 3.1">v3.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -284,9 +286,10 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
     <button class="act" id="add">Short form<span class="used" id="usedAdd">0s</span></button>
     <button class="act" id="sub">Long form<span class="used" id="usedSub">0s</span></button>
     <button class="act" id="other">Offline<span class="used" id="usedOther">0s</span></button>
+    <button class="act" id="game">Game<span class="used" id="usedGame">0s</span></button>
   </div>
   <div class="share" id="share" role="img">
-    <span id="shAdd"></span><span id="shSub"></span><span id="shOther"></span><span id="shEmpty" hidden>No time used yet today</span>
+    <span id="shAdd"></span><span id="shSub"></span><span id="shOther"></span><span id="shGame"></span><span id="shEmpty" hidden>No time used yet today</span>
   </div>
 
   <div id="running" hidden>
@@ -310,6 +313,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
       <button id="mAdd">Short form</button>
       <button id="mSub">Long form</button>
       <button id="mOther">Offline</button>
+      <button id="mGame">Game</button>
     </div>
     <p class="mnote" id="mNote" role="status"></p>
   </div>
@@ -339,6 +343,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
       <button id="eAdd">Short form</button>
       <button id="eSub">Long form</button>
       <button id="eOther">Offline</button>
+      <button id="eGame">Game</button>
     </div>
     <p class="mnote" id="eNote" role="status"></p>
   </div>
@@ -357,7 +362,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
     <div class="tlx" id="logTlx" aria-hidden="true"></div>
     <div class="leg" id="logLeg" aria-hidden="true"></div>
     <div class="chips" id="logChips" role="group" aria-label="Show">
-      <button data-f="all" aria-pressed="true">All</button><button data-f="add" aria-pressed="false">Short form</button><button data-f="sub" aria-pressed="false">Long form</button><button data-f="other" aria-pressed="false">Offline</button>
+      <button data-f="all" aria-pressed="true">All</button><button data-f="add" aria-pressed="false">Short form</button><button data-f="sub" aria-pressed="false">Long form</button><button data-f="game" aria-pressed="false">Game</button><button data-f="other" aria-pressed="false">Offline</button>
     </div>
     <div id="logList"></div>
   </section>
@@ -597,6 +602,18 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       lp(out,.45); add(out,.04,bell(2637,.85,.28),.1); add(out,.2,bell(3951,.7,.2),.06); return fin(out,.3); };
     // One melt drip: a small rising water plip
     B.drip=()=>fin(make(.2,a=>{ let ph=0; for(let k=0;k<a.length;k++){ const x=k/SR, f=520+950*(1-Math.exp(-x/.018)); ph+=2*Math.PI*f/SR; a[k]=(Math.sin(ph)+.15*Math.sin(2*ph))*Math.exp(-x/.045)*Math.min(1,x/.001); } }),.26);
+    // Game: chiptune sounds, square waves softened so they don't buzz
+    const sq=(f,d,r,duty=.5)=>lp(make(d,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR, ph=(f*x)%1; a[k]=(ph<duty?1:-1)*Math.min(1,x/.002)*Math.exp(-x/r); } }),.35);
+    const notes=(list,gap,len,r,duty)=>{ const out=blank(gap*(list.length-1)+len); list.forEach((f,i)=>add(out,i*gap,sq(f,len,r,duty))); return out; };
+    const vib=(f,d,r,duty=.5)=>lp(make(d,a=>{ let ph=0; for(let k=0;k<a.length;k++){ const x=k/SR; ph+=f*(1+.012*Math.sin(2*Math.PI*6*x)*Math.min(1,x/.15))/SR; a[k]=((ph%1)<duty?1:-1)*Math.min(1,x/.003)*Math.exp(-x/r); } }),.3);
+    const tri=(f,d,r)=>make(d,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR,ph=(f*x)%1; a[k]=(4*Math.abs(ph-.5)-1)*Math.exp(-x/r)*Math.min(1,x/.003); } });
+    B.startG=()=>fin(notes([523,659,784,1047],.065,.16,.09),.32);    // quick rising jingle
+    B.stopG=()=>fin(notes([784,523],.09,.16,.07,.25),.3);            // a "pause" blip
+    B.tickG=()=>fin(sq(1320,.03,.01,.125),.2);                       // a thin XP blip; it slides up as the bar fills
+    B.landG=()=>{ const o=blank(1.2); add(o,0,tri(131,.18,.08),.9); [392,494,587].forEach(f=>add(o,0,sq(f,.14,.05,.5),.35));  // LEVEL UP!: a power chord, da-DAA
+      add(o,.2,tri(131,.9,.35),.9); [523,659,784].forEach(f=>add(o,.2,vib(f,.9,.35,.5),.32)); return fin(o,.34); };
+    B.enterG=()=>{ const out=blank(.5); for(let i=0;i<9;i++) add(out,i*.035,sq(392*Math.pow(2,i*3/12),.08,.04,.25),.8); return fin(out,.3); }; // power-up
+    B.barTickG=()=>fin(make(.04,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR, v=Math.sign(Math.sin(2*Math.PI*220*x))*.7+Math.sin(2*Math.PI*660*x)*.3; a[k]=Math.round(v*Math.exp(-x/.01)*4)/4; } }),.3); // bit-crunched tock
     return B;
   }
   function getBuf(name){
@@ -607,7 +624,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   // Build the rest in the background, one sound per idle moment, most-used first.
   (function prebuild(){
-    const order=['tick','tickS','tickO','tickL','land','landS','landO','landL','barTick','barTickS','barTickO','barTickL','barSnap','frost','drip','bloom1','bloom2','bloom3','bloom4','bloom5','bloom6','bloom7','start','startS','startO','startL','stop','stopO','stopL','enter','enterS','enterO','enterL','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
+    const order=['tick','tickS','tickO','tickL','land','landS','landO','landL','barTick','barTickS','barTickO','barTickL','barSnap','tickG','landG','startG','stopG','enterG','barTickG','frost','drip','bloom1','bloom2','bloom3','bloom4','bloom5','bloom6','bloom7','start','startS','startO','startL','stop','stopO','stopL','enter','enterS','enterO','enterL','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
     const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
     const next=()=>{ const n=order.find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
     idle(next,{timeout:2000});
@@ -644,7 +661,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const midnightStart=()=>{ const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); };
   // total in ms (may be negative); run={mode,start}; maxMin = daily maximum in minutes
   // used = time each button has been used today, in ms (for Offline: the time it earned).
-  let state={total:0,run:null,day:today(),maxMin:480,used:{add:0,sub:0,other:0}};
+  let state={total:0,run:null,day:today(),maxMin:480,used:{add:0,sub:0,other:0,game:0}};
   let animating=false;
 
   // Everything is kept in this browser's localStorage, so it survives closing the tab or restarting.
@@ -652,7 +669,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&typeof s.total==='number') state=Object.assign(state,s); }catch(e){}
     if(!(state.maxMin>=1)) state.maxMin=Math.round((typeof state.max==='number'&&state.max>0?state.max:8)*60);
     const u=state.used||{};
-    state.used={add:+u.add||0,sub:+u.sub||0,other:+u.other||0};
+    state.used={add:+u.add||0,sub:+u.sub||0,other:+u.other||0,game:+u.game||0};
     // base = what the counter can be without any timer (0 from midnight, or a value set by hand);
     // baseAt = since when timers could have moved it. Older saved data has none: trust it as it is now.
     if(typeof state.base!=='number'||typeof state.baseAt!=='number'){ state.base=state.total; state.baseAt=Date.now(); }
@@ -693,7 +710,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const d=parseDay(state.day), end=today();
     if(!(d.getTime()<midnightStart())) return; // a clock set back: nothing to record
     let first=true, guard=0;
-    while(dayKey(d)!==end&&guard++<HIST_MAX){ endDay(dayKey(d),first?state.total:0,first?{...state.used}:{add:0,sub:0,other:0}); first=false; d.setDate(d.getDate()+1); }
+    while(dayKey(d)!==end&&guard++<HIST_MAX){ endDay(dayKey(d),first?state.total:0,first?{...state.used}:{add:0,sub:0,other:0,game:0}); first=false; d.setDate(d.getDate()+1); }
   }
 
   // New day: total and the per-button times go back to zero. A run that crosses midnight continues from midnight.
@@ -701,10 +718,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function checkDay(){
     if(state.day===today()) return;
     closeDays();
-    const had=state.total||state.used.add||state.used.sub||state.used.other;
+    const had=state.total||state.used.add||state.used.sub||state.used.other||state.used.game;
     if(had) dayRoll={total:state.total,used:{...state.used}};
     state.log=had?[{k:'midnight',a:midnightStart(),prev:state.total}]:[]; // the log keeps only today
-    state.day=today(); state.total=0; state.used={add:0,sub:0,other:0};
+    state.day=today(); state.total=0; state.used={add:0,sub:0,other:0,game:0};
     state.base=0; state.baseAt=midnightStart();
     if(state.run) state.run.start=midnightStart();
     save();
@@ -1011,11 +1028,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   // How much a timer changes the total (inside, before the display flip): Short form adds it all,
   // Inside, Long form takes it all off the total and Offline two fifths (5m running = 2m earned).
   const OTHER_RATE=0.4;
-  const delta=(mode,e)=>mode==='add'?e:mode==='other'?-e*OTHER_RATE:-e;
+  const GAME_RATE=1/8; // Game earns an eighth of the time it runs: an hour of games adds 7m 30s
+  const delta=(mode,e)=>mode==='add'?e:mode==='game'?-e*GAME_RATE:mode==='other'?-e*OTHER_RATE:-e;
   const MODE_TEXT={
     add:['Short form running','Spending time. Keeps counting while you are away.','Spending...'],
     sub:['Long form running','Earning time. Keeps counting while you are away.','Earning...'],
     other:['Offline running','Earning two fifths of this time. Keeps counting while you are away.','Earning...'],
+    game:['Game running','Earning an eighth of this time. Keeps counting while you are away.','Earning...'],
     newday:['','','Resetting...']
   };
   function liveTotal(){
@@ -1034,7 +1053,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     shownUsed=u;
     setT($('usedAdd'),fmtUsed(u.add));
     setT($('usedSub'),fmtUsed(u.sub));
-    setT($('usedOther'),fmtUsed(u.other));
+    setT($('usedOther'),fmtUsed(u.other)); setT($('usedGame'),fmtUsed(u.game||0));
     renderShare(u);
   }
   // Call before changing state.used for a change that rolls the counter.
@@ -1086,12 +1105,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     bar.animate([{opacity:0},{opacity:0,offset:.35},{opacity:1}],{duration:750,easing:'ease-out'});
   }
   function renderShare(u=state.used){
-    let tot=u.add+u.sub+u.other; const bar=$('share');
-    if(ndGhost){ if(ndGhost.tot===null) ndGhost.tot=tot||1; sizeShareGhost(tot/ndGhost.tot); u={add:0,sub:0,other:0}; tot=0; }
+    let tot=u.add+u.sub+u.other+(u.game||0); const bar=$('share');
+    if(ndGhost){ if(ndGhost.tot===null) ndGhost.tot=tot||1; sizeShareGhost(tot/ndGhost.tot); u={add:0,sub:0,other:0,game:0}; tot=0; }
     if(!tot&&shareHad&&!reduceMotion()) collapseShare(bar);
     shareHad=!!tot;
     bar.classList.toggle('empty',!tot); $('shEmpty').hidden=!!tot;
-    const parts=[['shAdd',u.add,'Short form'],['shSub',u.sub,'Long form'],['shOther',u.other,'Offline']];
+    const parts=[['shAdd',u.add,'Short form'],['shSub',u.sub,'Long form'],['shOther',u.other,'Offline'],['shGame',u.game||0,'Game']];
     const vals=parts.map(([,v])=>v);
     const pcts=sharePcts(vals,tot,10), whole=sharePcts(vals,tot,1);
     // While the bar moves, it clicks each time a whole percentage changes, with a tiny flash.
@@ -1163,13 +1182,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   /* ---------- Log: today's changes, newest first, with a timeline of the day ---------- */
   function logAdd(e){ state.log.push(e); if(state.log.length>400) state.log.splice(0,state.log.length-400); }
   let logFilter='all';
-  const LNAME={add:'Short form',sub:'Long form',other:'Offline'};
+  const LNAME={add:'Short form',sub:'Long form',other:'Offline',game:'Game'};
   const tOf=ms=>new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
   const signed=ms=>(ms>0?'−':'+')+fmtSec(Math.abs(ms)/1000); // shown flipped, like the counter
   const totStr=ms=>'= '+(ms>0?'-':'')+fmtSec(Math.abs(ms)/1000);
   function logRows(){
     const rows=state.log.map(e=>({...e}));
-    if(state.run){ const r=state.run, k=r.mode==='add'||r.mode==='other'?r.mode:'sub';
+    if(state.run){ const r=state.run, k=r.mode==='add'||r.mode==='other'||r.mode==='game'?r.mode:'sub';
       rows.push({k:'live',m:k,a:r.start,d:delta(r.mode,Date.now()-r.start),early:!!r.early}); }
     return rows;
   }
@@ -1215,7 +1234,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     $('logTl').innerHTML=tl;
     let ticks=''; for(let t=Math.ceil((S-m0)/step)*step+m0;t<=E;t+=step) ticks+='<span style="left:'+pos(t)+'">'+new Date(t).toLocaleTimeString([], {hour:'numeric'})+'</span>';
     $('logTlx').innerHTML=ticks;
-    $('logLeg').innerHTML='<span style="--c:#c62828">Short form</span><span style="--c:#1d5fd1">Long form</span><span style="--c:#f2c418">Offline</span>'+
+    $('logLeg').innerHTML='<span style="--c:#c62828">Short form</span><span style="--c:#1d5fd1">Long form</span><span style="--c:#f2c418">Offline</span><span style="--c:#2ec4a6">Game</span>'+
       (seen.hand?'<span style="--c:var(--text)">Entered by hand</span>':'')+(seen.gray?'<span style="--c:var(--muted)">Set or reset</span>':'');
     const shown=rows.filter(e=>logFilter==='all'||((e.k==='timer'||e.k==='live'||e.k==='enter')&&e.m===logFilter)).reverse();
     $('logList').innerHTML=shown.length?shown.map(rowHtml).join(''):'<p class="lempty">'+(logFilter==='all'?'Nothing yet today.':'No '+LNAME[logFilter]+' yet today.')+'</p>';
@@ -1234,7 +1253,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     impWait=0;
     dayRoll={total:state.total,used:{...state.used}};
     state.log=[{k:'impossible',a:Date.now(),prev:state.total}]; // what was logged couldn't be from today either
-    state.total=0; state.used={add:0,sub:0,other:0}; state.base=0; state.baseAt=midnightStart();
+    state.total=0; state.used={add:0,sub:0,other:0,game:0}; state.base=0; state.baseAt=midnightStart();
     if(state.run) state.run.start=Math.max(state.run.start,midnightStart());
     save(); render();
   }
@@ -1255,14 +1274,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(r){
       $('elapsed').textContent=fmtSec((Date.now()-r.start)/1000);
       const mt=MODE_TEXT[r.mode]||MODE_TEXT.sub;
-      $('mode').textContent=mt[1]+(r.mode==='other'?' Earned '+fmtSec((Date.now()-r.start)*OTHER_RATE/1000)+' so far.':'');
+      $('mode').textContent=mt[1]+(r.mode==='other'?' Earned '+fmtSec((Date.now()-r.start)*OTHER_RATE/1000)+' so far.':r.mode==='game'?' Earned '+fmtSec((Date.now()-r.start)*GAME_RATE/1000)+' so far.':'');
       statusEl.textContent=mt[0];
     }else if(!state.total){ statusEl.textContent='Choose what you are doing to start.'; }
     else statusEl.textContent='Stopped';
   }
 
   // Each kind has its own sounds where they exist: Short form lower and falling, Offline soft nature sounds.
-  const spendSnd=(name,mode)=>{ const k=name+(mode==='add'?'S':mode==='other'?'O':mode==='sub'?'L':''); return SOUNDS[k]?k:name; };
+  const spendSnd=(name,mode)=>{ const k=name+(mode==='add'?'S':mode==='other'?'O':mode==='sub'?'L':mode==='game'?'G':''); return SOUNDS[k]?k:name; };
   window.__levelUp=lv=>play('lv'+lv);
   window.__screwSnd=name=>play(name);
   window.__frostSnd=(name,rate)=>play(name,false,rate);
@@ -1276,7 +1295,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const old=state.total;
     const d=delta(r.mode,elapsed);
     const next=old+d;
-    const k=r.mode==='add'||r.mode==='other'?r.mode:'sub';
+    const k=r.mode==='add'||r.mode==='other'||r.mode==='game'?r.mode:'sub';
     holdUsed();
     state.used[k]+=Math.abs(d); // Offline counts what it earned, not how long it ran
     state.total=next; state.run=null;
@@ -1352,21 +1371,21 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       // Color lean: while rolling, the color leans toward pink-red (spending) or violet (earning), more as it
       // speeds up, strongest at impact, then eases back to the real color during the bounce.
       if(acc&&!rbOn){ const amt=tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25);
-        const tint=to>from?'var(--c-spend)':'var(--c-earn)';
+        const tint=mode==='game'?'var(--c-game)':to>from?'var(--c-spend)':'var(--c-earn)';
         totalEl.style.color='color-mix(in oklch, '+totalEl.style.color+', '+tint+' '+Math.round(amt*100)+'%)'; }
       // On impact the whole row jolts with the bounce (the last digit already rolls with it).
       if(acc){ const y=tb>0&&tb<1?(-bump*0.32).toFixed(3)+'em':''; for(const el of totalEl.children) if(el!==sO.el) el.style.translate=y?('0 '+y):''; }
       // One small click each time the last digit moves on; spaced out (at most ~16 a second) so fast stretches don't buzz.
       { const step=Math.floor(cur); if(step!==tickAt){ tickAt=step; const pr=Math.max(0,Math.min(1,e));
         // The ticks change pitch with the roll's progress: Long form and Offline climb an octave, Short form sinks a little, so each lands at the same place whatever the amount.
-        play(spendSnd('tick',mode),false,mode==='add'?Math.pow(2,-.6*pr):mode==='sub'||mode==='other'?Math.pow(2,pr):1); } }
+        play(spendSnd('tick',mode),false,mode==='game'?Math.pow(2,1.5*pr):mode==='add'?Math.pow(2,-.6*pr):mode==='sub'||mode==='other'?Math.pow(2,pr):1); } }
       // Growing percentage: follow the same speed as the color lean, strongest at impact, easing back in the bounce
       window.__fx={mode,amt:acc?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0,hit:tb>0,tb,p:Math.max(0,Math.min(1,e))}; wakeFx(); // the effects wake on the roll's frames, once there is something to follow
-      growId=acc&&mode!=='newday'?{add:'shAdd',sub:'shSub',other:'shOther'}[mode]||'':'';
+      growId=acc&&mode!=='newday'?{add:'shAdd',sub:'shSub',other:'shOther',game:'shGame'}[mode]||'':'';
       growAmt=growId?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0;
       if(shareFrom){
         const k=to===from?1:Math.min(1,Math.max(0,(cur-from)/(to-from))), v=state.used;
-        renderUsed({add:shareFrom.add+(v.add-shareFrom.add)*k, sub:shareFrom.sub+(v.sub-shareFrom.sub)*k, other:shareFrom.other+(v.other-shareFrom.other)*k});
+        renderUsed({add:shareFrom.add+(v.add-shareFrom.add)*k, sub:shareFrom.sub+(v.sub-shareFrom.sub)*k, other:shareFrom.other+(v.other-shareFrom.other)*k, game:(shareFrom.game||0)+((v.game||0)-(shareFrom.game||0))*k});
       }
       // The landing thunk and the share bar's snap go with the impact, not the end of the bounce.
       if(acc&&t>=1&&!hit){ hit=true; play(spendSnd('land',mode)); if(barMoved){ barMoved=false; snapShare(); } }
@@ -1397,7 +1416,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const ms=mAmount();
     if(ms===null){ mNote.textContent='Enter 0 to 99 hours, 0 to 59 minutes and 0 to 59 seconds.'; return; }
     if(!ms){ mNote.textContent='Type an amount, then choose Short form, Long form or Offline.'; return; }
-    mNote.textContent='Short form takes off '+fmtSec(ms/1000)+', Long form adds '+fmtSec(ms/1000)+', Offline adds '+fmtSec(ms*OTHER_RATE/1000)+'.';
+    mNote.textContent='Short form takes off '+fmtSec(ms/1000)+', Long form adds '+fmtSec(ms/1000)+', Offline adds '+fmtSec(ms*OTHER_RATE/1000)+', Game adds '+fmtSec(ms*GAME_RATE/1000)+'.';
   }
   function mApply(mode){
     const ms=mAmount();
@@ -1412,12 +1431,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     save(); renderUsed(); play(spendSnd('enter',mode));
     animate(Math.trunc(old/1000),Math.trunc(state.total/1000),mode);
     mH.value=mM.value=mS.value='';
-    mNote.textContent=(mode==='add'?'Took off ':mode==='other'?'Offline added ':'Added ')+fmtSec(Math.abs(d)/1000)+'.';
+    mNote.textContent=(mode==='add'?'Took off ':mode==='game'?'Game added ':mode==='other'?'Offline added ':'Added ')+fmtSec(Math.abs(d)/1000)+'.';
   }
   [mH,mM,mS].forEach(el=>el.addEventListener('input',mPreview));
   $('mAdd').onclick=()=>mApply('add');
   $('mSub').onclick=()=>mApply('sub');
   $('mOther').onclick=()=>mApply('other');
+  $('mGame').onclick=()=>mApply('game');
   mToggle.onclick=()=>{
     const open=mPanel.hidden; mPanel.hidden=!open; mToggle.setAttribute('aria-expanded',open);
     if(open){ mPreview(); mH.focus(); }
@@ -1484,6 +1504,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   $('eAdd').onclick=()=>eGo('add');
   $('eSub').onclick=()=>eGo('sub');
   $('eOther').onclick=()=>eGo('other');
+  $('eGame').onclick=()=>eGo('game');
   eToggle.onclick=()=>{
     const open=ePanel.hidden; ePanel.hidden=!open; eToggle.setAttribute('aria-expanded',open);
     if(open){ eSetMode(eUseClock); (eUseClock?eHr:eH).focus(); }
@@ -1492,6 +1513,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   $('add').onclick=()=>start('add');
   $('sub').onclick=()=>start('sub');
   $('other').onclick=()=>start('other');
+  $('game').onclick=()=>start('game');
   $('stop').onclick=stop;
   const sndOn=$('sndOn'), sndVol=$('sndVol');
   const sndSilent=$('sndSilent');
@@ -1549,6 +1571,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     near:['Almost at your limit. Make the last bit count.','Running low. Spend it on something you’ll enjoy.','A few minutes left. Maybe save them?','Nearly there. You can stop before the limit too.','Last call for Short form today.','The tank’s nearly empty. Choose wisely.'],
     runShort:['Timer’s on. Enjoy it, then move on.','Scroll with a plan, not on autopilot.','Watching for fun? Great. Just keep an eye on the clock.','Pick your favorites, skip the rest.','This one’s on the clock.','Five good videos beat fifty okay ones.'],
     runLong:['Settle in. This is the good stuff.','One thing, all the way through.','Deep focus mode: on.','Good choice. Take your time with it.','Minutes like these add up.','Long form, long attention. Nice.'],
+    runGame:['Have fun. Games earn a little.','Good game. Save often.','One more level, or one more walk?','Play it, enjoy it, then log off.'],
     runOff:['Out in the world. Love that for you.','The best views don’t need a screen.','Fresh air is the original refresh.','Enjoy it. The counter’s keeping score.','Go on, notice something new.','No signal needed.'],
     pass:['A Day pass in your pocket. Nice work.','You earned a safety net today.','Ticket earned. Save it for a rainy day.','That pass is proof of a great day.'],
     fresh:['Yesterday’s done. Today is a clean slate.','New day, new numbers.','Every streak starts with one good day.','Fresh start. You’ve got this.'] };
@@ -1560,7 +1583,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const t=state.total, lim=state.maxMin*60000, run=state.run&&state.run.mode, part=dayPart(), last=state.hist[state.hist.length-1];
     const base=t>=lim?'over':t>=3600e3?'screws':t>0?'red':t<=-3600e3?'rainbow':t<0?'earn':'start';
     // Most specific first: a timer running, nearly at the limit, a streak milestone, a Day pass, a fresh start after a day below zero.
-    let cat=run==='add'&&part==='night'?'lateScroll':run==='add'?'runShort':run==='sub'?'runLong':run==='other'?'runOff'
+    let cat=run==='add'&&part==='night'?'lateScroll':run==='add'?'runShort':run==='sub'?'runLong':run==='other'?'runOff':run==='game'?'runGame'
       :base!=='over'&&t>0&&lim-t<=30*60000?'near'
       :(base==='start'||base==='earn')&&MILESTONE[state.streak.cur]?'streak'
       :(base==='earn'||base==='rainbow')&&state.passDay===state.day?'pass'
@@ -1640,12 +1663,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         +(x.p?'<span class="tk">'+TICKET(18)+'</span>':'')
         +'<div class="v" style="'+(up?'bottom:calc(50% + '+hg+'% + 2px)':'top:calc(50% + '+hg+'% + 2px)')+'">'+balTxt(x.t)+'</div></div>'; }).join('');
     const names=wk.map(x=>'<span class="'+(x.today?'t':'')+(x.future?' fu':'')+'">'+(x.today?'Today':x.d.toLocaleDateString([], {weekday:'short'}))+'</span>').join('');
-    const rows=wk.filter(x=>!x.none).reverse().map(x=>{ const u=x.u, tot=u.add+u.sub+u.other;
+    const rows=wk.filter(x=>!x.none).reverse().map(x=>{ const u=x.u, tot=u.add+u.sub+u.other+(u.game||0);
       const name=x.today?'Today <span class="so">(so far)</span>':x.d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
       return '<div class="hrow"><span class="d">'+name+(x.s?'<span class="f">'+FLAME+'</span>':'')+(x.p?'<span class="pass">'+TICKET(14)+'Day pass used</span>':'')+'</span>'
         +'<span class="bal" style="color:'+(x.t<0?'var(--c-earn)':x.t>0?'var(--c-spend)':'var(--muted)')+'">'+balTxt(x.t)+'</span>'
-        +'<span class="det">'+(tot?'Short form '+hm(u.add)+' · Long form '+hm(u.sub)+' · Offline '+hm(u.other):'Nothing logged')+'</span>'
-        +(tot?'<span class="mini" aria-hidden="true"><i style="width:'+u.add/tot*100+'%;background:#e0436e"></i><i style="width:'+u.sub/tot*100+'%;background:#6a45e0"></i><i style="width:'+u.other/tot*100+'%;background:#a48cf7"></i></span>':'')+'</div>'; }).join('');
+        +'<span class="det">'+(tot?'Short form '+hm(u.add)+' · Long form '+hm(u.sub)+' · Offline '+hm(u.other)+(u.game?' · Game '+hm(u.game):''):'Nothing logged')+'</span>'
+        +(tot?'<span class="mini" aria-hidden="true"><i style="width:'+u.add/tot*100+'%;background:#e0436e"></i><i style="width:'+u.sub/tot*100+'%;background:#6a45e0"></i><i style="width:'+u.other/tot*100+'%;background:#a48cf7"></i><i style="width:'+(u.game||0)/tot*100+'%;background:#2ec4a6"></i></span>':'')+'</div>'; }).join('');
     const end=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6);
     hPanel.innerHTML='<h3>History</h3>'
       +'<div class="hstats"><div><b>'+days(state.streak.cur)+'</b><span>Current streak</span></div><div><b>'+days(state.streak.best)+'</b><span>Best streak</span></div>'
@@ -2068,6 +2091,46 @@ function level(){ const d=window.__disp; if(typeof d!=='number') return 0; retur
     g.strokeStyle=gr; g.lineWidth=1.4; g.beginPath(); g.moveTo(d.x,d.y-d.len*2.2); g.lineTo(d.x,d.y); g.stroke();
     g.fillStyle=`rgba(${dark?'235,245,255':'130,175,225'},${.9*a})`; g.beginPath(); g.arc(d.x,d.y,1.7,0,6.283); g.fill(); }
   requestAnimationFrame(frame); })(performance.now());
+})();
+</script>
+<script>
+(()=>{ // Game roll: a pixel XP bar fills along the bottom as the digits roll, then LEVEL UP! when they land
+const box=document.getElementById('total'); if(!box) return;
+const cv=document.createElement('canvas'); cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;border-radius:inherit'; box.appendChild(cv);
+const g=cv.getContext('2d'), rm=matchMedia('(prefers-reduced-motion: reduce)');
+const PX=3, MINT='#2ec4a6', MINT2='#5fe0c4', GOLD='#ffd447';
+let seed=5; const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+// pixel text: drawn small, then scaled up without smoothing
+const tc=document.createElement('canvas'), tg=tc.getContext('2d');
+function ptext(str,cx,cy,scale,col,alpha=1){ tg.font='bold 8px monospace'; const w=Math.ceil(tg.measureText(str).width)+2; tc.width=w; tc.height=10; tg.font='bold 8px monospace'; tg.textBaseline='top';
+  tg.fillStyle='rgba(0,0,0,.45)'; tg.fillText(str,2,2); tg.fillStyle=col; tg.fillText(str,1,1);
+  g.save(); g.globalAlpha*=alpha; g.imageSmoothingEnabled=false; g.drawImage(tc,Math.round(cx-w*scale/2),Math.round(cy-5*scale),w*scale,10*scale); g.restore(); }
+let mix=0, last=0, was=false, hitAt=-1, sparks=[], burst=[], sleeping=false;
+function frame(now){ let go=false; try{ go=step(now); }finally{ if(go) requestAnimationFrame(frame); else sleeping=true; } }
+(window.__wakers||(window.__wakers=[])).push(()=>{ if(sleeping){ sleeping=false; last=0; requestAnimationFrame(frame); } });
+function step(now){ const dt=Math.min(.05,(now-(last||now))/1000); last=now; const fx=window.__fx, on=!!(fx&&fx.mode==='game')&&!rm.matches;
+  const W=box.clientWidth, H=box.clientHeight, dpr=devicePixelRatio||1;
+  if(on&&!was){ hitAt=-1; sparks=[]; burst=[]; }
+  if(on&&fx.hit&&hitAt<0){ hitAt=now; for(let i=0;i<36;i++){ const a=R()*6.283, s=60+R()*170; burst.push({x:W/2,y:H-12,vx:Math.cos(a)*s,vy:Math.sin(a)*s-60,c:[MINT,GOLD,'#fff'][i%3],t:0}); } }
+  was=on; mix+=((on?1:0)-mix)*Math.min(1,dt*(on?8:1.4));
+  const p=on?(fx.hit?1:(fx.p||0)):1, since=hitAt>0?(now-hitAt)/1000:-1;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H); g.imageSmoothingEnabled=false;
+  if(mix<.003&&!on){ mix=0; return false; } // nothing left to draw: sleep until the next roll
+  const dark=document.documentElement.dataset.theme==='dark';
+  g.globalAlpha=mix;
+  const bx=34, bw=W-48, by=H-13, seg=Math.floor(bw/(PX*2)), k=Math.round(seg*p), flash=since>=0&&since<.5&&Math.floor(since*12)%2===0;
+  ptext('XP',18,by+3,1.4,GOLD);
+  g.fillStyle=dark?'rgba(255,255,255,.12)':'rgba(30,40,60,.1)'; g.fillRect(bx,by,bw,PX*2+2);
+  for(let i=0;i<k;i++){ g.fillStyle=flash?'#fff':i%2?MINT:MINT2; g.fillRect(bx+1+i*PX*2,by+1,PX*2-1,PX*2); }
+  if(on&&!fx.hit&&k>0&&R()<.5) sparks.push({x:bx+k*PX*2,y:by,vx:(R()-.5)*30,vy:-30-R()*40,t:0});
+  for(const s of sparks){ s.t+=dt; s.x+=s.vx*dt; s.y+=s.vy*dt; if(s.t<.5){ g.globalAlpha=mix*(1-s.t/.5); g.fillStyle='#fff'; g.fillRect(s.x,s.y,2,2); } }
+  sparks=sparks.filter(s=>s.t<.5); g.globalAlpha=mix;
+  if(since>=0&&since<1.8){ const sc=since<.18?1+since/.18*2.2:3.2, a=since<1.3?1:(1.8-since)/.5; ptext('LEVEL UP!',W/2,H*.22-(since<.18?0:Math.min(6,since*8)),sc,GOLD,a); }
+  for(const b of burst){ b.t+=dt; b.vy+=380*dt; b.x+=b.vx*dt; b.y+=b.vy*dt; if(b.t<1){ g.globalAlpha=mix*Math.max(0,1-b.t); g.fillStyle=b.c; g.fillRect(Math.round(b.x),Math.round(b.y),PX,PX); } }
+  burst=burst.filter(b=>b.t<1); g.globalAlpha=1;
+  return true; }
+requestAnimationFrame(frame);
 })();
 </script>
 </body>
