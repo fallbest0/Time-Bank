@@ -21,6 +21,8 @@
 *{box-sizing:border-box}
 html{height:100%}
 body{min-height:100%;margin:0}
+/* Nothing may widen the page: effects that reach past the screen edge are cut off there, so the page can't slide sideways. */
+html,body{overflow-x:hidden;overflow-x:clip;overscroll-behavior-x:none;max-width:100%}
 body{
   background:var(--bg);color:var(--text);
   /* Faint glows: Long form violet in the top-left corner, Short form pink in the bottom-right. */
