@@ -847,7 +847,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     b.last=pos; b.t=now;
     if(!animating||reduceMotion()) d=0;
     const sd=Math.round(Math.min(6, d*(16.7/dt)*2.5)*2)/2; // px moved per 60fps frame -> blur in px, in half-pixel steps
-    const parts=['shAdd','shSub','shOther'].map(id=>$(id));
+    const parts=['shAdd','shSub','shOther','shGame'].map(id=>$(id));
     if(sd<.5){ if(b.on){ parts.forEach(el=>el.style.filter=''); b.on=false; b.sd=0; } return; }
     if(sd!==b.sd){ b.sd=sd; b.node.setAttribute('stdDeviation',sd+' 0'); }
     if(!b.on){ parts.forEach(el=>el.style.filter='url(#mbShare)'); b.on=true; }
@@ -1117,7 +1117,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const key=tot?whole.join(','):'';
     if(animating&&tot&&shareKey&&key!==shareKey&&!ndGhost){ barMoved=true; play(spendSnd('barTick',rollMode)); bar.classList.add('tick'); clearTimeout(tickOff); tickOff=setTimeout(()=>bar.classList.remove('tick'),70); }
     shareKey=key;
-    for(let i=0;i<3;i++){
+    for(let i=0;i<parts.length;i++){ // every part, Game included, so together they fill the bar
       const [id,v]=parts[i], el=$(id), hide=!tot||!v;
       if(el.hidden!==hide) el.hidden=hide;
       setSt(el,'flexGrow',String(tot?v/tot:0)); setSt(el,'flexBasis','0px');
@@ -1133,7 +1133,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   // Growing percentage: the part for what you just did has its percentage grow with the roll's speed.
   let growId='', growAmt=0;
   function growShare(){
-    for(const id of ['shAdd','shSub','shOther']){ const el=$(id), a=id===growId?growAmt:0;
+    for(const id of ['shAdd','shSub','shOther','shGame']){ const el=$(id), a=id===growId?growAmt:0;
       setSt(el,'fontSize',a&&shBase?(shBase*(1+.6*a)).toFixed(1)+'px':''); }
   }
   /* Which numbers fit is worked out without measuring the page (measuring forces a full layout,
@@ -1163,7 +1163,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!shFont) shareMetrics();
     // One decimal on every part if they all fit; otherwise whole numbers on every part, so the
     // numbers shown always add up to 100. A part too narrow even for that shows no number.
-    const els=['shAdd','shSub','shOther'].map(id=>$(id)).filter(el=>!el.hidden&&el._dec);
+    const els=['shAdd','shSub','shOther','shGame'].map(id=>$(id)).filter(el=>!el.hidden&&el._dec);
     if(!els.length) return;
     const W=partWidths(els), fits=(el,t)=>wOf(t)+4<=W.get(el);
     // Switch to whole numbers only if that lets a part show its number (a sliver too thin for
