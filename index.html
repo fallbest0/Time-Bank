@@ -263,7 +263,7 @@ main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 3.0.5">v3.0.5</span>
+<span class="version" aria-label="Version 3.0.6">v3.0.6</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -402,7 +402,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const SOUND='timebank:sound';
   const snd=(()=>{ try{ const v=JSON.parse(localStorage.getItem(SOUND)); if(v&&typeof v.on==='boolean') return {on:v.on,vol:clamp0(v.vol),silent:v.silent===true}; }catch(e){} return {on:true,vol:60,silent:false}; })();
   function clamp0(v){ v=Number(v); return v>=0&&v<=100?v:60; }
-  let actx=null, master=null, bufs=null, lastTick=0, newDayWaiting=false, staleAudio=false, clockAt=null;
+  let actx=null, master=null, bufs=null, lastTick=0, tickGap=60, newDayWaiting=false, staleAudio=false, clockAt=null;
   /* iPhones can stop the audio at any time: after the app goes to the background or the screen locks,
      after a call, or when the audio mode changes. The context is then "suspended" or "interrupted"
      (an iPhone-only state) and stays that way until something resumes it. So every tap, every return
@@ -592,6 +592,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       return fin(o); };
     B.passLand=()=>fin(add(make(.45,a=>{ let ph=0; for(let k=0;k<a.length&&k<SR*.18;k++){ const x=k/SR; ph+=2*Math.PI*200*(1+Math.exp(-x/.015))/SR; a[k]=Math.sin(ph)*Math.exp(-x/.04)*Math.min(1,x/.002); } }),0,bell(N(96),.4,.1),.5),.4);
     B.over=()=>fin(add(add(blank(.8),0,tone(N(69),.35,.12)),.2,tone(N(65),.5,.18)));
+    // Frost: a sparkly crackle as ice forms (tiny high clicks, quick then thinning out, softened, with a faint glassy shimmer)
+    B.frost=()=>{ const out=blank(.95); for(let i=0;i<34;i++){ const t=.02+.55*Math.pow(i/34,1.4)+Math.abs(rnd())*.012; add(out,t,click(.012,3200+1800*Math.abs(rnd())),(.5+.5*Math.abs(rnd()))*(1-i/40)); }
+      lp(out,.45); add(out,.04,bell(2637,.85,.28),.1); add(out,.2,bell(3951,.7,.2),.06); return fin(out,.3); };
+    // One melt drip: a small rising water plip
+    B.drip=()=>fin(make(.2,a=>{ let ph=0; for(let k=0;k<a.length;k++){ const x=k/SR, f=520+950*(1-Math.exp(-x/.018)); ph+=2*Math.PI*f/SR; a[k]=(Math.sin(ph)+.15*Math.sin(2*ph))*Math.exp(-x/.045)*Math.min(1,x/.001); } }),.26);
     return B;
   }
   function getBuf(name){
@@ -602,7 +607,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   // Build the rest in the background, one sound per idle moment, most-used first.
   (function prebuild(){
-    const order=['tick','tickS','tickO','tickL','land','landS','landO','landL','barTick','barTickS','barTickO','barTickL','barSnap','bloom1','bloom2','bloom3','bloom4','bloom5','bloom6','bloom7','start','startS','startO','startL','stop','stopO','stopL','enter','enterS','enterO','enterL','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
+    const order=['tick','tickS','tickO','tickL','land','landS','landO','landL','barTick','barTickS','barTickO','barTickL','barSnap','frost','drip','bloom1','bloom2','bloom3','bloom4','bloom5','bloom6','bloom7','start','startS','startO','startL','stop','stopO','stopL','enter','enterS','enterO','enterL','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
     const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
     const next=()=>{ const n=order.find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
     idle(next,{timeout:2000});
@@ -624,7 +629,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     clockAt={w:now,c:ct};
     // Ticks are spaced at least 60ms apart, timed with the page's clock: a fresh audio context's clock starts
     // again at zero, which made every tick look too soon (no ticks at all after coming back to the app).
-    if(name.startsWith('tick')){ if(now-lastTick<60) return; lastTick=now; }
+    if(name.startsWith('tick')){ if(now-lastTick<tickGap) return; lastTick=now; }
     try{ const s=actx.createBufferSource(); s.buffer=getBuf(name); if(rate) s.playbackRate.value=rate; s.connect(master); s.start(); }catch(e){}
   }
   function saveSound(){ try{ localStorage.setItem(SOUND,JSON.stringify(snd)); }catch(e){} }
@@ -1260,6 +1265,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const spendSnd=(name,mode)=>{ const k=name+(mode==='add'?'S':mode==='other'?'O':mode==='sub'?'L':''); return SOUNDS[k]?k:name; };
   window.__levelUp=lv=>play('lv'+lv);
   window.__screwSnd=name=>play(name);
+  window.__frostSnd=(name,rate)=>play(name,false,rate);
   window.__bloomSnd=i=>play('bloom'+i);
   function start(mode){ state.run={mode,start:Date.now()}; save(); play(spendSnd('start',mode)); render(); }
 
@@ -1315,12 +1321,17 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
        per second just before it stopped. Here the curve gets steeper with distance, chosen so
        the very last number always takes about SETTLE ms, and longer rolls get a little more time. */
     const D=Math.abs(to-from), SETTLE=900;
-    const dur=reduce?300:(forceDur||(D===0?500:ACCEL?clamp(2000+500*Math.log10(D+1),2000,4000):clamp(2000+700*Math.log10(D+1),2000,5000))), t0=performance.now();
+    let dur=reduce?300:(forceDur||(D===0?500:ACCEL?clamp(2000+500*Math.log10(D+1),2000,4000):clamp(2000+700*Math.log10(D+1),2000,5000))), t0=performance.now();
+    /* Frozen counter: from -30m, every 30 minutes further below zero makes the roll longer (up to 2.4x at -3h),
+       going by the deeper end of the roll, so climbing out from deep below starts slow too. The ticks spread
+       out by the same amount (up to 144ms apart), so they slow down with the digits. */
+    const lvS=Math.max(0,Math.min(6,Math.floor(Math.max(from,to)/1800))), SLOWF=(!forceDur&&!reduce)?[1,1.15,1.3,1.5,1.75,2,2.4][lvS]:1;
+    dur*=SLOWF; tickGap=60*SLOWF;
     const pw=clamp(Math.log(Math.max(D,2))/Math.log(dur/SETTLE),2,6);
     const ease=forceDur?(t=>t-Math.sin(2*Math.PI*t)/(2*Math.PI)):ACCEL?(t=>Math.pow(t,5)):(t=>1-Math.pow(1-t,pw)); // new day: steady, gentle at both ends
     /* Speed-up roll: start slow, speed up all the way to the target, hit it at full speed,
        then bounce: the digits fly past, swing back, and settle in a couple of shrinking bounces. */
-    const BOUNCE=650;
+    const BOUNCE=650*Math.sqrt(SLOWF); // a slower roll settles a little more slowly too
     let tickAt=Math.floor(from), hit=false;
     for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
     function frame(now){
@@ -2002,5 +2013,62 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
 })();
 </script>
 <script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
+<script>
+(()=>{ // Frost: creeps in from the corners every 30 minutes below -30m, melts into drips when you earn it back
+const box=document.getElementById('total'); if(!box) return;
+const STEP=1800, MAXL=6, REACH=[0,.16,.27,.38,.5,.62,.76]; // how far from each corner the frost reaches, per level (share of the diagonal)
+let seed=7; const R=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const cv=document.createElement('canvas'); cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;border-radius:inherit'; box.appendChild(cv);
+const g=cv.getContext('2d');
+const CORNERS=[[0,0],[1,0],[0,1],[1,1]];
+// crystals in unit space of a 4:1 box: each corner grows branching needles toward the middle
+const segs=[], stars=[];
+const AR=4; // width : height of the counter, roughly
+const near=(x,y)=>{ let b=null,bd=1e9; for(const [ux,uy] of CORNERS){ const d=Math.hypot(x-ux*AR,y-uy); if(d<bd){ bd=d; b=[ux*AR,uy]; } } return [b,bd]; };
+// small feathers of frost: a short stem with fine barbs on both sides, pointing away from its corner
+for(let k=0;k<520;k++){ const x=R()*AR, y=R(); const [[cx,cy],d]=near(x,y); if(R()<d/3.2) continue; // thinner toward the middle
+  const a=Math.atan2(y-cy,x-cx)+(R()-.5)*1.3, len=.07+R()*.13, w=.5+R()*.5;
+  segs.push({cx,cy,x,y,x2:x+Math.cos(a)*len,y2:y+Math.sin(a)*len,d0:d,d1:d+len,w});
+  for(let t=.18;t<.95;t+=.16+R()*.06) for(const sd of [-1,1]){ const px=x+Math.cos(a)*len*t, py=y+Math.sin(a)*len*t, ba=a+sd*(.75+R()*.25), bl=len*(1-t)*.42;
+    segs.push({cx,cy,x:px,y:py,x2:px+Math.cos(ba)*bl,y2:py+Math.sin(ba)*bl,d0:d+len*t,d1:d+len*t+bl*.6,w:w*.55}); } }
+for(let k=0;k<60;k++){ const x=R()*AR, y=R(); const [[cx,cy],d]=near(x,y); stars.push({cx,cy,x,y,d,s:.025+R()*.035,r:R()*6.28,tw:R()*6.28}); }
+const DIAG=Math.hypot(AR,1);
+let lastLv=0, ready=false, lastDrip=0, reach=0, target=0, last=performance.now(), drips=[];
+window.__frost=()=>({reach,target});
+function level(){ const d=window.__disp; if(typeof d!=='number') return 0; return d<=-STEP?Math.min(MAXL,Math.floor(-d/STEP)):0; }
+(function frame(now){ const dt=Math.min(.05,(now-last)/1000); last=now;
+  const lv=level(); if(ready&&lv>lastLv&&window.__frostSnd) window.__frostSnd('frost',1.08-.05*lv); // a little lower each step
+  lastLv=lv; ready=true; target=REACH[lv]*DIAG;
+  const before=reach; reach+= (target-reach)*Math.min(1,dt*(target>reach?1.6:1.3));
+  const W=box.clientWidth, H=box.clientHeight, dpr=devicePixelRatio||1;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){ cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); }
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const sx=W/AR, sy=H, dark=document.documentElement.dataset.theme==='dark';
+  const ice=dark?'190,220,255':'120,165,215', glow=dark?'255,255,255':'255,255,255';
+  // melting: drips run down from where the frost edge pulls back
+  if(reach<before-1e-4){ const rate=(before-reach)/dt; if(R()<Math.min(.9,rate*1.2*dt*20)){ const c=CORNERS[Math.floor(R()*4)], a=Math.atan2(.5-c[1],AR/2-c[0]*AR)+(R()-.5)*1.4;
+      const ux=c[0]*AR+Math.cos(a)*reach, uy=c[1]+Math.sin(a)*reach; if(ux>0&&ux<AR&&uy>0&&uy<1){ drips.push({x:ux*sx,y:uy*sy,v:10+R()*20,t:0,len:4+R()*5}); if(now-lastDrip>170&&window.__frostSnd){ lastDrip=now; window.__frostSnd('drip',.85+R()*.4); } } } }
+  if(reach>.005){
+    // soft frosted haze in each corner
+    for(const [ux,uy] of CORNERS){ const x=ux*W, y=uy*H, r=reach*sx*1.05, gr=g.createRadialGradient(x,y,0,x,y,r);
+      gr.addColorStop(0,`rgba(${ice},${dark?.32:.42})`); gr.addColorStop(.55,`rgba(${ice},${dark?.14:.2})`); gr.addColorStop(1,`rgba(${ice},0)`); g.fillStyle=gr; g.fillRect(0,0,W,H); }
+    // needles: drawn up to the frost edge, the part near the edge a little fainter
+    g.lineCap='round';
+    for(const s of segs){ if(s.d0>=reach) continue; const f=Math.min(1,(reach-s.d0)/Math.max(1e-6,s.d1-s.d0)), x2=s.x+(s.x2-s.x)*f, y2=s.y+(s.y2-s.y)*f;
+      const fade=Math.max(.25,Math.min(1,(reach-s.d0)/.15))*(.55+.45*Math.min(1,Math.abs(s.y-.5)*2.4+Math.abs(s.x-AR/2)/AR)); // fainter over the digits
+      g.strokeStyle=`rgba(${ice},${(dark?.5:.75)*fade})`; g.lineWidth=s.w; g.beginPath(); g.moveTo(s.x*sx,s.y*sy); g.lineTo(x2*sx,y2*sy); g.stroke();
+      g.strokeStyle=`rgba(${glow},${(dark?.22:.8)*fade})`; g.lineWidth=s.w*.45; g.stroke(); }
+    // tiny six-pointed crystals that twinkle now and then
+    for(const st of stars){ if(st.d>reach*.95) continue; const x=st.x*sx, y=st.y*sy, r=st.s*sy, tw=.55+.45*Math.max(0,Math.sin(now/700+st.tw));
+      g.strokeStyle=`rgba(${glow},${(dark?.75:.95)*tw})`; g.lineWidth=.8; g.beginPath();
+      for(let k=0;k<3;k++){ const a=st.r+k*Math.PI/3; g.moveTo(x-Math.cos(a)*r,y-Math.sin(a)*r); g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r); } g.stroke(); } }
+  for(let k=drips.length-1;k>=0;k--){ const d=drips[k]; d.t+=dt; d.v+=60*dt; d.y+=d.v*dt; const a=Math.max(0,1-d.t/1.6);
+    if(a<=0||d.y>H+6){ drips.splice(k,1); continue; }
+    const gr=g.createLinearGradient(d.x,d.y-d.len*2.2,d.x,d.y); gr.addColorStop(0,`rgba(${ice},0)`); gr.addColorStop(1,`rgba(${ice},${.8*a})`);
+    g.strokeStyle=gr; g.lineWidth=1.4; g.beginPath(); g.moveTo(d.x,d.y-d.len*2.2); g.lineTo(d.x,d.y); g.stroke();
+    g.fillStyle=`rgba(${dark?'235,245,255':'130,175,225'},${.9*a})`; g.beginPath(); g.arc(d.x,d.y,1.7,0,6.283); g.fill(); }
+  requestAnimationFrame(frame); })(performance.now());
+})();
+</script>
 </body>
 </html>
