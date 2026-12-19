@@ -364,7 +364,7 @@ main{background:none!important;border:none!important;padding:26px 10px!important
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.0.2">v4.0.2</span>
+<span class="version" aria-label="Version 4.0.3">v4.0.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1969,8 +1969,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(!vis){ g.style.display='none'; return; } g.style.display='';
       const it=g.firstChild, ch=String(vals[i]); if(it.textContent!==ch) it.textContent=ch;
       Object.assign(g.style,{left:el.offsetLeft+'px',top:el.offsetTop+'px',width:el.offsetWidth+'px',height:el.offsetHeight+'px',lineHeight:getComputedStyle(el.querySelector('i')).lineHeight,color:el.style.color||getComputedStyle(el).color,opacity:s7.toFixed(3),transform:el.style.transform||'',willChange:'transform'});
-      const p=((t*.45+i*.13)%1.4-.2)*100;
-      it.style.background='linear-gradient(100deg,color-mix(in srgb,currentColor 55%,#000) 0%,color-mix(in srgb,currentColor 65%,#fff) '+(p-14)+'%,#fff '+p+'%,color-mix(in srgb,currentColor 60%,#fff) '+(p+10)+'%,color-mix(in srgb,currentColor 75%,#000) 100%)';
+      // The light is its own band that fades out fully before it leaves the digit, over the metal that stays still,
+      // so the loop starts again while it is out of sight (one gradient for both left a visible jump at the restart).
+      const p=((t*.45+i*.13)%2.1-.5)*100;
+      it.style.background='linear-gradient(100deg,transparent '+(p-60)+'%,color-mix(in srgb,currentColor 65%,#fff) '+(p-14)+'%,#fff '+p+'%,color-mix(in srgb,currentColor 60%,#fff) '+(p+10)+'%,transparent '+(p+50)+'%),linear-gradient(100deg,color-mix(in srgb,currentColor 60%,#000) 0%,color-mix(in srgb,currentColor 80%,#fff) 45%,color-mix(in srgb,currentColor 92%,#fff) 55%,color-mix(in srgb,currentColor 75%,#000) 100%)';
       it.style.webkitBackgroundClip='text'; it.style.backgroundClip='text'; it.style.webkitTextFillColor='transparent';
       g.style.filter='drop-shadow(0 1px 0 color-mix(in srgb,currentColor 40%,#000)) drop-shadow(0 2px 0 color-mix(in srgb,currentColor 30%,#000)) drop-shadow(0 4px 6px rgba(0,0,0,.45))';
     });
