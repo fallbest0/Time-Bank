@@ -1983,6 +1983,18 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
 </script>
 <script>if('serviceWorker' in navigator) addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 <script>
+/* Soft drawing: draw(c) blurred by about blurPx. Some browsers (iPhones) ignore blur filters on a canvas, which left
+   hard-edged bars; there it is drawn small and scaled up instead, which softens it the same way. */
+(()=>{
+  const works=(()=>{ try{ const c=document.createElement('canvas'); c.width=c.height=9; const g=c.getContext('2d'); g.filter='blur(2px)'; g.fillRect(4,4,1,1); return g.getImageData(1,4,1,1).data[3]>0; }catch(e){ return false; } })();
+  const off=document.createElement('canvas'), oc=off.getContext('2d');
+  window.__soft=(ctx,blurPx,draw)=>{
+    if(works&&!window.__noCanvasBlur){ ctx.save(); ctx.filter='blur('+blurPx+'px)'; draw(ctx); ctx.restore(); return; }
+    const k=ctx.getTransform().a||1, W=ctx.canvas.width/k, H=ctx.canvas.height/k, s=Math.max(2,blurPx*1.2);
+    off.width=Math.ceil(W/s); off.height=Math.ceil(H/s); oc.setTransform(1/s,0,0,1/s,0,0); draw(oc);
+    ctx.save(); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high'; ctx.drawImage(off,0,0,off.width*s,off.height*s); ctx.restore();
+  };
+})();
 (()=>{ // The line under the number does the work: Rainbow underline, frosted digits + icicles, a shelf held by two screws.
 const main=document.querySelector('main'), box=document.getElementById('total'), bar=document.getElementById('bar'), lvb=document.getElementById('lvb');
 const shelf=document.createElement('div'); shelf.className='shelf'; box.before(shelf); shelf.append(box); shelf.append(bar); if(lvb) shelf.append(lvb); // the line sits right under the number
@@ -2043,8 +2055,8 @@ function frame(now){ const dt=last?Math.min(.05,(now-last)/1000):0; last=now; co
     let th=(3+3.5*L(1)+1.5*L(2)+1.5*L(3)+1.5*L(4)+1*L(5)+1*L(6))*(1+.3*pulse);
     const path=g=>{ g.beginPath(); for(let k=0;k<=80;k++){ const f=k/80, x=lx+lw*f, y=ly+Math.sin(t*2.3-f*10)*2.4*L(3); k?g.lineTo(x,y):g.moveTo(x,y); } };
     // level 6: aurora rising from the line, behind the digits
-    if(L(6)>.001){ gb.save(); gb.filter='blur(10px)'; for(let k=0;k<26;k++){ const f=(k+.5)/26, h=(55+35*Math.sin(t*.9+k*.8)+20*Math.sin(t*1.7-k*.5))*L(6), x=lx+lw*f;
-        const gr=gb.createLinearGradient(0,ly,0,ly-h); gr.addColorStop(0,`hsla(${hue(f)},90%,62%,${.55*L(6)})`); gr.addColorStop(1,`hsla(${hue(f)},90%,62%,0)`); gb.fillStyle=gr; gb.fillRect(x-lw/52-1,ly-h,lw/26+2,h); } gb.restore(); }
+    if(L(6)>.001) window.__soft(gb,10,c=>{ for(let k=0;k<26;k++){ const f=(k+.5)/26, h=(55+35*Math.sin(t*.9+k*.8)+20*Math.sin(t*1.7-k*.5))*L(6), x=lx+lw*f;
+        const gr=c.createLinearGradient(0,ly,0,ly-h); gr.addColorStop(0,`hsla(${hue(f)},90%,62%,${.55*L(6)})`); gr.addColorStop(1,`hsla(${hue(f)},90%,62%,0)`); c.fillStyle=gr; c.fillRect(x-lw/52-1,ly-h,lw/26+2,h); } });
     const gr=gf.createLinearGradient(lx,0,lx+lw,0); for(let i=0;i<=10;i++) gr.addColorStop(i/10,`hsla(${hue(i/10)},88%,63%,${Math.min(1,L(1))})`);
     // The line is one filled shape with round ends (a stroked line came out with square ends on iPhones).
     const yAt=f=>ly+Math.sin(t*2.3-f*10)*2.4*L(3), r=th/2;
@@ -2174,9 +2186,8 @@ function frame(now){ const dt=last?Math.min(.05,(now-last)/1000):0; last=now; co
       if(land>0){ f.strokeStyle=`rgba(255,255,255,${land})`; f.lineWidth=3; f.beginPath(); f.moveTo(lx,ly); f.lineTo(lx+lw,ly); f.stroke(); }
     }
     if(v.l===4||v.l===7){ // Projector: a soft beam of light shines down on the number, with dust drifting in it
-      const top=ny-80, a=(.16+.1*amt)*mix*(.92+.08*Math.sin(t*23)), gr=b.createLinearGradient(0,top,0,ny+nh+10);
-      gr.addColorStop(0,`rgba(${VIO},${a*1.6})`); gr.addColorStop(1,`rgba(${VIO},0)`);
-      b.save(); b.filter='blur(8px)'; b.fillStyle=gr; b.beginPath(); b.moveTo(cx-14,top); b.lineTo(cx+14,top); b.lineTo(nx+nw+10,ny+nh+10); b.lineTo(nx-10,ny+nh+10); b.closePath(); b.fill(); b.restore();
+      const top=ny-80, a=(.16+.1*amt)*mix*(.92+.08*Math.sin(t*23));
+      window.__soft(b,8,c=>{ const gr=c.createLinearGradient(0,top,0,ny+nh+10); gr.addColorStop(0,`rgba(${VIO},${a*1.6})`); gr.addColorStop(1,`rgba(${VIO},0)`); c.fillStyle=gr; c.beginPath(); c.moveTo(cx-14,top); c.lineTo(cx+14,top); c.lineTo(nx+nw+10,ny+nh+10); c.lineTo(nx-10,ny+nh+10); c.closePath(); c.fill(); });
       if(P.length<40) for(let k=0;k<40;k++) P.push({u:R(),v:R(),s:.5+R()*1.2,ph:R()*6});
       for(const d of P){ const vv=(d.v+t*.05*(1+3*amt))%1, y=top+(ny+nh-top)*vv, half=14+(nw/2+10-14)*vv, x=cx+(d.u*2-1)*half*.9+Math.sin(t+d.ph)*4;
         b.fillStyle=`rgba(230,220,255,${.7*mix*Math.min(1,vv*4)})`; b.beginPath(); b.arc(x,y,d.s,0,6.283); b.fill(); }
