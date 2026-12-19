@@ -1981,8 +1981,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
 (()=>{
   const works=(()=>{ try{ const c=document.createElement('canvas'); c.width=c.height=9; const g=c.getContext('2d'); g.filter='blur(2px)'; g.fillRect(4,4,1,1); return g.getImageData(1,4,1,1).data[3]>0; }catch(e){ return false; } })();
   const off=document.createElement('canvas'), oc=off.getContext('2d');
-  window.__soft=(ctx,blurPx,draw)=>{
-    if(works&&!window.__noCanvasBlur){ ctx.save(); ctx.filter='blur('+blurPx+'px)'; draw(ctx); ctx.restore(); return; }
+  window.__soft=(ctx,blurPx,draw,small)=>{ // small: always the cheap way (for big, slow-moving areas)
+    if(works&&!small&&!window.__noCanvasBlur){ ctx.save(); ctx.filter='blur('+blurPx+'px)'; draw(ctx); ctx.restore(); return; }
     const k=ctx.getTransform().a||1, W=ctx.canvas.width/k, H=ctx.canvas.height/k, s=Math.max(2,blurPx*1.2);
     off.width=Math.ceil(W/s); off.height=Math.ceil(H/s); oc.setTransform(1/s,0,0,1/s,0,0); draw(oc);
     ctx.save(); ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high'; ctx.drawImage(off,0,0,off.width*s,off.height*s); ctx.restore();
@@ -2122,6 +2122,58 @@ requestAnimationFrame(frame);
 })();
 </script>
 <script>
+(()=>{ /* Rainbow levels 4-6, around the number: a rainbow outline on the digits that brightens with the line's pulse (4),
+   rainbow glitter drifting around the number (5) and faint aurora ribbons across the top of the screen (6).
+   They sleep when there is no rainbow, and stay off with reduced motion. */
+const shelf=document.querySelector('.shelf'), box=document.getElementById('total'), rm=matchMedia('(prefers-reduced-motion: reduce)');
+if(!shelf||!box) return;
+const PX=70, PT=110, PB=110;
+function mk(z){ const c=document.createElement('canvas'); c.setAttribute('aria-hidden','true'); c.style.cssText='position:absolute;pointer-events:none;left:'+(-PX)+'px;top:'+(-PT)+'px;z-index:'+z; shelf.appendChild(c); return c; }
+const back=mk(0), front=mk(7), b=back.getContext('2d'), f=front.getContext('2d');
+const sky=document.createElement('canvas'); sky.setAttribute('aria-hidden','true'); sky.style.cssText='position:fixed;left:0;top:0;width:100vw;height:60vh;pointer-events:none;z-index:-1'; document.body.appendChild(sky); const s=sky.getContext('2d');
+const digits=()=>[...box.children].filter(e=>e.classList&&e.classList.contains('digit')&&e.offsetWidth>2);
+function visibleChar(el){ const r=el.getBoundingClientRect(), cy=r.top+r.height/2; let best=null, bd=1e9;
+  for(const i of el.querySelectorAll('.strip i')){ const q=i.getBoundingClientRect(), d=Math.abs(q.top+q.height/2-cy); if(d<bd){ bd=d; best=i; } } return best; }
+function outline(ctx){ const sr=shelf.getBoundingClientRect(); for(const el of digits()){ const i=visibleChar(el); if(!i) continue; const st=getComputedStyle(i), r=el.getBoundingClientRect();
+  ctx.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic'; const m=ctx.measureText(i.textContent), A=m.fontBoundingBoxAscent, D=m.fontBoundingBoxDescent;
+  ctx.strokeText(i.textContent,PX+r.left-sr.left+r.width/2,PT+r.top-sr.top+(r.height-(A+D))/2+A); } }
+const GL=[...Array(70)].map(()=>({x:Math.random(),y:Math.random(),s:.5+Math.random()*1.4,v:.01+Math.random()*.03,ph:Math.random()*6,h:Math.random()}));
+let drew=false, sleeping=false, skyN=0;
+function clear(){ for(const c of [back,front,sky]) c.getContext('2d').clearRect(0,0,c.width,c.height); drew=false; }
+function step(now){ const t=now/1000, dpr=devicePixelRatio||1, m=(window.__rb&&window.__rb.mix)||0, L=n=>(window.LVM?window.LVM(n):0)*m, hue=x=>window.__rbHueAt?window.__rbHueAt(x):0;
+  const l4=L(4), l5=L(5), l6=L(6);
+  if(rm.matches||l4<=.001){ if(drew) clear(); return m>0; } // nothing to draw: sleep once the rainbow is gone (a roll wakes it)
+  drew=true;
+  const W=shelf.offsetWidth+2*PX, H=shelf.offsetHeight+PT+PB;
+  for(const c of [back,front]) if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){ c.width=Math.round(W*dpr); c.height=Math.round(H*dpr); c.style.width=W+'px'; c.style.height=H+'px'; }
+  for(const g of [b,f]){ g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H); }
+  const nx=PX+box.offsetLeft, ny=PT+box.offsetTop, nw=box.offsetWidth, nh=box.offsetHeight, pulse=.5+.5*Math.sin(t*3.2); // in step with the line's pulse
+  // level 4: a rainbow outline round each digit, brightening with the pulse
+  const gr=f.createLinearGradient(nx,0,nx+nw,0); for(let i=0;i<=10;i++) gr.addColorStop(i/10,`hsla(${hue(i/10)},95%,68%,1)`);
+  // (it fades out as Chrome comes in at level 7: the chrome digits are their own layer, and the outline wouldn't fit them)
+  const ol=l4*(1-(window.LVM?window.LVM(7):0));
+  if(ol>.001){ f.save(); f.strokeStyle=gr; f.lineJoin='round'; // a wide faint stroke for the glow, then the thin line (a shadow blur cost too much every frame)
+    f.globalAlpha=ol*(.06+.1*pulse); f.lineWidth=4+4*pulse; outline(f); f.globalAlpha=ol*(.45+.55*pulse); f.lineWidth=1.6+1.6*pulse; outline(f); f.restore(); }
+  // level 5: rainbow glitter drifting slowly around the number
+  if(l5>.001) for(const g of GL){ const x=nx-40+((g.x-t*g.v)%1+1)%1*(nw+80), y=ny-30+g.y*(nh+60), tw=Math.max(0,Math.sin(t*(2+g.s)+g.ph)); if(tw<.05) continue;
+    b.fillStyle=`hsla(${hue(g.h)},95%,75%,${.85*tw*l5})`; const r=g.s*(1+.9*tw);
+    b.beginPath(); b.moveTo(x,y-r*2); b.lineTo(x+r*.5,y); b.lineTo(x,y+r*2); b.lineTo(x-r*.5,y); b.closePath(); b.fill();
+    b.beginPath(); b.moveTo(x-r*2,y); b.lineTo(x,y+r*.5); b.lineTo(x+r*2,y); b.lineTo(x,y-r*.5); b.closePath(); b.fill(); }
+  // level 6: faint aurora ribbons across the top of the screen, fading out before the number
+  const SW=innerWidth, SH=innerHeight*.6;
+  if(l6>.001&&++skyN%3===0){ if(sky.width!==Math.round(SW*dpr)||sky.height!==Math.round(SH*dpr)){ sky.width=Math.round(SW*dpr); sky.height=Math.round(SH*dpr); }
+    s.setTransform(dpr,0,0,dpr,0,0); s.clearRect(0,0,SW,SH); // it moves slowly: every third frame is enough
+    window.__soft(s,14,c=>{ for(let r=0;r<3;r++) for(let k=0;k<30;k++){ const fx=k/30, x=SW*fx, base=SH*(.28+.1*r)+Math.sin(fx*5+t*.35+r*1.7)*SH*.08, h=SH*(.22+.12*Math.sin(fx*7-t*.6+r)), hh=hue((fx+r*.2)%1);
+      const g=c.createLinearGradient(0,base+h*.3,0,base-h); g.addColorStop(0,`hsla(${hh},90%,62%,0)`); g.addColorStop(.35,`hsla(${hh},90%,62%,${.13*l6})`); g.addColorStop(1,`hsla(${hh},90%,62%,0)`);
+      c.fillStyle=g; c.fillRect(x-SW/60,base-h,SW/30+1,h*1.3); } },true);
+    const fade=s.createLinearGradient(0,0,0,SH); fade.addColorStop(0,'rgba(0,0,0,.6)'); fade.addColorStop(.18,'rgba(0,0,0,0)'); fade.addColorStop(.45,'rgba(0,0,0,0)'); fade.addColorStop(.85,'rgba(0,0,0,1)'); fade.addColorStop(1,'rgba(0,0,0,1)');
+    s.globalCompositeOperation='destination-out'; s.fillStyle=fade; s.fillRect(0,0,SW,SH); s.globalCompositeOperation='source-over'; }
+  else if(l6<=.001) s.clearRect(0,0,sky.width,sky.height);
+  return true; }
+function frame(now){ let go=false; try{ go=step(now); }finally{ if(go) requestAnimationFrame(frame); else sleeping=true; } }
+(window.__wakers||(window.__wakers=[])).push(()=>{ if(sleeping){ sleeping=false; requestAnimationFrame(frame); } });
+requestAnimationFrame(frame);
+})();
 (()=>{ /* Roll effects, drawn around the number and its line while it rolls (nothing in a box). They follow the roll's speed
    (window.__fx, set by the roll) and fade away after it lands. Short form: glitch and a rushing line. Long form: film and a
    projector beam. Offline: drops and ripples on the line. Game: a pixel star orbiting the number. */
