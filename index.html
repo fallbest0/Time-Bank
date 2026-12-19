@@ -355,11 +355,16 @@ main{background:none!important;border:none!important;padding:26px 10px!important
 .settings input[type=checkbox]:checked{background:#8b6cf0}
 .settings input[type=checkbox]:checked::after{transform:translateX(18px)}
 .settings input[type=checkbox]:focus-visible{outline:2px solid #8b6cf0;outline-offset:2px}
+
+/* The version flashes in the bottom-right corner as the app opens, then fades out over 3 seconds */
+.verflash{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:50;pointer-events:none;
+  font-size:.8rem;font-weight:600;letter-spacing:.02em;color:var(--muted);font-variant-numeric:tabular-nums;animation:verfade 3s linear forwards}
+@keyframes verfade{from{opacity:1}to{opacity:0}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.0.1">v4.0.1</span>
+<span class="version" aria-label="Version 4.0.2">v4.0.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -2292,6 +2297,13 @@ function mk(up){ const o=new Float32Array(Math.round(.42*SR)), F=up?[523,784]:[7
   F.forEach((f,k)=>{ const a=Math.round(k*.12*SR); for(let i=0;a+i<o.length;i++){ const t=i/SR; o[a+i]+=Math.sin(6.283*f*t)*.22*Math.min(1,t/.006)*Math.exp(-t*9)+Math.sin(6.283*f*2*t)*.05*Math.exp(-t*14); } }); return o; }
 window.__addSound('pause',()=>mk(false)); window.__addSound('resume',()=>mk(true));
 window.__pauseSnd=n=>window.__playSound(n);
+})();
+</script>
+<script>
+(()=>{ // Version flash: shows which version opened, so an update is easy to spot
+  const v=document.querySelector('.version'); if(!v) return;
+  const el=document.createElement('div'); el.className='verflash'; el.setAttribute('aria-hidden','true'); el.textContent=v.textContent;
+  document.body.appendChild(el); el.addEventListener('animationend',()=>el.remove());
 })();
 </script>
 </body>
