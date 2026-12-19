@@ -241,6 +241,8 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .l7wrap>.g{position:absolute;display:block;transform-style:preserve-3d;text-align:center}
 .l7wrap>.g>i{position:absolute;inset:0;display:block;height:var(--u);line-height:inherit;font-style:normal;backface-visibility:visible}
 @font-face{font-family:'Figtree';font-style:normal;font-weight:400 900;font-display:swap;src:url(figtree.woff2) format('woff2')} /* saved with the app, so it works offline */
+/* The same font with its tabular digits as the normal ones: canvas drawing can't ask for tabular-nums, so effects that trace the digits use this to match them (the 1 gets its foot). */
+@font-face{font-family:'FigtreeNum';font-style:normal;font-weight:700;font-display:swap;src:url(figtree-num.woff2) format('woff2')}
 /* Quote under the status line */
 .quote{margin:-4px 12px 14px;font-size:.9rem;line-height:1.35;color:var(--muted);font-style:italic;min-height:2.7em;display:flex;align-items:center;justify-content:center;gap:6px}
 .quote::before{content:'\201C';font-style:normal;font-weight:900;font-size:1.6rem;line-height:0;color:color-mix(in srgb,var(--c-earn) 55%,transparent);transform:translateY(.15em)}
@@ -363,7 +365,7 @@ main{background:none!important;border:none!important;padding:26px 10px!important
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.0.5">v4.0.5</span>
+<span class="version" aria-label="Version 4.0.6">v4.0.6</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1290,6 +1292,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   $('share').addEventListener('transitionend',fitShare);
   addEventListener('resize',()=>{ shFont=''; fitShare(); });
+  if(document.fonts&&document.fonts.load) document.fonts.load("700 20px FigtreeNum").catch(()=>{}); // effects draw the digits with it; nothing on the page uses it, so ask for it
   if(document.fonts) document.fonts.ready.then(()=>{ shFont=''; fitShare(); fitTotal(); }); // re-check once the font has loaded
 
   /* Impossible-total check: timers move the counter by at most the time they ran, so the counter
@@ -2006,7 +2009,7 @@ const digits=()=>[...box.children].filter(e=>e.classList&&e.classList.contains('
 function visibleChar(el){ const r=el.getBoundingClientRect(), cy=r.top+r.height/2; let best=null, bd=1e9;
   for(const i of el.querySelectorAll('.strip i')){ const q=i.getBoundingClientRect(), d=Math.abs(q.top+q.height/2-cy); if(d<bd){ bd=d; best=i; } } return best; }
 function glyph(ctx,el,ox,oy,mode){ const i=visibleChar(el); if(!i||!i.textContent.trim()) return null; const st=getComputedStyle(i);
-  ctx.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.font=st.fontWeight+' '+st.fontSize+' FigtreeNum,'+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   const m=ctx.measureText(i.textContent), A=m.fontBoundingBoxAscent, Dn=m.fontBoundingBoxDescent, H=el.offsetHeight, W=el.offsetWidth;
   const x=ox+el.offsetLeft+W/2, base=oy+el.offsetTop+(H-(A+Dn))/2+A;
   if(mode==='fill') ctx.fillText(i.textContent,x,base); else if(mode==='stroke') ctx.strokeText(i.textContent,x,base);
@@ -2132,11 +2135,14 @@ function mk(z){ const c=document.createElement('canvas'); c.setAttribute('aria-h
 const back=mk(0), front=mk(7), b=back.getContext('2d'), f=front.getContext('2d');
 const sky=document.createElement('canvas'); sky.setAttribute('aria-hidden','true'); sky.style.cssText='position:fixed;left:0;top:0;width:100vw;height:60vh;pointer-events:none;z-index:-1'; document.body.appendChild(sky); const s=sky.getContext('2d');
 const digits=()=>[...box.children].filter(e=>e.classList&&e.classList.contains('digit')&&e.offsetWidth>2);
-function visibleChar(el){ const r=el.getBoundingClientRect(), cy=r.top+r.height/2; let best=null, bd=1e9;
-  for(const i of el.querySelectorAll('.strip i')){ const q=i.getBoundingClientRect(), d=Math.abs(q.top+q.height/2-cy); if(d<bd){ bd=d; best=i; } } return best; }
-function outline(ctx){ const sr=shelf.getBoundingClientRect(); for(const el of digits()){ const i=visibleChar(el); if(!i) continue; const st=getComputedStyle(i), r=el.getBoundingClientRect();
-  ctx.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic'; const m=ctx.measureText(i.textContent), A=m.fontBoundingBoxAscent, D=m.fontBoundingBoxDescent;
-  ctx.strokeText(i.textContent,PX+r.left-sr.left+r.width/2,PT+r.top-sr.top+(r.height-(A+D))/2+A); } }
+// Traces every digit showing in each slot where it is right now, so during a roll the outline slides with the digits; clipped to the slot like the digits are.
+const oc=document.createElement('canvas'), o=oc.getContext('2d');
+function outline(ctx){ const sr=shelf.getBoundingClientRect(), ox=PX-sr.left, oy=PT-sr.top, slots=[]; for(const el of digits()){ const r=el.getBoundingClientRect(), x=ox+r.left+r.width/2; let st=null, A=0, D=0;
+  ctx.save(); ctx.beginPath(); const pad=ctx.lineWidth; slots.push([ox+r.left-pad,oy+r.top,r.width+2*pad,r.height]); ctx.rect(ox+r.left-pad,oy+r.top,r.width+2*pad,r.height); ctx.clip();
+  for(const i of el.querySelectorAll('.strip i')){ const q=i.getBoundingClientRect(); if(q.bottom<=r.top||q.top>=r.bottom) continue;
+    if(!st){ st=getComputedStyle(i); ctx.font=st.fontWeight+' '+st.fontSize+' FigtreeNum,'+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic'; const m=ctx.measureText('0'); A=m.fontBoundingBoxAscent; D=m.fontBoundingBoxDescent; }
+    ctx.strokeText(i.textContent,x,oy+q.top+(q.height-(A+D))/2+A); }
+  ctx.restore(); } return slots; }
 const GL=[...Array(70)].map(()=>({x:Math.random(),y:Math.random(),s:.5+Math.random()*1.4,v:.01+Math.random()*.03,ph:Math.random()*6,h:Math.random()}));
 let drew=false, sleeping=false, skyN=0, ringPk=null, skyC=null, glitAt=-9;
 function clear(){ for(const c of [back,front,sky]) c.getContext('2d').clearRect(0,0,c.width,c.height); drew=false; }
@@ -2152,11 +2158,18 @@ function step(now){ const t=now/1000, dpr=devicePixelRatio||1, m=(window.__rb&&w
   { const pk=Math.floor((t*3.2-Math.PI/2)/6.283); if(pk!==ringPk){ ringPk=pk; if(l4*(1-(window.LVM?window.LVM(7):0))>.5) sfx('ring'); } }
   if(l6>.5){ const c=Math.floor(t/5.5); if(c!==skyC){ skyC=c; sfx('sky',.9+Math.random()*.2); } }
   // level 4: a rainbow outline round each digit, brightening with the pulse
-  const gr=f.createLinearGradient(nx,0,nx+nw,0); for(let i=0;i<=10;i++) gr.addColorStop(i/10,`hsla(${hue(i/10)},95%,68%,1)`);
   // (it fades out as Chrome comes in at level 7: the chrome digits are their own layer, and the outline wouldn't fit them)
   const ol=l4*(1-(window.LVM?window.LVM(7):0));
-  if(ol>.001){ f.save(); f.strokeStyle=gr; f.lineJoin='round'; // a wide faint stroke for the glow, then the thin line (a shadow blur cost too much every frame)
-    f.globalAlpha=ol*(.06+.1*pulse); f.lineWidth=4+4*pulse; outline(f); f.globalAlpha=ol*(.45+.55*pulse); f.lineWidth=1.6+1.6*pulse; outline(f); f.restore(); }
+  if(ol>.001){ // drawn on its own layer first, so it can fade at the top and bottom of each slot the way the digits do
+    if(oc.width!==front.width||oc.height!==front.height){ oc.width=front.width; oc.height=front.height; }
+    o.setTransform(1,0,0,1,0,0); o.clearRect(0,0,oc.width,oc.height); o.setTransform(f.getTransform());
+    const og=o.createLinearGradient(nx,0,nx+nw,0); for(let i=0;i<=10;i++) og.addColorStop(i/10,`hsla(${hue(i/10)},95%,68%,1)`);
+    o.strokeStyle=og; o.lineJoin='round'; o.globalCompositeOperation='source-over'; // a wide faint stroke for the glow, then the thin line (a shadow blur cost too much every frame)
+    o.globalAlpha=ol*(.06+.1*pulse); o.lineWidth=4+4*pulse; outline(o); o.globalAlpha=ol*(.45+.55*pulse); o.lineWidth=1.6+1.6*pulse; const slots=outline(o);
+    o.globalAlpha=1; o.globalCompositeOperation='destination-out';
+    for(const [x,y,w,h] of slots){ const fg=o.createLinearGradient(0,y,0,y+h); fg.addColorStop(0,'#000'); fg.addColorStop(.12,'rgba(0,0,0,0)'); fg.addColorStop(.88,'rgba(0,0,0,0)'); fg.addColorStop(1,'#000'); o.fillStyle=fg; o.fillRect(x,y,w,h); }
+    o.globalCompositeOperation='source-over';
+    f.save(); f.setTransform(1,0,0,1,0,0); f.globalAlpha=1; f.drawImage(oc,0,0); f.restore(); }
   // level 5: rainbow glitter drifting slowly around the number
   if(l5>.001) for(const g of GL){ const x=nx-40+((g.x-t*g.v)%1+1)%1*(nw+80), y=ny-30+g.y*(nh+60), tw=Math.max(0,Math.sin(t*(2+g.s)+g.ph));
     if(l5>.5&&g.s>1.4&&tw>.97&&!g.up&&t-glitAt>2.5){ glitAt=t; if(Math.random()<.5) sfx('glit',Math.pow(2,[0,2,4,7,9][Math.floor(Math.random()*5)]/12)); } g.up=tw>.97; // a big one flashing
@@ -2195,7 +2208,7 @@ const digits=()=>[...box.children].filter(e=>e.classList&&e.classList.contains('
 function visibleChar(el){ const r=el.getBoundingClientRect(), cy=r.top+r.height/2; let best=null, bd=1e9;
   for(const i of el.querySelectorAll('.strip i')){ const q=i.getBoundingClientRect(), d=Math.abs(q.top+q.height/2-cy); if(d<bd){ bd=d; best=i; } } return best; }
 function glyphs(ctx,ox,oy,dx,col){ ctx.fillStyle=col; for(const el of digits()){ const i=visibleChar(el); if(!i) continue; const st=getComputedStyle(i);
-  ctx.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.font=st.fontWeight+' '+st.fontSize+' FigtreeNum,'+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   const m=ctx.measureText(i.textContent), A=m.fontBoundingBoxAscent, Dn=m.fontBoundingBoxDescent, H=el.offsetHeight, W=el.offsetWidth;
   ctx.fillText(i.textContent,ox+el.offsetLeft+W/2+dx,oy+el.offsetTop+(H-(A+Dn))/2+A); } }
 const v={s:6,l:7,o:5,g:5}, v0=()=>v; let rolling=false, nextZ=0, nextSp=0, lastLap=0, burstDone=false;
