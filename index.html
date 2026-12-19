@@ -2103,7 +2103,10 @@ function digits(lv,ms,paused,now){ const tot=Math.max(0,ms)/1000, S=Math.floor(t
   if(rm.matches){ const t=fmt(S); if(lv.textContent!==t){ lv.textContent=t; cells=null; } return t; }
   const P=places(S), s2=P.map(p=>p.k||p.u||'_').join(',');
   if(!cells||lv!==liveEl||s2!==sig){ liveEl=lv; sig=s2; cells=build(lv,P); }
-  const v=turned(S,(tot-S)*(1-settle));
+  // Each second the drums creep a little, then turn to the next number in the last 0.4s: they never stop, but are
+  // only between two numbers briefly, so opening the app mid-second doesn't catch a digit halfway (and nearly invisible).
+  const f=tot-S, x=Math.min(1,Math.max(0,(f-.6)/.4)), turn=.12*f+.88*x*x*(3-2*x);
+  const v=turned(S,turn*(1-settle));
   for(const k in cells){ const c=cells[k]; let x=v[k]; if(x===undefined) continue; x=((x%c.base)+c.base)%c.base;
     c.faces.forEach((fc,i)=>{ let d=i-x; if(d>c.base/2) d-=c.base; if(d<-c.base/2) d+=c.base; const a=-d*(360/c.base), o=Math.pow(Math.max(0,Math.cos(a*Math.PI/180)),3);
       fc.style.transform=`rotateX(${a.toFixed(2)}deg)`; fc.style.opacity=o.toFixed(3); }); }
