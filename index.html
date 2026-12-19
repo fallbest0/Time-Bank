@@ -236,7 +236,6 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .grad{background:linear-gradient(90deg,var(--c-z),var(--c-mid),var(--c-spend))!important} .blue{background:var(--c-earn)!important}
 #total>canvas.fx{position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit;pointer-events:none}
 #total>canvas.rbin{position:absolute;inset:0;width:100%;height:100%;z-index:-1;border-radius:inherit;pointer-events:none}
-main>.sheen{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:5;opacity:0}
 #total .digit{will-change:transform}
 #total>.l7wrap{position:absolute;inset:0;pointer-events:none;z-index:2}
 .l7wrap>.g{position:absolute;display:block;transform-style:preserve-3d;text-align:center}
@@ -300,7 +299,7 @@ h1,#status,.version{display:none!important}
 #total{font-size:clamp(4rem,22vw,6.2rem)}
 
 /* Nothing draws a box: the number stands on its line */
-.rbhalo,.sheen,#total>canvas.rbin{display:none!important}
+.rbhalo{display:none!important}
 #total{background:none!important}
 main{background:none!important;border:none!important;padding:26px 10px!important}
 .shelf{position:relative}
@@ -364,7 +363,7 @@ main{background:none!important;border:none!important;padding:26px 10px!important
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.0.4">v4.0.4</span>
+<span class="version" aria-label="Version 4.0.5">v4.0.5</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1063,10 +1062,6 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     Object.assign(rbHalo.style,{left:(totalEl.offsetLeft-4)+'px',top:(totalEl.offsetTop-4)+'px',width:(totalEl.offsetWidth+8)+'px',height:(totalEl.offsetHeight+8)+'px',
       background:'linear-gradient(90deg,'+rbStops(100)+')',opacity:(rbMix*window.LVM(1)*(dark?.7:.4)).toFixed(2)});
     totalEl.classList.toggle('rbg',rbMix>.5);
-    // The card's border and the empty progress bar pick up the rainbow too.
-    const l4=window.LVM(4); if(l4>.001){ rbCard.style.borderColor='transparent'; rbCard.style.borderWidth='2px'; rbCard.style.padding='25px 9px';
-    rbCard.style.background='linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(90deg,'+rbStops(Math.round(80*rbMix*l4))+') border-box';
-    coverEl.style.background='linear-gradient(90deg,'+rbStops(Math.round(45*rbMix*l4))+')'; } else { rbCard.style.background=''; rbCard.style.borderColor=''; rbCard.style.borderWidth=''; rbCard.style.padding=''; coverEl.style.background=''; }
     if(reduceMotion()) return;
     // Wave: the digits bob gently, one after another.
     const t=performance.now()/1000; let i=0;
@@ -1080,8 +1075,6 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     for(const el of rbParts){ el.style.color=''; el.style.transform=''; }
     totalEl.style.borderColor=''; totalEl.style.background='';
     rbHalo.style.opacity=0; totalEl.classList.remove('rbg');
-    rbCard.style.borderColor=''; rbCard.style.borderWidth=''; rbCard.style.padding=''; rbCard.style.background='';
-    coverEl.style.background='';
   }
   // Rainbow color stops across the box, at a given strength (0-100%).
   function rbStops(alpha){
@@ -1879,15 +1872,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
 
 
 <script>
-/* Rainbow levels, part 2: the level counter (a pill with the level and seven dots), the shimmer
-   across the card at level 5 and the aurora inside the box at level 6. */
+/* Rainbow levels, part 2: the level counter (a pill with the level and seven dots). */
 (function(){
   const box=document.getElementById('total'), main=document.querySelector('main'), rm=matchMedia('(prefers-reduced-motion: reduce)');
-  const cin=document.createElement('canvas'); cin.className='rbin'; box.appendChild(cin);
-  const sheen=document.createElement('div'); sheen.className='sheen'; main.appendChild(sheen);
   const bd=document.createElement('div'); bd.id='lvb'; box.after(bd);
-  let A=null, drawn=false;
-  const LV_NAMES=['','Rainbow','Sparkles','Wave','Border','Shimmer','Aurora','Chrome'];
+  let A=null;
+  const LV_NAMES=['','Rainbow','Sparkles','Wave','Pulse','Shimmer','Aurora','Chrome'];
   function flashName(lv){ if(!A||rm.matches) return;
     main.querySelectorAll('.lvname').forEach(e=>e.remove()); // a newer level replaces the one still showing
     const el=document.createElement('span'); el.className='lvname'; el.textContent=LV_NAMES[lv];
@@ -1910,20 +1900,6 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   (window.__wakers||(window.__wakers=[])).push(()=>{ if(sleeping){ sleeping=false; requestAnimationFrame(frame); } });
   function step(now){
     const t=now/1000, rb=window.__rb||{on:false,mix:0}, m=rb.mix;
-    // level 6: aurora curtains in the rainbow's colors
-    const l6=window.LVM(6);
-    if(l6>0&&m>0){ const W=box.offsetWidth, H=box.offsetHeight, d=devicePixelRatio||1;
-      if(cin.width!==Math.round(W*d)||cin.height!==Math.round(H*d)){ cin.width=Math.round(W*d); cin.height=Math.round(H*d); }
-      const gi=cin.getContext('2d'); gi.setTransform(d,0,0,d,0,0); gi.clearRect(0,0,W,H); gi.globalCompositeOperation='lighter';
-      for(let b=0;b<3;b++) for(let x=0;x<W;x+=3){ const y0=H*(.15+.12*Math.sin(x*.02+t*(.5+b*.2)+b*2)), len=H*.55, a=(.05+.04*Math.sin(x*.05+t*1.3+b))*m*l6, hue=window.__rbHueAt(x/W);
-        const gr=gi.createLinearGradient(0,y0,0,y0+len); gr.addColorStop(0,'hsla('+hue+',90%,70%,0)'); gr.addColorStop(.3,'hsla('+hue+',90%,68%,'+a+')'); gr.addColorStop(1,'hsla('+hue+',90%,60%,0)'); gi.fillStyle=gr; gi.fillRect(x,y0,3,len); }
-      gi.globalCompositeOperation='source-over'; drawn=true;
-    }else if(drawn){ cin.getContext('2d').clearRect(0,0,cin.width,cin.height); drawn=false; }
-    // level 5: a slow shimmer across the whole card
-    const l5=window.LVM(5);
-    if(l5>0&&m>0&&!rm.matches){ const x=((t*.25)%1.6-.3)*100; sheen.style.opacity=.9*m*l5;
-      sheen.style.background='linear-gradient(115deg,transparent '+(x-12)+'%,hsla('+Math.round(window.__rbHueAt(.5))+',90%,75%,.13) '+x+'%,transparent '+(x+12)+'%)'; }
-    else if(sheen.style.opacity!=='0') sheen.style.opacity=0;
     // the level counter
     const d=window.__disp||0, lv=rb.on?Math.min(7,Math.floor((d-3600)/900)+1):0, hue=k=>Math.round(window.__rbHueAt(k));
     bd.style.opacity=m;
@@ -2292,7 +2268,7 @@ const LV={
  1:o=>{ [523,659,784,1047,1319].forEach((f,k)=>bell(o,k*.06,f,.13,3.2)); },                                        // Rainbow: a quick shimmering climb
  2:o=>{ for(let k=0;k<8;k++) bell(o,k*.05+Math.abs(rnd())*.03,1600+Math.abs(rnd())*1800,.08,6); },                  // Sparkles: a tinkle of tiny bells
  3:o=>{ noise(o,0,.9,.25,x=>Math.sin(Math.PI*x),.08); tone(o,0,.9,440,{f2:660,vol:.12,dec:1.5,att:.25}); tone(o,.3,.8,660,{f2:523,vol:.1,dec:2,att:.2}); }, // Wave: a soft swell that rises and falls
- 4:o=>{ for(const t of [0,.28]) tone(o,t,.35,110,{vol:.4,dec:9,att:.02}); bell(o,.5,880,.12,3); },                    // Border: two warm pulses and a bell
+ 4:o=>{ for(const t of [0,.28]) tone(o,t,.35,110,{vol:.4,dec:9,att:.02}); bell(o,.5,880,.12,3); },                    // Pulse: two warm pulses and a bell
  5:o=>{ noise(o,0,.6,.22,x=>Math.pow(Math.sin(Math.PI*x),2),.6); bell(o,.25,1760,.12,3.5); bell(o,.32,2349,.07,4); }, // Shimmer: a glassy swish
  6:o=>{ [392,494,587,740].forEach((f,k)=>{ tone(o,0,1.8,f,{vol:.07,dec:1.4,att:.45}); tone(o,0,1.8,f*1.004,{vol:.06,dec:1.4,att:.5}); }); },  // Aurora: an airy chord that swells in
  7:o=>{ [1,2.32,4.25,6.63].forEach((m,k)=>tone(o,0,1.8,523*m,{vol:.16/(k+1),dec:1.6+k})); bell(o,.15,2093,.08,3); },  // Chrome: a bright metal ring
