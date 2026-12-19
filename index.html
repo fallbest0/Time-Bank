@@ -420,7 +420,7 @@ body.lit.paused .lit-ring,body.lit.paused .lit-amb *,body.lit.paused .lit-amb::b
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.1">v4.1</span>
+<span class="version" aria-label="Version 4.1.1">v4.1.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1465,8 +1465,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   window.__playSound=(name,rate)=>play(name,false,rate);
   window.__bloomSnd=i=>play('bloom'+i);
   // While a timer runs, its button holds the timer: tapping it stops it, and tapping another type stops it and starts that one.
-  function start(mode){ if(state.run){ const same=state.run.mode===mode; stop(); if(same) return; }
-    state.run={mode,start:Date.now()}; save(); play(spendSnd('start',mode)); render(); if(window.__litWake) window.__litWake(); }
+  function start(mode){ let switched=false; if(state.run){ const same=state.run.mode===mode; stop(); if(same) return; switched=true; }
+    state.run={mode,start:Date.now()}; save();
+    // after a switch the old timer's stop sound is still playing, so the new start sound waits a moment instead of landing on top of it
+    if(switched) setTimeout(()=>play(spendSnd('start',mode)),380); else play(spendSnd('start',mode));
+    render(); if(window.__litWake) window.__litWake(); }
   window.__tbRun=()=>state.run;
 
   function stop(){
