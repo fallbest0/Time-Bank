@@ -82,6 +82,13 @@ main{position:relative;isolation:isolate}
 /* Glossy digits: lighter on top, darker at the bottom, like glossy plastic. When a roll lands, a band of light
    sweeps across them, one digit after another (.shine); for Short form it is a deep shadow in the counter's own color (.dk). */
 #total .strip i{background:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.85) 50%,transparent 62%) no-repeat,linear-gradient(to bottom,color-mix(in srgb,currentColor 45%,#fff) 0%,color-mix(in srgb,currentColor 70%,#fff) 38%,currentColor 50%,color-mix(in srgb,currentColor 80%,#000) 72%,color-mix(in srgb,currentColor 55%,#000) 100%);background-size:250% 100%,100% 100%;background-position:150% 0,0 0;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+/* Rainbow level 4 (Pulse): an outline round each digit, drawn by the digit itself (a copy of its character behind it, stroked),
+   so it rolls with the digits and costs nothing to move. Only the glyphs showing in a slot (.v) get it. The rainbow effects set
+   --k (how much outline), --p on those glyphs (the pulse, 0..1) and --oc on each digit (its color). */
+#total.ol .strip i.v{position:relative}
+#total.ol .strip i.v::before,#total.ol .strip i.v::after{content:attr(data-c);position:absolute;left:0;right:0;top:0;z-index:-1;pointer-events:none;
+  background:none;-webkit-text-fill-color:transparent;color:transparent;-webkit-text-stroke:calc(2.4px + 2.4px * var(--p,0)) var(--oc,#fff);opacity:calc(var(--k,0) * (.45 + .55 * var(--p,0)))}
+#total.ol .strip i.v::after{-webkit-text-stroke-width:calc(4px + 4px * var(--p,0));opacity:calc(var(--k,0) * (.06 + .1 * var(--p,0)))}
 #total.shine .strip i{animation:shn1 .9s ease-in-out both}
 @keyframes shn1{from{background-position:150% 0,0 0}to{background-position:-60% 0,0 0}}
 #total.shine .digit:nth-child(1) .strip i{animation-delay:0.06s}
@@ -907,17 +914,22 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function mkDigit(n,lead){
     const d=document.createElement('span'); d.className='digit'+(lead?' lead':'');
     const s=document.createElement('span'); s.className='strip';
-    for(let i=-n;i<=n;i++){ const it=document.createElement('i'); it.textContent=Math.abs(i)%n; s.appendChild(it); }
+    for(let i=-n;i<=n;i++){ const it=document.createElement('i'); it.textContent=it.dataset.c=Math.abs(i)%n; s.appendChild(it); }
     let r=null;
     if(lead){ r=document.createElement('span'); r.className='roller'; r.appendChild(s); d.appendChild(r); }
     else d.appendChild(s);
     return {el:d,strip:s,roll:r,n};
   }
+  // The glyphs showing in a slot right now (with one either side): only these carry the level-4 outline.
+  function markShown(dg,y){ const a=Math.max(0,Math.floor(-y)-1), b=Math.min(2*dg.n,Math.ceil(-y)+1);
+    if(dg.va===a&&dg.vb===b) return; const k=dg.strip.children;
+    if(dg.va!==undefined) for(let j=dg.va;j<=dg.vb;j++) if(j<a||j>b) k[j].classList.remove('v');
+    for(let j=a;j<=b;j++) k[j].classList.add('v'); dg.va=a; dg.vb=b; }
   const mkUnit=t=>{ const u=document.createElement('span'); u.className='unit'; const l=document.createElement('span'); l.textContent=t; u.appendChild(l); return u; };
   // The minus sign is its own roller: it slides in and out like a digit, and the slot opens to make room.
   const signD=document.createElement('span'); signD.className='digit sign';
   const signStrip=document.createElement('span'); signStrip.className='strip';
-  [String.fromCharCode(8722),''].forEach(t=>{ const it=document.createElement('i'); it.textContent=t; signStrip.appendChild(it); });
+  [String.fromCharCode(8722),''].forEach(t=>{ const it=document.createElement('i'); it.className='v'; it.textContent=it.dataset.c=t; signStrip.appendChild(it); });
   signD.appendChild(signStrip);
   const hT=mkDigit(10,true), hO=mkDigit(10,true), mT=mkDigit(6,true), mO=mkDigit(10,true), sT=mkDigit(6,true), sO=mkDigit(10);
   const hUnit=mkUnit('h'), mUnit=mkUnit('m'), sUnit=mkUnit('s');
@@ -1047,7 +1059,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       return ((u%n)+n)%n;
     });
     const sg=c<0?-1:1; // signed position: going below zero keeps rolling the same way
-    const put=(dg,p)=>{ const y=-(sg*p+dg.n); dg.strip.style.transform='translateY(calc(var(--u) * '+y+'))'; blurFor(dg,y); };
+    const put=(dg,p)=>{ const y=-(sg*p+dg.n); dg.strip.style.transform='translateY(calc(var(--u) * '+y+'))'; blurFor(dg,y); markShown(dg,y); };
     put(sO,P0); put(sT,P1); put(mO,P2); put(mT,P3); put(hO,P4); put(hT,P5);
     const q=clamp(-c,0,1);
     signStrip.style.transform='translateY(calc(var(--u) * '+(-(1-q))+'))';
@@ -2268,20 +2280,15 @@ function mk(z){ const c=document.createElement('canvas'); c.setAttribute('aria-h
 const back=mk(0), front=mk(7), b=back.getContext('2d'), f=front.getContext('2d');
 const sky=document.createElement('canvas'); sky.setAttribute('aria-hidden','true'); sky.style.cssText='position:fixed;left:0;top:0;width:100vw;height:60vh;pointer-events:none;z-index:-1'; document.body.appendChild(sky); const s=sky.getContext('2d');
 const digits=()=>[...box.children].filter(e=>e.classList&&e.classList.contains('digit')&&e.offsetWidth>2);
-// Traces every digit showing in each slot where it is right now, so during a roll the outline slides with the digits; clipped to the slot like the digits are.
-const oc=document.createElement('canvas'), o=oc.getContext('2d');
-function outline(ctx){ const sr=shelf.getBoundingClientRect(), ox=PX-sr.left, oy=PT-sr.top, slots=[]; for(const el of digits()){ const r=el.getBoundingClientRect(), x=ox+r.left+r.width/2; let st=null, A=0, D=0;
-  ctx.save(); ctx.beginPath(); const pad=ctx.lineWidth; slots.push([ox+r.left-pad,oy+r.top,r.width+2*pad,r.height]); ctx.rect(ox+r.left-pad,oy+r.top,r.width+2*pad,r.height); ctx.clip();
-  for(const i of el.querySelectorAll('.strip i')){ const q=i.getBoundingClientRect(); if(q.bottom<=r.top||q.top>=r.bottom) continue;
-    if(!st){ st=getComputedStyle(i); ctx.font=st.fontWeight+' '+st.fontSize+' FigtreeNum,'+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic'; const m=ctx.measureText('0'); A=m.fontBoundingBoxAscent; D=m.fontBoundingBoxDescent; }
-    ctx.strokeText(i.textContent,x,oy+q.top+(q.height-(A+D))/2+A); }
-  ctx.restore(); } return slots; }
+// Level 4's outline: only a few style values change each frame; the digits draw it (see #total.ol in the styles).
+const olSet={}; const olVar=(el,k,v)=>{ const key=k+(el===box?'':el.dataset.k); if(olSet[key]!==v){ olSet[key]=v; el.style.setProperty(k,v); } };
+function olOff(){ if(box.classList.contains('ol')){ box.classList.remove('ol'); for(const k in olSet) delete olSet[k]; } }
 const GL=[...Array(70)].map(()=>({x:Math.random(),y:Math.random(),s:.5+Math.random()*1.4,v:.01+Math.random()*.03,ph:Math.random()*6,h:Math.random()}));
 let drew=false, sleeping=false, skyN=0, ringPk=null, skyC=null, glitAt=-9;
 function clear(){ for(const c of [back,front,sky]) c.getContext('2d').clearRect(0,0,c.width,c.height); drew=false; }
 function step(now){ const t=now/1000, dpr=devicePixelRatio||1, m=(window.__rb&&window.__rb.mix)||0, L=n=>(window.LVM?window.LVM(n):0)*m, hue=x=>window.__rbHueAt?window.__rbHueAt(x):0;
   const l4=L(4), l5=L(5), l6=L(6);
-  if(rm.matches||l4<=.001){ if(drew) clear(); return m>0; } // nothing to draw: sleep once the rainbow is gone (a roll wakes it)
+  if(rm.matches||l4<=.001){ olOff(); if(drew) clear(); return m>0; } // nothing to draw: sleep once the rainbow is gone (a roll wakes it)
   drew=true;
   const W=shelf.offsetWidth+2*PX, H=shelf.offsetHeight+PT+PB;
   for(const c of [back,front]) if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){ c.width=Math.round(W*dpr); c.height=Math.round(H*dpr); c.style.width=W+'px'; c.style.height=H+'px'; }
@@ -2293,16 +2300,15 @@ function step(now){ const t=now/1000, dpr=devicePixelRatio||1, m=(window.__rb&&w
   // level 4: a rainbow outline round each digit, brightening with the pulse
   // (it fades out as Chrome comes in at level 7: the chrome digits are their own layer, and the outline wouldn't fit them)
   const ol=l4*(1-(window.LVM?window.LVM(7):0));
-  if(ol>.001){ // drawn on its own layer first, so it can fade at the top and bottom of each slot the way the digits do
-    if(oc.width!==front.width||oc.height!==front.height){ oc.width=front.width; oc.height=front.height; }
-    o.setTransform(1,0,0,1,0,0); o.clearRect(0,0,oc.width,oc.height); o.setTransform(f.getTransform());
-    const og=o.createLinearGradient(nx,0,nx+nw,0); for(let i=0;i<=10;i++) og.addColorStop(i/10,`hsla(${hue(i/10)},95%,68%,1)`);
-    o.strokeStyle=og; o.lineJoin='round'; o.globalCompositeOperation='source-over'; // a wide faint stroke for the glow, then the thin line (a shadow blur cost too much every frame)
-    o.globalAlpha=ol*(.06+.1*pulse); o.lineWidth=4+4*pulse; outline(o); o.globalAlpha=ol*(.45+.55*pulse); o.lineWidth=1.6+1.6*pulse; const slots=outline(o);
-    o.globalAlpha=1; o.globalCompositeOperation='destination-out';
-    for(const [x,y,w,h] of slots){ const fg=o.createLinearGradient(0,y,0,y+h); fg.addColorStop(0,'#000'); fg.addColorStop(.12,'rgba(0,0,0,0)'); fg.addColorStop(.88,'rgba(0,0,0,0)'); fg.addColorStop(1,'#000'); o.fillStyle=fg; o.fillRect(x,y,w,h); }
-    o.globalCompositeOperation='source-over';
-    f.save(); f.setTransform(1,0,0,1,0,0); f.globalAlpha=1; f.drawImage(oc,0,0); f.restore(); }
+  if(ol>.001){ box.classList.add('ol');
+    // how much outline (changes slowly), then the pulse on just the glyphs that carry it
+    olVar(box,'--k',(Math.round(ol*50)/50).toFixed(2)); const pv=pulse.toFixed(2);
+    for(const g of box.getElementsByClassName('v')) if(g._p!==pv){ g._p=pv; g.style.setProperty('--p',pv); }
+    // each digit takes the rainbow's color at its place across the number
+    const ds=[...box.children].filter(e=>e.classList&&e.classList.contains('digit')&&!e.classList.contains('sign')), n=Math.max(1,ds.length-1);
+    ds.forEach((d,k)=>{ if(!d.dataset.k) d.dataset.k=k; olVar(d,'--oc',`hsl(${Math.round(hue(k/n)/3)*3},95%,68%)`); });
+    const sg=box.querySelector('.digit.sign'); if(sg){ if(!sg.dataset.k) sg.dataset.k='s'; olVar(sg,'--oc',`hsl(${Math.round(hue(0)/3)*3},95%,68%)`); }
+  } else olOff();
   // level 5: rainbow glitter drifting slowly around the number
   if(l5>.001) for(const g of GL){ const x=nx-40+((g.x-t*g.v)%1+1)%1*(nw+80), y=ny-30+g.y*(nh+60), tw=Math.max(0,Math.sin(t*(2+g.s)+g.ph));
     if(l5>.5&&g.s>1.4&&tw>.97&&!g.up&&t-glitAt>2.5){ glitAt=t; if(Math.random()<.5) sfx('glit',Math.pow(2,[0,2,4,7,9][Math.floor(Math.random()*5)]/12)); } g.up=tw>.97; // a big one flashing
