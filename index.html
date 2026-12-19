@@ -385,6 +385,14 @@ body.lit #idle button.act.on::before{margin:0}
 body.lit #idle button.act.on .used{display:none}
 body.lit #idle button.act.on .live{display:block;margin:0;font-size:1.3rem;font-weight:800;color:var(--c);flex-basis:100%}
 body.lit.paused #idle button.act.on{filter:saturate(.35)}
+#idle button.act .gain{display:none}
+body.lit #idle button.act.on .gain{display:flex;justify-content:center;align-items:center;position:absolute;left:0;top:0;margin:0;font-size:.8rem;white-space:nowrap;font-weight:700;z-index:3;pointer-events:none;letter-spacing:.01em;color:color-mix(in srgb,var(--text) 72%,transparent);font-variant-numeric:tabular-nums;animation:gainin .5s .3s both}
+:root[data-theme="dark"] body.lit #idle button.act.on .gain{text-shadow:0 1px 1px rgba(0,0,0,.7)}
+#idle button.act .gain .sg{font-weight:800;line-height:1;margin-right:.1em;transform:translateY(-.32em)}
+body.lit #idle #add.on .gain,body.lit #idle #sub.on .gain{display:none}
+#idle button.act .gain .gd{display:inline-block}
+@keyframes gainin{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+body.settling #idle button.act .gain{display:none}
 body.lit.paused #idle button.act.on .live{animation:pblink 1.6s ease-in-out infinite}
 /* after a stop, names wait until the row has settled, then fade back in */
 body.settling #idle button.act{color:transparent!important;transition:none}
@@ -427,7 +435,7 @@ body.lit.paused .lit-ring,body.lit.paused .lit-amb *,body.lit.paused .lit-amb::b
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.1.2">v4.1.2</span>
+<span class="version" aria-label="Version 4.2">v4.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -558,7 +566,7 @@ body.lit.paused .lit-ring,body.lit.paused .lit-amb *,body.lit.paused .lit-amb::b
 <script>
 /* Rainbow levels: level 1 at +1h, then one more every 15 minutes up to level 7 at +2h 30m.
    LV(n) says whether level n is reached; LVM(n) is its 0..1 mix, which fades over 0.8s. */
-window.LV=n=>(window.__disp||0)>=3600+(n-1)*900;
+window.LV=n=>(window.__disp||0)>=3600+(n-1)*1200;
 window.LVM=n=>(window.__lvm||[])[n]||0;
 (function(){
   const KEY='timebank:v1', THEME='timebank:theme';
@@ -718,7 +726,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     B.barTickL=()=>fin(make(.04,a=>{ for(let k=0;k<a.length;k++){ const x=k/SR; a[k]=Math.sin(2*Math.PI*1900*x)*Math.exp(-x/.003)+.6*Math.sin(2*Math.PI*640*x)*Math.exp(-x/.01); } }),.36);
     B.enterO=()=>fin(add(add(add(blank(.9),0,chirp(1150,1400,.16)),.15,chirp(1250,1500,.16),.9),.32,chirp(1350,1650,.24),.8));
     // Rainbow level-ups: a quick rising run of bells with a sparkle on top, one step higher up the scale for each level.
-    [0,2,4,5,7,9,12].forEach((st,i)=>{ B['lv'+(i+1)]=()=>{ const r=72+st, o=blank(1.3);
+    [0,2,4,5,7,9,12,14,16,19].forEach((st,i)=>{ B['lv'+(i+1)]=()=>{ const r=72+st, o=blank(1.3);
       [[0,1],[4,.8],[7,.75],[12,.9]].forEach(([iv,a],j)=>add(o,j*.055,bell(N(r+iv),1.1,j<3?.35:.55),a));
       let s3=11+i; const r3=()=>{ s3=(s3*48271)%2147483647; return s3/2147483647; };
       for(let j=0;j<6;j++) add(o,.16+j*.045+r3()*.02,bell(N(r+24+[0,4,7,12][Math.floor(r3()*4)]),.4,.08),.18);
@@ -1106,7 +1114,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     rbMix=clamp(rbMix+(rbOn?1:-1)*dt/(reduceMotion()?150:RB_FADE),0,1);
     if(!reduceMotion()) rbHue=(rbHue+RB_SPEED*dt/1000)%360;
     window.__rb={on:rbOn,mix:rbMix};
-    { const L=window.__lvm||(window.__lvm=[0,0,0,0,0,0,0,0]); for(let n=1;n<=7;n++){ const tg=rbOn&&window.LV(n)?1:0; if(tg!==L[n]) L[n]=clamp(L[n]+(tg>L[n]?1:-1)*dt/(reduceMotion()?150:800),0,1); } }
+    { const L=window.__lvm||(window.__lvm=[0,0,0,0,0,0,0,0,0,0,0]); for(let n=1;n<=10;n++){ const tg=rbOn&&window.LV(n)?1:0; if(tg!==L[n]) L[n]=clamp(L[n]+(tg>L[n]?1:-1)*dt/(reduceMotion()?150:800),0,1); } }
     if(rbOn||rbMix>0){ paintRainbow(); wakeFx(); rbRaf=requestAnimationFrame(rbStep); }
     else { rbRaf=0; clearRainbow(); }
   }
@@ -1135,7 +1143,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     // Wave: the digits bob gently, one after another.
     const t=performance.now()/1000; let i=0;
     for(const el of rbParts){
-      let tr=window.LVM(3)>0?'translate3d(0,'+(Math.sin(t*2.3-i*0.6)*0.055*rbMix*window.LVM(3)).toFixed(5)+'em,0)':'';
+      let tr=window.LVM(3)>0?'translate3d(0,'+(Math.sin(t*2.3-i*0.6)*0.055*rbMix*window.LVM(3)*(1-window.LVM(9))).toFixed(5)+'em,0)':'';
       el.style.transform=tr; i++; }
     // Twinkles: a small sparkle appears somewhere around the box every 0.2s.
     if(rbOn&&t*1000>=rbNextTw&&Math.random()<window.LVM(2)){ rbNextTw=t*1000+200; rbTwinkle(); }
@@ -1954,14 +1962,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const box=document.getElementById('total'), main=document.querySelector('main'), rm=matchMedia('(prefers-reduced-motion: reduce)');
   const bd=document.createElement('div'); bd.id='lvb'; box.after(bd);
   let A=null;
-  const LV_NAMES=['','Rainbow','Sparkles','Wave','Pulse','Shimmer','Aurora','Chrome'];
+  const LV_NAMES=['','Rainbow','Sparkles','Wave','Pulse','Shimmer','Aurora','Chrome','Prism','Constellation','Gold'];
   function flashName(lv){ if(!A||rm.matches) return;
     main.querySelectorAll('.lvname').forEach(e=>e.remove()); // a newer level replaces the one still showing
     const el=document.createElement('span'); el.className='lvname'; el.textContent=LV_NAMES[lv];
     const h=k=>Math.round(window.__rbHueAt(k)), mr=main.getBoundingClientRect(), br=box.getBoundingClientRect(), pr=A.pill.getBoundingClientRect();
     // big over the counter at first, then it shrinks down into the level counter
     const cx=br.left+br.width/2-mr.left, cy=br.top+br.height/2-mr.top, px=pr.left+pr.width/2-mr.left, py=pr.top+pr.height/2-mr.top;
-    el.style.cssText='position:absolute;left:'+cx+'px;top:'+cy+'px;z-index:6;white-space:nowrap;font-family:inherit;font-weight:900;font-size:2.6rem;line-height:1;letter-spacing:.01em;pointer-events:none;'
+    el.style.cssText='position:absolute;left:'+cx+'px;top:'+cy+'px;z-index:6;white-space:nowrap;font-family:inherit;font-weight:900;font-size:'+(LV_NAMES[lv].length>9?'1.9rem':'2.6rem')+';line-height:1;letter-spacing:.01em;pointer-events:none;'
       +'background:linear-gradient(90deg,hsl('+h(0)+' 95% 72%),hsl('+h(.35)+' 95% 72%),hsl('+h(.7)+' 95% 72%));-webkit-background-clip:text;background-clip:text;color:transparent;'
       +'filter:drop-shadow(0 2px 0 rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(0,0,0,.7)) drop-shadow(0 0 8px hsla('+h(.3)+',90%,65%,.9))';
     main.appendChild(el);
@@ -1978,17 +1986,17 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function step(now){
     const t=now/1000, rb=window.__rb||{on:false,mix:0}, m=rb.mix;
     // the level counter
-    const d=window.__disp||0, lv=rb.on?Math.min(7,Math.floor((d-3600)/900)+1):0, hue=k=>Math.round(window.__rbHueAt(k));
+    const d=window.__disp||0, lv=rb.on?Math.min(10,Math.floor((d-3600)/1200)+1):0, hue=k=>Math.round(window.__rbHueAt(k));
     bd.style.opacity=m;
     if(!lv){ if(A){ bd.innerHTML=''; A=null; } return m>0; }
     if(!A){ bd.innerHTML='<div class="lvp" style="display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:4px 12px 4px 6px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid transparent;position:relative" role="img">'
         +'<span class="lvn" style="position:relative;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;overflow:hidden;font:800 .78rem/1 inherit;color:#111"><b style="position:absolute">'+lv+'</b></span>'
-        +'<span style="display:flex;gap:4px">'+[1,2,3,4,5,6,7].map(()=>'<i style="position:relative;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15)"></i>').join('')+'</span></div>';
-      A={pill:bd.querySelector('.lvp'),num:bd.querySelector('.lvn'),dots:[...bd.querySelectorAll('i')],lv}; if(window.__fx) flashName(lv); A.pill.setAttribute('aria-label','Rainbow level '+lv+' of 7'); }
+        +'<span style="display:flex;gap:4px">'+[1,2,3,4,5,6,7,8,9,10].map(k=>k<8?'<i style="position:relative;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.15)"></i>':'<i style="position:relative;width:10px;height:10px;margin:-1.5px -1px;clip-path:polygon(50% 0,62% 36%,100% 38%,69% 60%,80% 98%,50% 75%,20% 98%,31% 60%,0 38%,38% 36%);background:rgba(255,255,255,.15)"></i>').join('')+'</span></div>';
+      A={pill:bd.querySelector('.lvp'),num:bd.querySelector('.lvn'),dots:[...bd.querySelectorAll('i')],lv}; if(window.__fx) flashName(lv); A.pill.setAttribute('aria-label','Rainbow level '+lv+' of 10'); }
     A.pill.style.borderColor='hsla('+hue(.5)+',80%,70%,.5)';
     A.num.style.background='linear-gradient(135deg,hsl('+hue(0)+' 85% 65%),hsl('+hue(.6)+' 85% 65%))';
     if(lv!==A.lv){ const up=lv>A.lv, old=A.num.querySelector('b:last-child'), nb=document.createElement('b'); nb.style.position='absolute'; nb.textContent=lv; A.num.appendChild(nb);
-      A.pill.setAttribute('aria-label','Rainbow level '+lv+' of 7');
+      A.pill.setAttribute('aria-label','Rainbow level '+lv+' of 10');
       if(rm.matches) old.remove();
       else { // the number flips: the old one slides out, the new one slides in
         old.animate([{transform:'translateY(0)',opacity:1},{transform:'translateY('+(up?-120:120)+'%)',opacity:0}],{duration:420,easing:'cubic-bezier(.5,0,.2,1)'}).onfinish=()=>old.remove();
@@ -1996,7 +2004,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(up){ if(window.__levelUp) window.__levelUp(lv); flashName(lv);
         if(!rm.matches){ // the pill pops, the new dot springs in with a ring, and a few sparks fly
           A.pill.animate([{transform:'scale(1)'},{transform:'scale(1.22)',offset:.35},{transform:'scale(.96)',offset:.7},{transform:'scale(1)'}],{duration:650,easing:'ease-out'});
-          const dot=A.dots[lv-1], c='hsl('+hue(lv/7)+' 85% 65%)';
+          const dot=A.dots[lv-1], c='hsl('+hue(lv/10)+' 85% 65%)';
           dot.animate([{transform:'scale(0)'},{transform:'scale(2)',offset:.5},{transform:'scale(1)'}],{duration:600,easing:'ease-out'});
           const ring=document.createElement('span'); ring.style.cssText='position:absolute;inset:-1px;border-radius:50%;border:2px solid '+c+';pointer-events:none'; dot.appendChild(ring);
           ring.animate([{transform:'scale(1)',opacity:1},{transform:'scale(4)',opacity:0}],{duration:700,easing:'ease-out'}).onfinish=()=>ring.remove();
@@ -2005,7 +2013,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
             A.pill.appendChild(sp);
             sp.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:'translate('+(Math.cos(ang)*r*2.2)+'px,'+(Math.sin(ang)*r)+'px) scale(.3)',opacity:0}],{duration:750,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>sp.remove(); } } }
       A.lv=lv; }
-    A.dots.forEach((dot,k)=>{ dot.style.background=k<lv?'hsl('+hue((k+1)/7)+' 85% 65%)':'rgba(255,255,255,.15)'; dot.style.boxShadow=k===lv-1?'0 0 6px hsl('+hue((k+1)/7)+' 85% 65%)':''; });
+    A.dots.forEach((dot,k)=>{ dot.style.background=k<lv?'hsl('+hue((k+1)/10)+' 85% 65%)':'rgba(255,255,255,.15)'; dot.style.boxShadow=k===lv-1?'0 0 6px hsl('+hue((k+1)/10)+' 85% 65%)':''; });
     return true;
   }
   requestAnimationFrame(frame);
@@ -2038,7 +2046,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(inner) inner.style.opacity=vis?(1-s7).toFixed(3):'';
       if(!vis){ g.style.display='none'; return; } g.style.display='';
       const it=g.firstChild, ch=String(vals[i]); if(it.textContent!==ch) it.textContent=ch;
-      Object.assign(g.style,{left:el.offsetLeft+'px',top:el.offsetTop+'px',width:el.offsetWidth+'px',height:el.offsetHeight+'px',lineHeight:getComputedStyle(el.querySelector('i')).lineHeight,color:el.style.color||getComputedStyle(el).color,opacity:s7.toFixed(3),transform:el.style.transform||'',willChange:'transform'});
+      Object.assign(g.style,{left:el.offsetLeft+'px',top:el.offsetTop+'px',width:el.offsetWidth+'px',height:el.offsetHeight+'px',lineHeight:getComputedStyle(el.querySelector('i')).lineHeight,color:(k10=>k10>.002?'color-mix(in srgb,'+(el.style.color||getComputedStyle(el).color)+' '+Math.round(100-k10*92)+'%,#e9b335)':el.style.color||getComputedStyle(el).color)(window.LVM?window.LVM(10):0),opacity:s7.toFixed(3),transform:el.style.transform||'',willChange:'transform'});
       // The light is its own band that fades out fully before it leaves the digit, over the metal that stays still,
       // so the loop starts again while it is out of sight (one gradient for both left a visible jump at the restart).
       const p=((t*.45+i*.13)%2.1-.5)*100;
@@ -2055,7 +2063,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
 (()=>{ /* v4.1: the timer lives in the button you pressed (styles in "v4.1" above) */
 const ids=['add','sub','other','game'], btn=m=>document.getElementById(m), idle=document.getElementById('idle');
 const rm=matchMedia('(prefers-reduced-motion: reduce)');
-for(const m of ids){ const s=document.createElement('span'); s.className='live'; s.setAttribute('aria-hidden','true'); btn(m).appendChild(s); }
+for(const m of ids){ const s=document.createElement('span'); s.className='live'; s.setAttribute('aria-hidden','true'); btn(m).appendChild(s);
+  const g=document.createElement('span'); g.className='gain'; g.setAttribute('aria-hidden','true'); btn(m).appendChild(g); }
+// Offline and Game: beside the running timer, how much it will add to your total when you stop (Short and Long form are 1:1)
+const RATE=m=>{ let st={}; try{ st=JSON.parse(localStorage.getItem('timebank:v1'))||{}; }catch(e){} return m==='add'?-1:m==='sub'?1:m==='other'?(+st.offRate||.75):1/8; };
+const fmtG=t=>{ const h=Math.floor(t/3600), m=Math.floor(t/60)%60, s2=String(t%60).padStart(2,'0'); return h?h+'h '+String(m).padStart(2,'0')+'m':m?m+'m '+s2+'s':(t%60)+'s'; };
+
 const runMs=r=>(r.pausedAt||Date.now())-r.start-(r.pausedMs||0);
 const fmt=t=>{ const h=Math.floor(t/3600), m=Math.floor(t/60)%60, s2=String(t%60).padStart(2,'0'); return h?h+'h '+String(m).padStart(2,'0')+'m '+s2+'s':m?m+'m '+s2+'s':(t%60)+'s'; };
 const NAMES={add:'Short form',sub:'Long form',other:'Offline',game:'Game'};
@@ -2075,7 +2088,7 @@ function decorate(b,m){ b.classList.remove('lit-pop'); void b.offsetWidth; b.cla
   if(m==='other') for(let k=0;k<26;k++){ const i=document.createElement('i'); i.style.left=(2+k*3.8+Math.random()*2)+'%'; i.style.height=(7+Math.random()*9)+'px'; i.style.animationDelay=(-Math.random()*2.6)+'s'; i.style.animationDuration=(2.2+Math.random()*1.2)+'s'; amb.appendChild(i); }
   if(m==='game'){ const i=document.createElement('i'); i.appendChild(document.createElement('b')); amb.appendChild(i); }
   b.appendChild(amb); }
-function undecorate(b){ b.querySelectorAll('.lit-ring,.lit-amb,.lit-ink').forEach(e=>e.remove()); b.classList.remove('lit-pop','on'); b.querySelector('.live').textContent=''; b.removeAttribute('aria-label'); }
+function undecorate(b){ b.querySelectorAll('.lit-ring,.lit-amb,.lit-ink').forEach(e=>e.remove()); b.classList.remove('lit-pop','on'); b.querySelector('.live').textContent=''; b.querySelector('.gain').textContent=''; b.querySelector('.live').style.transform=''; cells2=null; b.removeAttribute('aria-label'); }
 function ghost(b,txt){ if(rm.matches) return; const r=b.getBoundingClientRect(), t=document.getElementById('total').getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height*.66;
   const g=document.createElement('div'); g.className='lit-ghost'; g.setAttribute('aria-hidden','true'); g.textContent=txt; g.style.color=getComputedStyle(b).getPropertyValue('--c'); g.style.left=x+'px'; g.style.top=y+'px'; document.body.appendChild(g);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ g.style.transform=`translate(-50%,-50%) translate(${t.left+t.width/2-x}px,${t.top+t.height/2-y}px) scale(.6)`; g.style.opacity='0'; }));
@@ -2101,13 +2114,31 @@ let settle=null, settleAt=0;
 function digits(lv,ms,paused,now){ const tot=Math.max(0,ms)/1000, S=Math.floor(tot);
   const want=paused?1:0; if(settle===null) settle=want; else { const dt=Math.min(.1,Math.max(0,(now-settleAt)/1000)); settle+=(want-settle)*Math.min(1,dt/.12); if(Math.abs(want-settle)<.002) settle=want; } settleAt=now;
   if(rm.matches){ const t=fmt(S); if(lv.textContent!==t){ lv.textContent=t; cells=null; } return t; }
-  const P=places(S), s2=P.map(p=>p.k||p.u||'_').join(',');
+  // a new place (9m 59s to 10m 00s) is there for the whole turn, rolling in from blank, instead of popping in at the end
+  const nx=settle<1?places(S+1):null, cur0=places(S), P=nx||cur0, lead=nx?new Set(nx.filter(p=>p.k&&!cur0.some(q=>q.k===p.k)).map(p=>p.k)):null, s2=P.map(p=>p.k||p.u||'_').join(',');
   if(!cells||lv!==liveEl||s2!==sig){ liveEl=lv; sig=s2; cells=build(lv,P); }
   // The drums turn all the time: each second they set off quickly and slow down as they reach the next number (ease out).
   const f=tot-S, turn=1-(1-f)*(1-f);
   const v=turned(S,turn*(1-settle));
   for(const k in cells){ const c=cells[k]; let x=v[k]; if(x===undefined) continue; x=((x%c.base)+c.base)%c.base;
-    c.faces.forEach((fc,i)=>{ let d=i-x; if(d>c.base/2) d-=c.base; if(d<-c.base/2) d+=c.base; const a=-d*(360/c.base), o=Math.max(0,1-Math.abs(d)); // only the number arriving and the one leaving show
+    c.faces.forEach((fc,i)=>{ let d=i-x; if(d>c.base/2) d-=c.base; if(d<-c.base/2) d+=c.base; const a=-d*(360/c.base), o=lead&&lead.has(k)&&i===0?0:Math.max(0,1-Math.abs(d)); // only the number arriving and the one leaving show
+      fc.style.transform=`rotateX(${a.toFixed(2)}deg)`; fc.style.opacity=o.toFixed(3); }); }
+  return fmt(S); }
+let cells2=null, sig2='', liveEl2=null;
+// a second set of drums for the time-added amount
+// Paused (or reopened while paused), the drums settle2 onto the whole number instead of staying between two, where both
+// numbers sit in the faded edges and the digit all but disappears; on resume they turn back into step. settle2: 0 turning, 1 settle2d.
+let settle2=null, settle2At2=0;
+function digits2(lv,ms,paused,now){ const tot=Math.max(0,ms)/1000, S=Math.floor(tot);
+  const want=paused?1:0; if(settle2===null) settle2=want; else { const dt=Math.min(.1,Math.max(0,(now-settle2At2)/1000)); settle2+=(want-settle2)*Math.min(1,dt/.12); if(Math.abs(want-settle2)<.002) settle2=want; } settle2At2=now;
+  if(rm.matches){ const t=fmt(S); if(lv.textContent!==t){ lv.textContent=t; cells2=null; } return t; }
+  const nx=settle2<1?places(S+1):null, cur0=places(S), P=nx||cur0, lead=nx?new Set(nx.filter(p=>p.k&&!cur0.some(q=>q.k===p.k)).map(p=>p.k)):null, s2b=P.map(p=>p.k||p.u||'_').join(',');
+  if(!cells2||lv!==liveEl2||s2b!==sig2){ liveEl2=lv; sig2=s2b; cells2=build(lv,P); }
+  // The drums turn all the time: each second they set off quickly and slow down as they reach the next number (ease out).
+  const f=tot-S, turn=1-(1-f)*(1-f);
+  const v=turned(S,turn*(1-settle2));
+  for(const k in cells2){ const c=cells2[k]; let x=v[k]; if(x===undefined) continue; x=((x%c.base)+c.base)%c.base;
+    c.faces.forEach((fc,i)=>{ let d=i-x; if(d>c.base/2) d-=c.base; if(d<-c.base/2) d+=c.base; const a=-d*(360/c.base), o=lead&&lead.has(k)&&i===0?0:Math.max(0,1-Math.abs(d)); // only the number arriving and the one leaving show
       fc.style.transform=`rotateX(${a.toFixed(2)}deg)`; fc.style.opacity=o.toFixed(3); }); }
   return fmt(S); }
 let cur=null, lastTxt='', lastLabel='', raf=0, settleT=0;
@@ -2117,9 +2148,13 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
     if(cur){ const b=btn(cur); if(!on&&lastTxt&&window.__litStopped&&Date.now()-window.__litStopped<1500) ghost(b,lastTxt); undecorate(b);
       if(!on){ document.body.classList.add('settling'); clearTimeout(settleT); settleT=setTimeout(()=>document.body.classList.remove('settling'),640); } }
     if(on){ const b=btn(on); b.classList.add('on'); if(!rm.matches) decorate(b,on); }
-    cur=on; lastTxt=''; cells=null; settle=null; }
+    cur=on; lastTxt=''; cells=null; settle=null; cells2=null; settle2=null; }
   let busy=!cols(ids.indexOf(on),now);
-  if(on){ const b=btn(on); lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now);
+  if(on){ const b=btn(on); lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='other'||on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
+      // beside the timer, the two centred together, so the button stays the same size as the others
+      const lv=b.querySelector('.live'), sp=lv.firstElementChild||lv, gw=g.offsetWidth, tw=sp.offsetWidth, gap=10, x0=(b.clientWidth-(tw+gap+gw))/2;
+      lv.style.transform='translateX('+(x0-(b.clientWidth-tw)/2).toFixed(1)+'px)';
+      g.style.translate=(x0+tw+gap).toFixed(1)+'px '+(lv.offsetTop+lv.offsetHeight/2-g.offsetHeight/2+1).toFixed(1)+'px'; }
     const label=NAMES[on]+' timer, '+lastTxt+(r.pausedAt?', paused':'')+'. Tap to stop.'; if(label!==lastLabel){ lastLabel=label; b.setAttribute('aria-label',label); }
     busy=true; }
   if(busy) raf=requestAnimationFrame(frame); }
@@ -2200,13 +2235,13 @@ function frame(now){ const dt=last?Math.min(.05,(now-last)/1000):0; last=now; co
   if(L(1)>.001){
     const pulse=L(4)*(.5+.5*Math.sin(t*3.2)); { const pk=Math.floor((t*3.2-Math.PI/2)/6.283); if(L(4)>.5&&pk!==window.__pk){ window.__pk=pk; if(window.__rbFx) window.__rbFx('pulse'); } }
     let th=(3+3.5*L(1)+1.5*L(2)+1.5*L(3)+1.5*L(4)+1*L(5)+1*L(6))*(1+.3*pulse);
-    const path=g=>{ g.beginPath(); for(let k=0;k<=80;k++){ const f=k/80, x=lx+lw*f, y=ly+Math.sin(t*2.3-f*10)*2.4*L(3); k?g.lineTo(x,y):g.moveTo(x,y); } };
+    const path=g=>{ g.beginPath(); for(let k=0;k<=80;k++){ const f=k/80, x=lx+lw*f, y=ly+Math.sin(t*2.3-f*10)*2.4*L(3)*(1-(window.LVM?window.LVM(9):0)); k?g.lineTo(x,y):g.moveTo(x,y); } };
     // level 6: aurora rising from the line, behind the digits
     if(L(6)>.001) window.__soft(gb,10,c=>{ for(let k=0;k<26;k++){ const f=(k+.5)/26, h=(55+35*Math.sin(t*.9+k*.8)+20*Math.sin(t*1.7-k*.5))*L(6), x=lx+lw*f;
         const gr=c.createLinearGradient(0,ly,0,ly-h); gr.addColorStop(0,`hsla(${hue(f)},90%,62%,${.55*L(6)})`); gr.addColorStop(1,`hsla(${hue(f)},90%,62%,0)`); c.fillStyle=gr; c.fillRect(x-lw/52-1,ly-h,lw/26+2,h); } });
     const gr=gf.createLinearGradient(lx,0,lx+lw,0); for(let i=0;i<=10;i++) gr.addColorStop(i/10,`hsla(${hue(i/10)},88%,63%,${Math.min(1,L(1))})`);
     // The line is one filled shape with round ends (a stroked line came out with square ends on iPhones).
-    const yAt=f=>ly+Math.sin(t*2.3-f*10)*2.4*L(3), r=th/2;
+    const yAt=f=>ly+Math.sin(t*2.3-f*10)*2.4*L(3)*(1-(window.LVM?window.LVM(9):0)), r=th/2;
     gf.save(); gf.fillStyle=gr; gf.shadowColor=`hsla(${hue(.5)},90%,62%,${.85*L(1)})`; gf.shadowBlur=4+8*L(2)+16*pulse+6*L(6);
     gf.beginPath(); for(let k=0;k<=80;k++){ const f=k/80, x=lx+lw*f, y=yAt(f)-r; k?gf.lineTo(x,y):gf.moveTo(x,y); }
     gf.arc(lx+lw,yAt(1),r,-Math.PI/2,Math.PI/2);
@@ -2293,7 +2328,7 @@ const GL=[...Array(70)].map(()=>({x:Math.random(),y:Math.random(),s:.5+Math.rand
 let drew=false, sleeping=false, skyN=0, ringPk=null, skyC=null, glitAt=-9;
 function clear(){ for(const c of [back,front,sky]) c.getContext('2d').clearRect(0,0,c.width,c.height); drew=false; }
 function step(now){ const t=now/1000, dpr=devicePixelRatio||1, m=(window.__rb&&window.__rb.mix)||0, L=n=>(window.LVM?window.LVM(n):0)*m, hue=x=>window.__rbHueAt?window.__rbHueAt(x):0;
-  const l4=L(4), l5=L(5), l6=L(6);
+  const l8=(window.LVM?window.LVM(8):0), l4=L(4), l5=L(5)*(1-l8), l6=L(6)*(1-l8*(1-(window.LVM?window.LVM(10):0)));
   if(rm.matches||l4<=.001){ olOff(); if(drew) clear(); return m>0; } // nothing to draw: sleep once the rainbow is gone (a roll wakes it)
   drew=true;
   const W=shelf.offsetWidth+2*PX, H=shelf.offsetHeight+PT+PB;
@@ -2487,6 +2522,9 @@ const LV={
  5:o=>{ noise(o,0,.6,.22,x=>Math.pow(Math.sin(Math.PI*x),2),.6); bell(o,.25,1760,.12,3.5); bell(o,.32,2349,.07,4); }, // Shimmer: a glassy swish
  6:o=>{ [392,494,587,740].forEach((f,k)=>{ tone(o,0,1.8,f,{vol:.07,dec:1.4,att:.45}); tone(o,0,1.8,f*1.004,{vol:.06,dec:1.4,att:.5}); }); },  // Aurora: an airy chord that swells in
  7:o=>{ [1,2.32,4.25,6.63].forEach((m,k)=>tone(o,0,1.8,523*m,{vol:.16/(k+1),dec:1.6+k})); bell(o,.15,2093,.08,3); },  // Chrome: a bright metal ring
+ 8:o=>{ [587,740,880,1109,1319,1760].forEach((f,k)=>{ bell(o,k*.07,f,.12,2.6); bell(o,k*.07+.012,f*1.5,.04,4); }); noise(o,.3,1.1,.12,x=>Math.pow(Math.sin(Math.PI*x),2),.5); }, // Prism: a glassy climb through the colours
+ 9:o=>{ [2637,2349,1976,1760,1568].forEach((f,k)=>bell(o,k*.16+Math.abs(rnd())*.03,f,.09,3)); [392,494,587].forEach(f=>tone(o,0,1.9,f,{vol:.05,dec:1.2,att:.5})); }, // Constellation: slow falling star notes over a soft chord
+ 10:o=>{ const brass=(st,len,f,v)=>{ for(let h=1;h<=6;h++) tone(o,st,len,f*h,{vol:v/h,dec:2.2,att:.03}); }; brass(0,.22,523,.13); brass(.16,.22,659,.13); brass(.32,.22,784,.13); brass(.5,1.4,1047,.16); brass(.5,1.4,659,.1); brass(.5,1.4,784,.1); [2093,2637,3136].forEach((f,k)=>bell(o,.55+k*.06,f,.07,3)); }, // Gold: a little brass fanfare
 };
 const FX={
  tw:o=>{ bell(o,0,1,.0,1); },
@@ -2494,13 +2532,15 @@ const FX={
  pulse:o=>{ tone(o,0,.4,98,{vol:.18,dec:8,att:.05}); },
 };
 const norm=o=>{ let m=0; for(let i=0;i<o.length;i++) m=Math.max(m,Math.abs(o[i])); if(m>1) for(let i=0;i<o.length;i++) o[i]/=m; return o; };
-for(let lv=1;lv<=7;lv++) window.__addSound('rb_lv'+lv,()=>{ const o=N(2); LV[lv](o); norm(o); for(let i=0;i<o.length;i++) o[i]*=.9; return o; });
+for(let lv=1;lv<=10;lv++) window.__addSound('rb_lv'+lv,()=>{ const o=N(2.2); LV[lv](o); norm(o); for(let i=0;i<o.length;i++) o[i]*=.9; return o; });
 window.__addSound('rb_tw',()=>{ const o=N(.3); bell(o,0,2900,.025,9); return o; });
 window.__addSound('rb_glint',()=>{ const o=N(.7); FX.glint(o); return o; });
 window.__addSound('rb_pulse',()=>{ const o=N(.5); FX.pulse(o); return o; });
 // level 4 outline: a soft glassy ring with each pulse; level 5 glitter: a tiny tink; level 6 sky: a quiet airy swell with a soft chord
 window.__addSound('rb_ring',()=>{ const o=N(1.2); bell(o,0,1568,.045,5); bell(o,.035,2349,.03,6); return o; });
 window.__addSound('rb_glit',()=>{ const o=N(.5); bell(o,0,3136,.028,12); bell(o,.06,4186,.018,14); return o; });
+window.__addSound('rb_beam',()=>{ const o=N(2.4); noise(o,0,2.2,.06,x=>Math.pow(Math.sin(Math.PI*x),2),.15); for(const f of [880,1109,1319,1760]) tone(o,.1,2,f,{vol:.016,dec:1.4,att:.7}); return o; });
+window.__addSound('rb_star',()=>{ const o=N(.9); bell(o,0,2637,.035,5); bell(o,.09,3951,.018,7); return o; });
 window.__addSound('rb_sky',()=>{ const o=N(3); noise(o,0,2.8,.05,x=>Math.pow(Math.sin(Math.PI*x),2),.04); for(const f of [392,587,880]) tone(o,.2,2.6,f,{vol:.022,dec:1.1,att:.9}); return o; });
 const play=(name,lv,rate)=>window.__playSound('rb_'+name,rate);
 window.__levelUp=lv=>play('lv'+lv);
@@ -2529,6 +2569,87 @@ window.__pauseSnd=n=>window.__playSound(n);
   const v=document.querySelector('.version'); if(!v) return;
   const el=document.createElement('div'); el.className='verflash'; el.setAttribute('aria-hidden','true'); el.textContent=v.textContent;
   document.body.appendChild(el); el.addEventListener('animationend',()=>el.remove());
+})();
+</script>
+<script>
+(()=>{ /* Rainbow levels 8-10. 8 Prism: soft rainbow beams fan out behind the number (glitter and the sky fade out).
+   9 Constellation: slow stars joined by faint lines (the wave stops, the beams dim). 10 Gold: the chrome digits turn gold under a thin halo. */
+const shelf=document.querySelector('.shelf'), box=document.getElementById('total'), rm=matchMedia('(prefers-reduced-motion: reduce)');
+if(!shelf||!box) return;
+const PX=90, PT=120, PB=120;
+const c=document.createElement('canvas'); c.setAttribute('aria-hidden','true'); c.style.cssText='position:absolute;pointer-events:none;left:'+(-PX)+'px;top:'+(-PT)+'px;z-index:0'; shelf.prepend(c); const g=c.getContext('2d');
+const pc=document.createElement('canvas'); pc.setAttribute('aria-hidden','true'); pc.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:-1'; document.body.appendChild(pc); const pg=pc.getContext('2d'); let pN=0;
+// Gold (10): everything that takes the rainbow's colours (the line, the level counter, the aurora) slides to gold
+const rawHue=window.__rbHueAt, LVM=n=>window.LVM?window.LVM(n):0;
+window.__rbHueAt=f=>{ const h=rawHue(f), k=LVM(10); if(k<=0) return h; const gd=40+9*Math.sin(f*6.283+performance.now()/900); let d=((gd-h)%360+540)%360-180; return (h+d*k+360)%360; };
+const keepHue=f=>window.__rbHueAt(f); // at Gold the beams and stars go gold too
+// text stays readable over the effects
+const st=document.createElement('style'); st.textContent=`
+html[data-theme=dark] body.rbtext .quote,html[data-theme=dark] body.rbtext #status,html[data-theme=dark] body.rbtext .act,html[data-theme=dark] body.rbtext .used,html[data-theme=dark] body.rbtext .theme,html[data-theme=dark] body.rbtext .streak,html[data-theme=dark] body.rbtext h1{text-shadow:0 1px 1px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8)}
+html[data-theme=dark] body.rbtext .quote{color:var(--text)} html[data-theme=dark] body.rbtext .used{color:color-mix(in srgb,var(--text) 80%,transparent)} html[data-theme=dark] body.rbtext .theme,html[data-theme=dark] body.rbtext h1{color:var(--text)}
+html[data-theme=dark] body.rbtext #lvb .lvp{background:rgba(10,8,16,.7)!important}
+html[data-theme=dark] body.rbtext #idle button.act:not(.on){background:rgba(10,8,16,.55)}`; document.head.appendChild(st);
+const root=document.documentElement.style; let goldSet='';
+let s=7; const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const ST=[...Array(22)].map(()=>({x:r(),y:r(),z:.6+r()*.9,ph:r()*6,h:r(),vx:(r()-.5)*.006,vy:(r()-.5)*.004}));
+let sleeping=false, drew=false, starAt=-9, beamC=null;
+const sfx=(n,rt)=>{ if(window.__rbFx) window.__rbFx(n,rt); };
+function step(now){ const t=now/1000, dpr=devicePixelRatio||1, m=(window.__rb&&window.__rb.mix)||0, L=n=>(window.LVM?window.LVM(n):0)*m, hue=keepHue;
+  const l8=L(8), l9=L(9), l10=L(10);
+  document.body.classList.toggle('rbtext',m>.05);
+  { // Gold: nearly everything turns gold, the background too (in both themes)
+    const dk=document.documentElement.dataset.theme==='dark', k=Math.round(l10*50)/50, key=k+(dk?'d':'l'); if(key!==goldSet){ goldSet=key; const mx=(a,b)=>k>0?`color-mix(in srgb,${b} ${Math.round(k*100)}%,${a})`:'';
+    const C=dk?[['--bg','#13111c','#1d1505'],['--card','#1c1928','#2a1f0a'],['--text','#efedf6','#fbe8b0'],['--muted','#a39cb8','#c9a65a'],['--line','#2f2a40','#5a4519']]
+             :[['--bg','#f3f1f8','#f8eed2'],['--card','#ffffff','#fff8e6'],['--text','#1d1830','#4a3410'],['--muted','#665f7c','#8a6a2a'],['--line','#dfdaea','#ead7a6']];
+    for(const [n,a,b] of C){ const v=mx(a,b); if(v) root.setProperty(n,v); else root.removeProperty(n); }
+    document.body.style.backgroundImage=k>0?`radial-gradient(120% 70% at 50% 28%,rgba(233,179,53,${(.22*k).toFixed(2)}),transparent 70%)`:''; } }
+  if(rm.matches||l8<=.001){ if(drew){ g.clearRect(0,0,c.width,c.height); pg.clearRect(0,0,pc.width,pc.height); drew=false; } return m>0; }
+  drew=true;
+  const W=shelf.offsetWidth+2*PX, H=shelf.offsetHeight+PT+PB;
+  if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){ c.width=Math.round(W*dpr); c.height=Math.round(H*dpr); c.style.width=W+'px'; c.style.height=H+'px'; }
+  g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H);
+  const nx=PX+box.offsetLeft, ny=PT+box.offsetTop, nw=box.offsetWidth, nh=box.offsetHeight, cx=nx+nw/2, cy=ny+nh/2;
+  // 8 Prism: beams of the spectrum fanning out from behind the number, turning slowly and breathing
+  const kb=l8*(1-.55*l9)*(1-.5*l10);
+  if(kb>.001){ const SW=innerWidth, SH=innerHeight; if(pc.width!==Math.round(SW*dpr)||pc.height!==Math.round(SH*dpr)){ pc.width=Math.round(SW*dpr); pc.height=Math.round(SH*dpr); }
+    pg.setTransform(dpr,0,0,dpr,0,0); pg.clearRect(0,0,SW,SH); const br0=box.getBoundingClientRect(), qx=br0.left+br0.width/2, qy=br0.top+br0.height/2, R=Math.hypot(SW,SH);
+    // one smooth conic gradient for all the beams (sharp at any screen density), then faded with distance
+    const N=16, cg=pg.createConicGradient(t*.1,qx,qy);
+    for(let k=0;k<N;k++){ const c0=k/N, w=(.07+.03*Math.sin(t*.8+k))/6.283, br=.5+.5*Math.sin(t*1.1+k*1.7), hh=hue((k/N+t*.02)%1), al=.42*kb*(.5+.5*br);
+      cg.addColorStop(Math.max(0,c0-w),`hsla(${hh},95%,66%,0)`); cg.addColorStop(c0,`hsla(${hh},95%,66%,${al})`); cg.addColorStop(Math.min(1,c0+w),`hsla(${hh},95%,66%,0)`); }
+    pg.fillStyle=cg; pg.fillRect(0,0,SW,SH);
+    const fd=pg.createRadialGradient(qx,qy,br0.height*.3,qx,qy,R); fd.addColorStop(0,'rgba(0,0,0,1)'); fd.addColorStop(.4,'rgba(0,0,0,.5)'); fd.addColorStop(1,'rgba(0,0,0,.15)');
+    pg.globalCompositeOperation='destination-in'; pg.fillStyle=fd; pg.fillRect(0,0,SW,SH); pg.globalCompositeOperation='source-over';
+    const hole=pg.createRadialGradient(qx,qy,0,qx,qy,br0.height*.6); hole.addColorStop(0,'rgba(0,0,0,1)'); hole.addColorStop(1,'rgba(0,0,0,0)');
+    pg.globalCompositeOperation='destination-out'; pg.fillStyle=hole; pg.fillRect(0,0,SW,SH); pg.globalCompositeOperation='source-over'; }
+  else if(kb<=.001) pg.clearRect(0,0,pc.width,pc.height);
+  { const bc=Math.floor(t/7); if(kb>.5&&bc!==beamC){ beamC=bc; sfx('beam',.95+Math.random()*.1); } }
+  // 9 Constellation: a few stars drifting slowly round the number, joined by faint lines when close
+  const ks=l9*(1-.35*l10);
+  if(ks>.001){ const P=ST.map(p=>{ const x=nx-70+(((p.x+t*p.vx)%1+1)%1)*(nw+140), y=ny-85+(((p.y+t*p.vy)%1+1)%1)*(nh+170); return [x,y,p]; })
+      .filter(([x,y])=>!(x>nx-6&&x<nx+nw+6&&y>ny+4&&y<ny+nh-4)); // not over the digits
+    g.lineWidth=.8;
+    for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ const dx=P[i][0]-P[j][0], dy=P[i][1]-P[j][1], d=Math.hypot(dx,dy); if(d>78) continue;
+      g.strokeStyle=`hsla(${hue((P[i][2].h+P[j][2].h)/2)},80%,82%,${.32*ks*(1-d/78)})`; g.beginPath(); g.moveTo(P[i][0],P[i][1]); g.lineTo(P[j][0],P[j][1]); g.stroke(); }
+    for(const [x,y,p] of P){ const tw=.55+.45*Math.sin(t*(1.2+p.z)+p.ph), rr=(1+p.z)*(.8+.5*tw);
+      if(ks>.5&&tw>.995&&p.z>1.3&&t-starAt>1.8){ starAt=t; sfx('star',Math.pow(2,[0,3,5,7,10][Math.floor(Math.random()*5)]/12)); }
+      g.fillStyle=`hsla(${hue(p.h)},90%,88%,${ks*(.35+.65*tw)})`; g.shadowColor=`hsla(${hue(p.h)},95%,70%,${ks})`; g.shadowBlur=6+6*tw;
+      g.beginPath(); g.arc(x,y,rr,0,6.283); g.fill();
+      if(p.z>1.2){ g.globalAlpha=ks*tw*.8; g.fillRect(x-rr*3,y-.4,rr*6,.8); g.fillRect(x-.4,y-rr*3,.8,rr*6); g.globalAlpha=1; } }
+    g.shadowBlur=0; }
+  // 10 Gold: a thin golden halo resting above the number, with a light running round it
+  if(l10>.001){ const hx=cx, hy=ny-14, rx=nw*.36, ry=9;
+    g.save(); g.shadowColor=`rgba(255,200,80,${.9*l10})`; g.shadowBlur=14; g.lineWidth=2.4;
+    g.strokeStyle=`rgba(244,196,72,${.85*l10})`; g.beginPath(); g.ellipse(hx,hy,rx,ry,0,0,6.283); g.stroke();
+    const a=t*1.4; g.lineWidth=3.2; g.strokeStyle=`rgba(255,246,210,${l10})`; g.shadowColor=`rgba(255,240,180,${l10})`; g.shadowBlur=18;
+    g.beginPath(); g.ellipse(hx,hy,rx,ry,0,a,a+.7); g.stroke(); g.restore();
+    // a few gold motes rising from the halo
+    for(let k=0;k<7;k++){ const f=((t*.18+k/7)%1), x=hx+Math.sin(k*2.3+t*.5)*rx*.9, y=hy-f*40;
+      g.fillStyle=`rgba(255,215,110,${l10*Math.sin(Math.PI*f)*.9})`; g.beginPath(); g.arc(x,y,1.3,0,6.283); g.fill(); } }
+  return true; }
+function frame(now){ let go=false; try{ go=step(now); }finally{ if(go) requestAnimationFrame(frame); else sleeping=true; } }
+(window.__wakers||(window.__wakers=[])).push(()=>{ if(sleeping){ sleeping=false; requestAnimationFrame(frame); } });
+requestAnimationFrame(frame);
 })();
 </script>
 </body>
