@@ -435,7 +435,7 @@ body.lit.paused .lit-ring,body.lit.paused .lit-amb *,body.lit.paused .lit-amb::b
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.2">v4.2</span>
+<span class="version" aria-label="Version 4.2.1">v4.2.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -2588,7 +2588,10 @@ const st=document.createElement('style'); st.textContent=`
 html[data-theme=dark] body.rbtext .quote,html[data-theme=dark] body.rbtext #status,html[data-theme=dark] body.rbtext .act,html[data-theme=dark] body.rbtext .used,html[data-theme=dark] body.rbtext .theme,html[data-theme=dark] body.rbtext .streak,html[data-theme=dark] body.rbtext h1{text-shadow:0 1px 1px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8)}
 html[data-theme=dark] body.rbtext .quote{color:var(--text)} html[data-theme=dark] body.rbtext .used{color:color-mix(in srgb,var(--text) 80%,transparent)} html[data-theme=dark] body.rbtext .theme,html[data-theme=dark] body.rbtext h1{color:var(--text)}
 html[data-theme=dark] body.rbtext #lvb .lvp{background:rgba(10,8,16,.7)!important}
-html[data-theme=dark] body.rbtext #idle button.act:not(.on){background:rgba(10,8,16,.55)}`; document.head.appendChild(st);
+html[data-theme=dark] body.rbtext #idle button.act:not(.on){background:rgba(10,8,16,.55)}
+html[data-theme=dark] body.rbtext #idle button.act,html[data-theme=dark] body.rbtext #idle button.act .used{transition:color .25s,text-shadow .25s,opacity .35s,background-color .4s,border-color .4s}
+html[data-theme=dark] body.rbtext.lit #idle button.act:not(.on),html[data-theme=dark] body.rbtext.settling #idle button.act,html[data-theme=dark] body.rbtext.settling #idle button.act .used{text-shadow:0 1px 1px transparent,0 0 2px transparent}
+html[data-theme=dark] body.rbtext.settling #idle button.act,html[data-theme=dark] body.rbtext.settling #idle button.act .used{transition:none}`; document.head.appendChild(st);
 const root=document.documentElement.style; let goldSet='';
 let s=7; const r=()=>(s=(s*16807)%2147483647)/2147483647;
 const ST=[...Array(22)].map(()=>({x:r(),y:r(),z:.6+r()*.9,ph:r()*6,h:r(),vx:(r()-.5)*.006,vy:(r()-.5)*.004}));
