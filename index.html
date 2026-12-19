@@ -417,9 +417,9 @@ body.lit.paused .lit-ring,body.lit.paused .lit-amb *,body.lit.paused .lit-amb::b
 .lit-ghost{position:fixed;z-index:50;font-weight:800;font-size:1.3rem;pointer-events:none;font-variant-numeric:tabular-nums;transform:translate(-50%,-50%);transition:transform .9s cubic-bezier(.3,.6,.3,1),opacity .9s ease-in}
 /* the timer's digits sit on little drums that are always turning */
 .sp{display:inline-flex;align-items:flex-end;line-height:1}
-.sp .cell{position:relative;display:inline-block;width:.62em;height:1.25em;overflow:hidden;perspective:6em;
+.sp .cell{position:relative;display:inline-block;width:.62em;height:2em;margin:-.375em 0;overflow:hidden;perspective:6em;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 30%,#000 70%,transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 30%,#000 70%,transparent 100%)}
-.sp .face{position:absolute;left:0;right:0;top:0;height:1.25em;line-height:1.25em;text-align:center;font-weight:800;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.sp .face{position:absolute;left:0;right:0;top:.375em;height:1.25em;line-height:1.25em;text-align:center;font-weight:800;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .sp .u{display:inline-block;height:1.25em;line-height:1.25em;font-size:.72em;margin:0 .08em 0 .02em;opacity:.8}
 .sp .gap{display:inline-block;width:.28em}
 @media (prefers-reduced-motion: reduce){.lit-ring,.lit-amb,.lit-ink{display:none}.lit-pop{animation:none}body.lit.paused #idle button.act.on .live{animation:none;opacity:.6}}
@@ -427,7 +427,7 @@ body.lit.paused .lit-ring,body.lit.paused .lit-amb *,body.lit.paused .lit-amb::b
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.1.1">v4.1.1</span>
+<span class="version" aria-label="Version 4.1.2">v4.1.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -2103,12 +2103,11 @@ function digits(lv,ms,paused,now){ const tot=Math.max(0,ms)/1000, S=Math.floor(t
   if(rm.matches){ const t=fmt(S); if(lv.textContent!==t){ lv.textContent=t; cells=null; } return t; }
   const P=places(S), s2=P.map(p=>p.k||p.u||'_').join(',');
   if(!cells||lv!==liveEl||s2!==sig){ liveEl=lv; sig=s2; cells=build(lv,P); }
-  // Each second the drums creep a little, then turn to the next number in the last 0.4s: they never stop, but are
-  // only between two numbers briefly, so opening the app mid-second doesn't catch a digit halfway (and nearly invisible).
-  const f=tot-S, x=Math.min(1,Math.max(0,(f-.6)/.4)), turn=.12*f+.88*x*x*(3-2*x);
+  // The drums turn all the time: each second they set off quickly and slow down as they reach the next number (ease out).
+  const f=tot-S, turn=1-(1-f)*(1-f);
   const v=turned(S,turn*(1-settle));
   for(const k in cells){ const c=cells[k]; let x=v[k]; if(x===undefined) continue; x=((x%c.base)+c.base)%c.base;
-    c.faces.forEach((fc,i)=>{ let d=i-x; if(d>c.base/2) d-=c.base; if(d<-c.base/2) d+=c.base; const a=-d*(360/c.base), o=Math.pow(Math.max(0,Math.cos(a*Math.PI/180)),3);
+    c.faces.forEach((fc,i)=>{ let d=i-x; if(d>c.base/2) d-=c.base; if(d<-c.base/2) d+=c.base; const a=-d*(360/c.base), o=Math.max(0,1-Math.abs(d)); // only the number arriving and the one leaving show
       fc.style.transform=`rotateX(${a.toFixed(2)}deg)`; fc.style.opacity=o.toFixed(3); }); }
   return fmt(S); }
 let cur=null, lastTxt='', lastLabel='', raf=0, settleT=0;
