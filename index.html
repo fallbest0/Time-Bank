@@ -364,7 +364,7 @@ main{background:none!important;border:none!important;padding:26px 10px!important
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.0.3">v4.0.3</span>
+<span class="version" aria-label="Version 4.0.4">v4.0.4</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -472,7 +472,7 @@ main{background:none!important;border:none!important;padding:26px 10px!important
       <div><input id="maxH" type="number" min="0" max="99" step="1" inputmode="numeric"><span>hours</span></div>
       <div><input id="maxM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
     </div>
-    <p>Short form spends time. Long form earns it, Offline earns 2/5 of its time and Game earns 1/8. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray. Above zero it turns violet, and rainbow from +1h. The counter goes back to zero every day at midnight; the day is saved in History.</p>
+    <p>Short form spends time. Long form earns it, Offline earns 3/4 of its time and Game earns 1/8. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray. Above zero it turns violet, and rainbow from +1h. The counter goes back to zero every day at midnight; the day is saved in History.</p>
 
     <label class="sep" for="setH">Set the time the counter shows</label>
     <div class="hm hms">
@@ -768,6 +768,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   let animating=false;
 
   // Everything is kept in this browser's localStorage, so it survives closing the tab or restarting.
+  let migrated=false; // saved data was changed while loading: save it straight away
   function load(){
     try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&typeof s.total==='number') state=Object.assign(state,s); }catch(e){}
     if(!(state.maxMin>=1)) state.maxMin=Math.round((typeof state.max==='number'&&state.max>0?state.max:8)*60);
@@ -780,6 +781,21 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!Array.isArray(state.hist)) state.hist=[]; // past days, oldest first
     const st=state.streak||{}; state.streak={cur:+st.cur||0,best:+st.best||0};
     state.passes=Math.min(3,Math.max(0,+state.passes||0)); if(typeof state.passDay!=='string') state.passDay='';
+    // v4.0.4: Offline earns 3/4 of its time instead of 2/5. Today's Offline time is counted again at the new
+    // rate: the counter, Offline's time and the Log all move up to match. Past days stay in History as they were.
+    if(state.offRate!==.75){
+      if(!(state.offRate>0)&&state.day===today()){
+        const k=.75/.4; let shift=0, baseShift=0; // how much more today's Offline earns, from each entry on
+        for(const e of state.log){
+          if((e.k==='timer'||e.k==='enter')&&e.m==='other'&&typeof e.d==='number'){ const x=e.d*(k-1); e.d+=x; shift+=x; if(e.k==='enter') baseShift+=x; }
+          if(e.k==='zero'||e.k==='impossible'){ if(typeof e.prev==='number') e.prev+=shift; shift=0; baseShift=0; } // the counter went back to zero here
+          else if(e.k==='set'){ shift=0; baseShift=0; } // set by hand to this value
+          else if(typeof e.tot==='number') e.tot+=shift;
+        }
+        state.total+=shift; state.base+=baseShift; state.used.other*=k;
+      }
+      state.offRate=.75; migrated=true;
+    }
   }
   load();
   const save=()=>{
@@ -787,6 +803,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     try{ localStorage.setItem(KEY,JSON.stringify(state)); ok=localStorage.getItem(KEY)!==null; }catch(e){ ok=false; }
     $('saveWarn').hidden=ok;
   };
+  if(migrated) save();
   // Ask the browser to keep this data instead of clearing it when space runs low.
   try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 
@@ -1129,14 +1146,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     setT($('remaining'),over>=60000?fmt(over)+' over':fmt(left)+' remaining');
   }
   // How much a timer changes the total (inside, before the display flip): Short form adds it all,
-  // Inside, Long form takes it all off the total and Offline two fifths (5m running = 2m earned).
-  const OTHER_RATE=0.4;
+  // Inside, Long form takes it all off the total and Offline three quarters (4m running = 3m earned).
+  const OTHER_RATE=0.75;
   const GAME_RATE=1/8; // Game earns an eighth of the time it runs: an hour of games adds 7m 30s
   const delta=(mode,e)=>mode==='add'?e:mode==='game'?-e*GAME_RATE:mode==='other'?-e*OTHER_RATE:-e;
   const MODE_TEXT={
     add:['Short form running','Spending time. Keeps counting while you are away.','Spending...'],
     sub:['Long form running','Earning time. Keeps counting while you are away.','Earning...'],
-    other:['Offline running','Earning two fifths of this time. Keeps counting while you are away.','Earning...'],
+    other:['Offline running','Earning three quarters of this time. Keeps counting while you are away.','Earning...'],
     game:['Game running','Earning an eighth of this time. Keeps counting while you are away.','Earning...'],
     newday:['','','Resetting...']
   };
@@ -1518,7 +1535,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
 
   /* Enter time: add or take off a typed amount right away. It counts toward "time used today"
-     the same way the timers do (for Offline, the two fifths it earns). */
+     the same way the timers do (for Offline, the three quarters it earns). */
   const mH=$('mH'), mM=$('mM'), mS=$('mS'), mNote=$('mNote'), mToggle=$('mToggle'), mPanel=$('mPanel');
   const mVal=el=>el.value===''?0:parseInt(el.value,10);
   function mAmount(){
