@@ -1,7 +1,7 @@
 // Time Bank works offline: this keeps a copy of the app and its font on the device.
 // With a connection the page is always fetched fresh (so updates still arrive by reopening the app);
 // the saved copy is used only when the network fails.
-const CACHE='timebank-v4.0.3', FILES=['./','./index.html','./figtree.woff2'];
+const CACHE='timebank-v4.0.4', FILES=['./','./index.html','./figtree.woff2'];
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())); });
 self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
 self.addEventListener('fetch',e=>{
