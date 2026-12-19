@@ -732,7 +732,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function playSoon(name){ unlockAudio(); if(actx) actx.resume().then(()=>play(name,true)).catch(()=>{}); }
   /* Sounds that come many at a time during a roll (ticks, share-bar clicks, effect sounds) are dropped while the
      audio is off, not saved: saved up, they all played at once when it came back. */
-  const RAPID=/^(tick|barTick|barSnap|fx_|rb_(tw|pulse|glint))/;
+  const RAPID=/^(tick|barTick|barSnap|fx_|rb_(tw|pulse|glint|ring|glit|sky))/;
   function play(name,force,rate){
     if(!(snd.on||force)||!actx) return;
     if(snd.silent&&silentEl&&silentEl.paused) applySilent(false);
@@ -2138,7 +2138,7 @@ function outline(ctx){ const sr=shelf.getBoundingClientRect(); for(const el of d
   ctx.font=st.fontWeight+' '+st.fontSize+' '+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic'; const m=ctx.measureText(i.textContent), A=m.fontBoundingBoxAscent, D=m.fontBoundingBoxDescent;
   ctx.strokeText(i.textContent,PX+r.left-sr.left+r.width/2,PT+r.top-sr.top+(r.height-(A+D))/2+A); } }
 const GL=[...Array(70)].map(()=>({x:Math.random(),y:Math.random(),s:.5+Math.random()*1.4,v:.01+Math.random()*.03,ph:Math.random()*6,h:Math.random()}));
-let drew=false, sleeping=false, skyN=0;
+let drew=false, sleeping=false, skyN=0, ringPk=null, skyC=null, glitAt=-9;
 function clear(){ for(const c of [back,front,sky]) c.getContext('2d').clearRect(0,0,c.width,c.height); drew=false; }
 function step(now){ const t=now/1000, dpr=devicePixelRatio||1, m=(window.__rb&&window.__rb.mix)||0, L=n=>(window.LVM?window.LVM(n):0)*m, hue=x=>window.__rbHueAt?window.__rbHueAt(x):0;
   const l4=L(4), l5=L(5), l6=L(6);
@@ -2148,6 +2148,9 @@ function step(now){ const t=now/1000, dpr=devicePixelRatio||1, m=(window.__rb&&w
   for(const c of [back,front]) if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){ c.width=Math.round(W*dpr); c.height=Math.round(H*dpr); c.style.width=W+'px'; c.style.height=H+'px'; }
   for(const g of [b,f]){ g.setTransform(dpr,0,0,dpr,0,0); g.clearRect(0,0,W,H); }
   const nx=PX+box.offsetLeft, ny=PT+box.offsetTop, nw=box.offsetWidth, nh=box.offsetHeight, pulse=.5+.5*Math.sin(t*3.2); // in step with the line's pulse
+  const sfx=(n,r)=>{ if(window.__rbFx) window.__rbFx(n,r); }; // these only sound during a roll and shortly after
+  { const pk=Math.floor((t*3.2-Math.PI/2)/6.283); if(pk!==ringPk){ ringPk=pk; if(l4*(1-(window.LVM?window.LVM(7):0))>.5) sfx('ring'); } }
+  if(l6>.5){ const c=Math.floor(t/5.5); if(c!==skyC){ skyC=c; sfx('sky',.9+Math.random()*.2); } }
   // level 4: a rainbow outline round each digit, brightening with the pulse
   const gr=f.createLinearGradient(nx,0,nx+nw,0); for(let i=0;i<=10;i++) gr.addColorStop(i/10,`hsla(${hue(i/10)},95%,68%,1)`);
   // (it fades out as Chrome comes in at level 7: the chrome digits are their own layer, and the outline wouldn't fit them)
@@ -2155,7 +2158,9 @@ function step(now){ const t=now/1000, dpr=devicePixelRatio||1, m=(window.__rb&&w
   if(ol>.001){ f.save(); f.strokeStyle=gr; f.lineJoin='round'; // a wide faint stroke for the glow, then the thin line (a shadow blur cost too much every frame)
     f.globalAlpha=ol*(.06+.1*pulse); f.lineWidth=4+4*pulse; outline(f); f.globalAlpha=ol*(.45+.55*pulse); f.lineWidth=1.6+1.6*pulse; outline(f); f.restore(); }
   // level 5: rainbow glitter drifting slowly around the number
-  if(l5>.001) for(const g of GL){ const x=nx-40+((g.x-t*g.v)%1+1)%1*(nw+80), y=ny-30+g.y*(nh+60), tw=Math.max(0,Math.sin(t*(2+g.s)+g.ph)); if(tw<.05) continue;
+  if(l5>.001) for(const g of GL){ const x=nx-40+((g.x-t*g.v)%1+1)%1*(nw+80), y=ny-30+g.y*(nh+60), tw=Math.max(0,Math.sin(t*(2+g.s)+g.ph));
+    if(l5>.5&&g.s>1.4&&tw>.97&&!g.up&&t-glitAt>2.5){ glitAt=t; if(Math.random()<.5) sfx('glit',Math.pow(2,[0,2,4,7,9][Math.floor(Math.random()*5)]/12)); } g.up=tw>.97; // a big one flashing
+    if(tw<.05) continue;
     b.fillStyle=`hsla(${hue(g.h)},95%,75%,${.85*tw*l5})`; const r=g.s*(1+.9*tw);
     b.beginPath(); b.moveTo(x,y-r*2); b.lineTo(x+r*.5,y); b.lineTo(x,y+r*2); b.lineTo(x-r*.5,y); b.closePath(); b.fill();
     b.beginPath(); b.moveTo(x-r*2,y); b.lineTo(x,y+r*.5); b.lineTo(x+r*2,y); b.lineTo(x,y-r*.5); b.closePath(); b.fill(); }
@@ -2335,6 +2340,10 @@ for(let lv=1;lv<=7;lv++) window.__addSound('rb_lv'+lv,()=>{ const o=N(2); LV[lv]
 window.__addSound('rb_tw',()=>{ const o=N(.3); bell(o,0,2900,.025,9); return o; });
 window.__addSound('rb_glint',()=>{ const o=N(.7); FX.glint(o); return o; });
 window.__addSound('rb_pulse',()=>{ const o=N(.5); FX.pulse(o); return o; });
+// level 4 outline: a soft glassy ring with each pulse; level 5 glitter: a tiny tink; level 6 sky: a quiet airy swell with a soft chord
+window.__addSound('rb_ring',()=>{ const o=N(1.2); bell(o,0,1568,.045,5); bell(o,.035,2349,.03,6); return o; });
+window.__addSound('rb_glit',()=>{ const o=N(.5); bell(o,0,3136,.028,12); bell(o,.06,4186,.018,14); return o; });
+window.__addSound('rb_sky',()=>{ const o=N(3); noise(o,0,2.8,.05,x=>Math.pow(Math.sin(Math.PI*x),2),.04); for(const f of [392,587,880]) tone(o,.2,2.6,f,{vol:.022,dec:1.1,att:.9}); return o; });
 const play=(name,lv,rate)=>window.__playSound('rb_'+name,rate);
 window.__levelUp=lv=>play('lv'+lv);
 window.__rbStart=()=>{ play('lv1'); return true; };
