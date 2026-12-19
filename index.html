@@ -359,7 +359,7 @@ main{background:none!important;border:none!important;padding:26px 10px!important
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.0">v4.0</span>
+<span class="version" aria-label="Version 4.0.1">v4.0.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -566,7 +566,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
      again when the audio restarts. They are built ahead of time, one per idle moment after the app
      opens, so playing the first sound no longer freezes a roll (building them all at once took
      about a second on a slow phone). */
-  const SR=44100, SOUNDS=soundMakers(), RAW={};
+  const SR=44100, SOUNDS=soundMakers(), RAW={}, ADDED=[];
   let rollMode=null; // which kind of roll is playing, for the share bar's clicks
   const wakeFx=()=>{ for(const w of window.__wakers||[]) w(); }; // the roll effects and rainbow levels sleep when there is nothing to draw
   function soundMakers(){
@@ -720,17 +720,21 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   (function prebuild(){
     const order=['tick','tickS','tickO','tickL','land','landS','landO','landL','barTick','barTickS','barTickO','barTickL','barSnap','tickG','landG','startG','stopG','enterG','barTickG','frost','drip','bloom1','bloom2','bloom3','bloom4','bloom5','bloom6','bloom7','start','startS','startO','startL','stop','stopO','stopL','enter','enterS','enterO','enterL','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
     const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
-    const next=()=>{ const n=order.find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
+    // The sounds added from outside (roll effects, landings, rainbow, pause) come right after the ticks.
+    const next=()=>{ const n=order.slice(0,4).concat(ADDED,order.slice(4)).find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
     idle(next,{timeout:2000});
   })();
   // Play right after a tap that may be the one unlocking sound (Settings test), once the browser allows it.
   function playSoon(name){ unlockAudio(); if(actx) actx.resume().then(()=>play(name,true)).catch(()=>{}); }
+  /* Sounds that come many at a time during a roll (ticks, share-bar clicks, effect sounds) are dropped while the
+     audio is off, not saved: saved up, they all played at once when it came back. */
+  const RAPID=/^(tick|barTick|barSnap|fx_|rb_(tw|pulse|glint))/;
   function play(name,force,rate){
     if(!(snd.on||force)||!actx) return;
     if(snd.silent&&silentEl&&silentEl.paused) applySilent(false);
     if(actx.state!=='running'){
       // Try to bring it back and play once it is; ticks are dropped so they don't arrive in a burst.
-      if(!name.startsWith('tick')){ applySilent(false); actx.resume().then(()=>{ if(actx.state==='running') play(name,force); }).catch(()=>{}); }
+      if(!RAPID.test(name)){ applySilent(false); actx.resume().then(()=>{ if(actx.state==='running') play(name,force); }).catch(()=>{}); }
       else actx.resume().catch(()=>{}); // ticks aren't saved for later, but still wake the sound so the next ones play
       return;
     }
@@ -1384,7 +1388,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   window.__screwSnd=name=>play(name);
   window.__frostSnd=(name,rate)=>play(name,false,rate);
   // Sounds made outside this block (roll effects, landings, rainbow, pause) are added here and play like the rest.
-  window.__addSound=(name,make)=>{ if(!SOUNDS[name]) SOUNDS[name]=make; };
+  window.__addSound=(name,make)=>{ if(!SOUNDS[name]){ SOUNDS[name]=make; ADDED.push(name); } };
   window.__playSound=(name,rate)=>play(name,false,rate);
   window.__bloomSnd=i=>play('bloom'+i);
   function start(mode){ state.run={mode,start:Date.now()}; save(); play(spendSnd('start',mode)); render(); }
@@ -2035,8 +2039,13 @@ function frame(now){ const dt=last?Math.min(.05,(now-last)/1000):0; last=now; co
     if(L(6)>.001){ gb.save(); gb.filter='blur(10px)'; for(let k=0;k<26;k++){ const f=(k+.5)/26, h=(55+35*Math.sin(t*.9+k*.8)+20*Math.sin(t*1.7-k*.5))*L(6), x=lx+lw*f;
         const gr=gb.createLinearGradient(0,ly,0,ly-h); gr.addColorStop(0,`hsla(${hue(f)},90%,62%,${.55*L(6)})`); gr.addColorStop(1,`hsla(${hue(f)},90%,62%,0)`); gb.fillStyle=gr; gb.fillRect(x-lw/52-1,ly-h,lw/26+2,h); } gb.restore(); }
     const gr=gf.createLinearGradient(lx,0,lx+lw,0); for(let i=0;i<=10;i++) gr.addColorStop(i/10,`hsla(${hue(i/10)},88%,63%,${Math.min(1,L(1))})`);
-    gf.save(); gf.lineCap='round'; gf.lineJoin='round'; gf.strokeStyle=gr; gf.lineWidth=th;
-    gf.shadowColor=`hsla(${hue(.5)},90%,62%,${.85*L(1)})`; gf.shadowBlur=4+8*L(2)+16*pulse+6*L(6); path(gf); gf.stroke(); gf.restore();
+    // The line is one filled shape with round ends (a stroked line came out with square ends on iPhones).
+    const yAt=f=>ly+Math.sin(t*2.3-f*10)*2.4*L(3), r=th/2;
+    gf.save(); gf.fillStyle=gr; gf.shadowColor=`hsla(${hue(.5)},90%,62%,${.85*L(1)})`; gf.shadowBlur=4+8*L(2)+16*pulse+6*L(6);
+    gf.beginPath(); for(let k=0;k<=80;k++){ const f=k/80, x=lx+lw*f, y=yAt(f)-r; k?gf.lineTo(x,y):gf.moveTo(x,y); }
+    gf.arc(lx+lw,yAt(1),r,-Math.PI/2,Math.PI/2);
+    for(let k=80;k>=0;k--){ const f=k/80; gf.lineTo(lx+lw*f,yAt(f)+r); }
+    gf.arc(lx,yAt(0),r,Math.PI/2,Math.PI*1.5); gf.closePath(); gf.fill(); gf.restore();
     // level 5: a bright glint runs along the line
     if(L(5)>.001){ { const cyc=Math.floor(t*.5/1.6); if(L(5)>.5&&cyc!==window.__gc){ window.__gc=cyc; if(window.__rbFx) window.__rbFx('glint',.9+Math.random()*.2); } } const p=((t*.5)%1.6)-.3, sx=lx+lw*p, sg=gf.createLinearGradient(sx-50,0,sx+50,0);
       sg.addColorStop(0,'rgba(255,255,255,0)'); sg.addColorStop(.5,`rgba(255,255,255,${.95*L(5)})`); sg.addColorStop(1,'rgba(255,255,255,0)');
@@ -2260,7 +2269,7 @@ const FX={
 };
 const norm=o=>{ let m=0; for(let i=0;i<o.length;i++) m=Math.max(m,Math.abs(o[i])); if(m>1) for(let i=0;i<o.length;i++) o[i]/=m; return o; };
 for(let lv=1;lv<=7;lv++) window.__addSound('rb_lv'+lv,()=>{ const o=N(2); LV[lv](o); norm(o); for(let i=0;i<o.length;i++) o[i]*=.9; return o; });
-window.__addSound('rb_tw',()=>{ const o=N(.3); bell(o,0,2900,.06,9); return o; });
+window.__addSound('rb_tw',()=>{ const o=N(.3); bell(o,0,2900,.025,9); return o; });
 window.__addSound('rb_glint',()=>{ const o=N(.7); FX.glint(o); return o; });
 window.__addSound('rb_pulse',()=>{ const o=N(.5); FX.pulse(o); return o; });
 const play=(name,lv,rate)=>window.__playSound('rb_'+name,rate);
@@ -2270,7 +2279,7 @@ window.__rbStart=()=>{ play('lv1'); return true; };
 let lastRoll=-99; const awake=()=>performance.now()/1000-lastRoll<8;
 setInterval(()=>{ if(window.__fx) lastRoll=performance.now()/1000; },100);
 const PENT=[0,2,4,7,9,12,14]; let lastTw=0;
-new MutationObserver(ms=>{ if(!awake()) return; for(const m of ms) for(const n of m.addedNodes) if(n.classList&&n.classList.contains('tw')){ const now=performance.now(); if(now-lastTw<450) return; lastTw=now;
+new MutationObserver(ms=>{ if(!awake()) return; for(const m of ms) for(const n of m.addedNodes) if(n.classList&&n.classList.contains('tw')){ const now=performance.now(); if(now-lastTw<1500||Math.random()<.5) return; lastTw=now; // only now and then, so the sparkles stay in the background
   play('tw',0,Math.pow(2,(PENT[Math.floor(Math.random()*7)]-6)/12)); } }).observe(document.getElementById('total'),{childList:true});
 window.__rbFx=(name,rate)=>{ if(awake()) play(name,0,rate||1); };
 })();
