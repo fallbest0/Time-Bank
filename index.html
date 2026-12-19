@@ -566,7 +566,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
      again when the audio restarts. They are built ahead of time, one per idle moment after the app
      opens, so playing the first sound no longer freezes a roll (building them all at once took
      about a second on a slow phone). */
-  const SR=44100, SOUNDS=soundMakers(), RAW={};
+  const SR=44100, SOUNDS=soundMakers(), RAW={}, ADDED=[];
   let rollMode=null; // which kind of roll is playing, for the share bar's clicks
   const wakeFx=()=>{ for(const w of window.__wakers||[]) w(); }; // the roll effects and rainbow levels sleep when there is nothing to draw
   function soundMakers(){
@@ -720,17 +720,21 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   (function prebuild(){
     const order=['tick','tickS','tickO','tickL','land','landS','landO','landL','barTick','barTickS','barTickO','barTickL','barSnap','tickG','landG','startG','stopG','enterG','barTickG','frost','drip','bloom1','bloom2','bloom3','bloom4','bloom5','bloom6','bloom7','start','startS','startO','startL','stop','stopO','stopL','enter','enterS','enterO','enterL','lv1','lv2','lv3','lv4','lv5','lv6','lv7','over','newday','screwIn','screwOut','wiggle','pop','tink','tink2','slip','backIn','pass','passLand'];
     const idle=window.requestIdleCallback||(f=>setTimeout(f,200));
-    const next=()=>{ const n=order.find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
+    // The sounds added from outside (roll effects, landings, rainbow, pause) come right after the ticks.
+    const next=()=>{ const n=order.slice(0,4).concat(ADDED,order.slice(4)).find(k=>!RAW[k]); if(!n) return; if(!animating) RAW[n]=SOUNDS[n](); idle(next,{timeout:2000}); };
     idle(next,{timeout:2000});
   })();
   // Play right after a tap that may be the one unlocking sound (Settings test), once the browser allows it.
   function playSoon(name){ unlockAudio(); if(actx) actx.resume().then(()=>play(name,true)).catch(()=>{}); }
+  /* Sounds that come many at a time during a roll (ticks, share-bar clicks, effect sounds) are dropped while the
+     audio is off, not saved: saved up, they all played at once when it came back. */
+  const RAPID=/^(tick|barTick|barSnap|fx_|rb_(tw|pulse|glint))/;
   function play(name,force,rate){
     if(!(snd.on||force)||!actx) return;
     if(snd.silent&&silentEl&&silentEl.paused) applySilent(false);
     if(actx.state!=='running'){
       // Try to bring it back and play once it is; ticks are dropped so they don't arrive in a burst.
-      if(!name.startsWith('tick')){ applySilent(false); actx.resume().then(()=>{ if(actx.state==='running') play(name,force); }).catch(()=>{}); }
+      if(!RAPID.test(name)){ applySilent(false); actx.resume().then(()=>{ if(actx.state==='running') play(name,force); }).catch(()=>{}); }
       else actx.resume().catch(()=>{}); // ticks aren't saved for later, but still wake the sound so the next ones play
       return;
     }
@@ -1384,7 +1388,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   window.__screwSnd=name=>play(name);
   window.__frostSnd=(name,rate)=>play(name,false,rate);
   // Sounds made outside this block (roll effects, landings, rainbow, pause) are added here and play like the rest.
-  window.__addSound=(name,make)=>{ if(!SOUNDS[name]) SOUNDS[name]=make; };
+  window.__addSound=(name,make)=>{ if(!SOUNDS[name]){ SOUNDS[name]=make; ADDED.push(name); } };
   window.__playSound=(name,rate)=>play(name,false,rate);
   window.__bloomSnd=i=>play('bloom'+i);
   function start(mode){ state.run={mode,start:Date.now()}; save(); play(spendSnd('start',mode)); render(); }
