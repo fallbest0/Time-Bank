@@ -1398,13 +1398,25 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const totStr=ms=>'= '+(ms>0?'-':'')+fmtSec(Math.abs(ms)/1000);
   function logRows(){
     const rows=state.log.map((e,i)=>({...e,i}));
+    if(edAnim){ // an edit is landing: the entry, its block on the timeline and the later totals move from the old values with the roll
+      const A=edAnim, q=1-A.p;
+      for(const r of rows){ if(r.i===A.i){ r.d=A.d1+(A.d0-A.d1)*q; if(A.b1) r.b=A.b1+(A.b0-A.b1)*q; if(A.r1!=null) r.ran=A.r1+(A.r0-A.r1)*q; }
+        if(r.i>=A.i&&r.i<=A.last&&typeof r.tot==='number') r.tot-=A.diff*q; } }
     if(state.run){ const r=state.run, k=r.mode==='add'||r.mode==='other'||r.mode==='game'?r.mode:'sub';
       rows.push({k:'live',m:k,a:r.start,d:delta(r.mode,runMs(r)),early:!!r.early}); }
     return rows;
   }
   /* Edit a log entry: tap a timer or an entered amount to change how long it was. The total, the time used today and
      every later entry's total move by the difference (up to a reset or Set counter, after which the total didn't depend on it). */
-  let editI=-1;
+  let editI=-1, edAnim=null;
+  // The log follows the counter's roll exactly (like the times under the buttons): progress = how far the shown number has got.
+  function edRun(A){ edAnim=A; const t0=performance.now();
+    const step=now=>{ if(edAnim!==A) return; let p;
+      if(A.from!==A.to&&animating){ const d=window.__disp||0; p=Math.max(0,Math.min(1,(d-A.from)/(A.to-A.from))); }
+      else { const k=Math.min(1,(now-t0)/700); p=animating?0:k<1?1-Math.pow(1-k,3):1; if(A.from!==A.to&&!animating&&now-t0<120) p=0; }
+      A.p=p; renderLog(true);
+      if(p<1&&now-t0<6000) requestAnimationFrame(step); else { edAnim=null; renderLog(true); } };
+    A.p=0; renderLog(true); requestAnimationFrame(step); }
   const rateOf=m=>Math.abs(delta(m,3600000))/3600000;
   const edMs=e=>e.k==='timer'?(e.ran!=null?e.ran:e.b-e.a):Math.round(Math.abs(e.d)/rateOf(e.m)/1000)*1000;
   function editHtml(e){ const t=Math.round(edMs(e)/1000), v=n=>n?String(n):'';
@@ -1422,12 +1434,17 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(ms===null){ edPreview(box); return; }
     if(e.k==='timer'&&e.a+ms>Date.now()){ note.textContent='It can’t have run past now: at most '+fmtSec(Math.floor((Date.now()-e.a)/1000))+'.'; return; }
     const nd=delta(e.m,ms), diff=nd-e.d;
+    editI=-1;
     if(diff){ holdUsed(); state.used[e.m]=Math.max(0,state.used[e.m]+Math.abs(nd)-Math.abs(e.d));
+      const A={i,diff,d0:e.d,d1:nd,b0:e.b,b1:e.k==='timer'?e.a+ms:0,r0:e.k==='timer'?(e.ran!=null?e.ran:e.b-e.a):null,r1:e.k==='timer'?ms:null,last:i,from:0,to:0};
       e.d=nd; if(e.k==='timer'){ e.ran=ms; e.b=e.a+ms; } e.ed=true; e.tot+=diff;
-      let later=true; for(let j=i+1;j<state.log.length;j++){ const x=state.log[j]; if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=diff; }
-      if(later){ const old=state.total; state.total+=diff; state.base+=diff; animate(Math.trunc(old/1000),Math.trunc(state.total/1000),e.m); }
-      save(); renderUsed(); play(spendSnd('enter',e.m)); }
-    editI=-1; renderLog(true); }
+      let later=true, j=i+1; for(;j<state.log.length;j++){ const x=state.log[j]; if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=diff; }
+      A.last=j-1;
+      save(); renderUsed(); play(spendSnd('enter',e.m));
+      if(later){ const old=state.total; state.total+=diff; state.base+=diff; save(); A.from=-Math.trunc(old/1000); A.to=-Math.trunc(state.total/1000); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),e.m); }
+      else shareFrom=null, renderUsed();
+      edRun(A); return; }
+    renderLog(true); }
   $('logList').addEventListener('click',ev=>{ const box=ev.target.closest('.ledit');
     if(box){ if(ev.target.closest('.lesave')) edSave(box); else if(ev.target.closest('.lecancel')){ editI=-1; renderLog(true); } return; }
     const row=ev.target.closest('.lrow.ed'); if(!row) return; const i=+row.dataset.i; editI=editI===i?-1:i; renderLog(true);
