@@ -443,7 +443,7 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.3">v4.3</span>
+<span class="version" aria-label="Version 4.3.1">v4.3.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -2112,11 +2112,18 @@ function turned(S,f){ const v=[S%10,Math.floor(S/10)%6,Math.floor(S/60)%10,Math.
   keys.forEach((k,i)=>{ out[k]=v[i]+(carry?f:0); carry=carry&&v[i]===mx[i]; }); return out; }
 let cells=null, sig='', liveEl=null;
 function build(lv,P){ lv.textContent=''; const w=document.createElement('span'); w.className='sp'; const c={};
-  for(const p of P){ if(p.u||p.g){ const e=document.createElement('span'); e.className=p.u?'u':'gap'; if(p.u) e.textContent=p.u; w.appendChild(e); continue; }
+  const parts=[]; Object.defineProperty(c,'__parts',{value:parts}); // every piece, in order, so a new place can open up gradually
+  for(const p of P){ if(p.u||p.g){ const e=document.createElement('span'); e.className=p.u?'u':'gap'; if(p.u) e.textContent=p.u; w.appendChild(e); parts.push({el:e,p}); continue; }
     const cell=document.createElement('span'); cell.className='cell'; const faces=[], r=(0.625/Math.tan(Math.PI/p.base)).toFixed(3);
     for(let i=0;i<p.base;i++){ const fc=document.createElement('span'); fc.className='face'; fc.textContent=i; fc.style.transformOrigin='50% 50% -'+r+'em'; cell.appendChild(fc); faces.push(fc); }
-    c[p.k]={faces,base:p.base}; w.appendChild(cell); }
+    c[p.k]={faces,base:p.base}; w.appendChild(cell); parts.push({el:cell,p}); }
   lv.appendChild(w); return c; }
+// A place that is about to appear (the 1 of 10s, or "1m" at a minute) opens up as it rolls in, from no width to its full width,
+// instead of leaving a blank space beside the number for the whole second before it.
+function grow(c,cur0,prog){ const has=q=>cur0.some(x=>(q.k&&x.k===q.k)||(q.u&&x.u===q.u)); let prevNew=false;
+  for(const pt of c.__parts){ const q=pt.p, nw=q.g?prevNew:has(q)?false:true; prevNew=!!(q.u&&nw);
+    if(nw){ if(!pt.w){ pt.el.style.width=''; pt.w=pt.el.offsetWidth; } pt.el.style.width=(pt.w*prog).toFixed(2)+'px'; pt.el.style.overflow='hidden'; if(q.u) pt.el.style.opacity=prog.toFixed(3); pt.on=true; }
+    else if(pt.on){ pt.on=false; pt.el.style.width=pt.el.style.overflow=pt.el.style.opacity=''; } } }
 // Paused (or reopened while paused), the drums settle onto the whole number instead of staying between two, where both
 // numbers sit in the faded edges and the digit all but disappears; on resume they turn back into step. settle: 0 turning, 1 settled.
 let settle=null, settleAt=0;
@@ -2132,6 +2139,7 @@ function digits(lv,ms,paused,now){ const tot=Math.max(0,ms)/1000, S=Math.floor(t
   for(const k in cells){ const c=cells[k]; let x=v[k]; if(x===undefined) continue; x=((x%c.base)+c.base)%c.base;
     c.faces.forEach((fc,i)=>{ let d=i-x; if(d>c.base/2) d-=c.base; if(d<-c.base/2) d+=c.base; const a=-d*(360/c.base), o=lead&&lead.has(k)&&i===0?0:Math.max(0,1-Math.abs(d)); // only the number arriving and the one leaving show
       fc.style.transform=`rotateX(${a.toFixed(2)}deg)`; fc.style.opacity=o.toFixed(3); }); }
+  grow(cells,cur0,turn*(1-settle));
   return fmt(S); }
 let cells2=null, sig2='', liveEl2=null;
 // a second set of drums for the time-added amount
@@ -2149,6 +2157,7 @@ function digits2(lv,ms,paused,now){ const tot=Math.max(0,ms)/1000, S=Math.floor(
   for(const k in cells2){ const c=cells2[k]; let x=v[k]; if(x===undefined) continue; x=((x%c.base)+c.base)%c.base;
     c.faces.forEach((fc,i)=>{ let d=i-x; if(d>c.base/2) d-=c.base; if(d<-c.base/2) d+=c.base; const a=-d*(360/c.base), o=lead&&lead.has(k)&&i===0?0:Math.max(0,1-Math.abs(d)); // only the number arriving and the one leaving show
       fc.style.transform=`rotateX(${a.toFixed(2)}deg)`; fc.style.opacity=o.toFixed(3); }); }
+  grow(cells2,cur0,turn*(1-settle2));
   return fmt(S); }
 let cur=null, lastTxt='', lastLabel='', raf=0, settleT=0;
 function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mode:null;
