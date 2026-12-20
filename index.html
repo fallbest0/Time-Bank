@@ -443,7 +443,7 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.3.1">v4.3.1</span>
+<span class="version" aria-label="Version 4.3.2">v4.3.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1128,17 +1128,17 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   // Hue at a point across the box (0 = left edge, 1 = right edge).
   const rbHueAt=f=>(((rbHue-f*RB_SPAN)%360)+360)%360;
-  window.__rbHueAt=f=>rbHueAt(f);
+  window.__rbHueAt=f=>rbHueAt(f); // (Gold wraps this to turn everything gold, the rolling digits too)
   function paintRainbow(){
     const base=totalEl.style.color||'hsl(215 85% var(--l))', k=Math.round(rbMix*100);
     const col=h=>{ const c='hsl('+Math.round(h)+' 85% var(--l))'; return k>=100?c:'color-mix(in srgb,'+c+' '+k+'%,'+base+')'; };
     const box=totalEl.getBoundingClientRect();
     for(const el of rbParts){
       const r=el.getBoundingClientRect(); if(r.width<1) continue;
-      el.style.color=col(rbHueAt(((r.left+r.right)/2-box.left)/box.width));
+      el.style.color=col(window.__rbHueAt(((r.left+r.right)/2-box.left)/box.width));
     }
     const stops=[];
-    for(let i=0;i<=10;i++) stops.push(col(rbHueAt(i/10))+' '+(i*10)+'%');
+    for(let i=0;i<=10;i++) stops.push(col(window.__rbHueAt(i/10))+' '+(i*10)+'%');
     // The box has a faint moving rainbow inside, over its card color; the full rainbow is the border.
     totalEl.style.borderColor='transparent';
     totalEl.style.background='linear-gradient(90deg,'+rbStops(Math.round(16*window.LVM(3)*rbMix))+') padding-box,linear-gradient(var(--card),var(--card)) padding-box,linear-gradient(90deg,'+stops.join(',')+') border-box';
@@ -1164,7 +1164,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   // Rainbow color stops across the box, at a given strength (0-100%).
   function rbStops(alpha){
     const out=[];
-    for(let i=0;i<=10;i++){ const c='hsl('+Math.round(rbHueAt(i/10))+' 85% var(--l))'; out.push((alpha<100?'color-mix(in srgb,'+c+' '+alpha+'%,transparent)':c)+' '+(i*10)+'%'); }
+    for(let i=0;i<=10;i++){ const c='hsl('+Math.round(window.__rbHueAt(i/10))+' 85% var(--l))'; out.push((alpha<100?'color-mix(in srgb,'+c+' '+alpha+'%,transparent)':c)+' '+(i*10)+'%'); }
     return out.join(',');
   }
   const rbCard=document.querySelector('main'), rbHalo=document.createElement('div');
@@ -1174,7 +1174,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const s=document.createElement('span'); s.className='tw'; s.textContent='\u2726'; s.setAttribute('aria-hidden','true');
     const side=Math.random(), x=Math.random()*100;
     s.style.left=(side<.5?x:(side<.75?-6:102))+'%'; s.style.top=(side<.5?(Math.random()<.5?-14:104):Math.random()*100)+'%';
-    s.style.color='hsl('+Math.round(rbHueAt(x/100))+' 90% 70%)'; totalEl.appendChild(s);
+    s.style.color='hsl('+Math.round(window.__rbHueAt(x/100))+' 90% 70%)'; totalEl.appendChild(s);
     s.animate([{opacity:0,transform:'scale(.2) rotate(0deg)'},{opacity:1,transform:'scale(1) rotate(45deg)',offset:.4},{opacity:0,transform:'scale(.2) rotate(90deg)'}],{duration:1100,easing:'ease-out'}).onfinish=()=>s.remove();
   }
   // Entrance burst: the first moment the counter goes past -1h, the box pops, a rainbow ring
