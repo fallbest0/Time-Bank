@@ -431,11 +431,19 @@ body.lit.paused .lit-ring,body.lit.paused .lit-amb *,body.lit.paused .lit-amb::b
 .sp .u{display:inline-block;height:1.25em;line-height:1.25em;font-size:.72em;margin:0 .08em 0 .02em;opacity:.8}
 .sp .gap{display:inline-block;width:.28em}
 @media (prefers-reduced-motion: reduce){.lit-ring,.lit-amb,.lit-ink{display:none}.lit-pop{animation:none}body.lit.paused #idle button.act.on .live{animation:none;opacity:.6}}
+
+/* v4.3: the running timer (and, for Offline and Game, the time it adds) sits on a dark pill with a thin edge in the type's colour */
+#idle button.act.on .live .sp,#idle button.act.on .gain{background:rgba(0,0,0,.42);border-radius:999px;padding:.12em .55em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
+body.lit #idle button.act.on .live{color:color-mix(in srgb,var(--c) 65%,#fff)}
+body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
+#idle button.act .gain .gd,#idle button.act .gain .sg{position:relative;top:.31em} /* the amount's digits sit in the middle of their pill, level with the timer's */
+:root:not([data-theme="dark"]) #idle button.act.on .live .sp,:root:not([data-theme="dark"]) #idle button.act.on .gain{background:rgba(255,255,255,.75)}
+:root:not([data-theme="dark"]) body.lit #idle button.act.on .live{color:color-mix(in srgb,var(--c) 80%,#000)}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.2.1">v4.2.1</span>
+<span class="version" aria-label="Version 4.3">v4.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1640,6 +1648,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     save(); renderUsed(); play(spendSnd('enter',mode));
     animate(Math.trunc(old/1000),Math.trunc(state.total/1000),mode);
     mH.value=mM.value=mS.value='';
+    mPanel.hidden=true; mToggle.setAttribute('aria-expanded',false); if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); // close the menu right away, so the roll can be seen
     mNote.textContent=(mode==='add'?'Took off ':mode==='game'?'Game added ':mode==='other'?'Offline added ':'Added ')+fmtSec(Math.abs(d)/1000)+'.';
   }
   [mH,mM,mS].forEach(el=>el.addEventListener('input',mPreview));
@@ -2152,9 +2161,11 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
   let busy=!cols(ids.indexOf(on),now);
   if(on){ const b=btn(on); lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='other'||on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
       // beside the timer, the two centred together, so the button stays the same size as the others
-      const lv=b.querySelector('.live'), sp=lv.firstElementChild||lv, gw=g.offsetWidth, tw=sp.offsetWidth, gap=10, x0=(b.clientWidth-(tw+gap+gw))/2;
+      const lv=b.querySelector('.live'); lv.style.fontSize=''; let sp=lv.firstElementChild||lv, gw=g.offsetWidth, tw=sp.offsetWidth; const gap=5, room=b.clientWidth-16;
+      if(tw+gap+gw>room){ const k=Math.max(.7,(room-gap-gw)/tw); lv.style.fontSize=(1.3*k).toFixed(3)+'rem'; tw=sp.offsetWidth; } // a long time: the timer gets a little smaller so both fit
+      const x0=(b.clientWidth-(tw+gap+gw))/2;
       lv.style.transform='translateX('+(x0-(b.clientWidth-tw)/2).toFixed(1)+'px)';
-      g.style.translate=(x0+tw+gap).toFixed(1)+'px '+(lv.offsetTop+lv.offsetHeight/2-g.offsetHeight/2+1).toFixed(1)+'px'; }
+      g.style.translate=(x0+tw+gap).toFixed(1)+'px '+(()=>{ const br=b.getBoundingClientRect(), sr=sp.getBoundingClientRect(), sc=br.height/b.offsetHeight||1; return ((sr.top-br.top)/sc-b.clientTop+sr.height/sc/2-g.offsetHeight/2); })().toFixed(1)+'px'; }
     const label=NAMES[on]+' timer, '+lastTxt+(r.pausedAt?', paused':'')+'. Tap to stop.'; if(label!==lastLabel){ lastLabel=label; b.setAttribute('aria-label',label); }
     busy=true; }
   if(busy) raf=requestAnimationFrame(frame); }
