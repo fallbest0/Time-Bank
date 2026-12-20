@@ -163,12 +163,20 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .lrow .amt{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lrow .tot{text-align:right;color:var(--muted);font-size:.78rem;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .lrow.gray .what{color:var(--muted)}
+.lrow.ed{cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:8px;transition:background-color .2s}
+.lrow.ed:active,.lrow.ed.open{background:color-mix(in srgb,var(--text) 6%,transparent)}
+.ledit{margin:0 0 6px;animation:ledin .25s ease-out;border-bottom:1px solid var(--line)}
+@keyframes ledin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.lacts{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.lacts button{font:inherit;font-weight:700;font-size:.95rem;padding:9px 22px;border-radius:999px;cursor:pointer;border:1.5px solid var(--line);background:none;color:var(--text)}
+.lacts .lesave{background:var(--c);border-color:var(--c);color:var(--ct,#fff)}
 .lrow.live .what::after{content:' • running';color:#e53935;font-weight:700;font-size:.75rem;animation:lblink 1.2s infinite}
 @keyframes lblink{50%{opacity:.35}}
 @media (prefers-reduced-motion: reduce){.lrow.live .what::after{animation:none}}
 .c-add{background:#e0436e}.c-sub{background:#6a45e0}.c-other{background:#a48cf7}.c-game{background:#2ec4a6}.c-gray{background:var(--muted)}
 .t-add{color:#f0507f}.t-sub{color:#9775fa}.t-other{color:#b9a6ff}.t-game{color:#2ec4a6}
 .tl{position:relative;height:34px;border-radius:8px;background:var(--line);margin:4px 0;overflow:hidden}
+.tl i{will-change:width}
 .tl i{position:absolute;top:0;bottom:0;border-radius:3px;min-width:3px}
 .tl .mk{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:var(--text);border-radius:2px}
 .tl .mk.g{background:var(--muted);opacity:.8}
@@ -443,7 +451,7 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.3.2">v4.3.2</span>
+<span class="version" aria-label="Version 4.3.3">v4.3.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1390,11 +1398,68 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const signed=ms=>(ms>0?'−':'+')+fmtSec(Math.abs(ms)/1000); // shown flipped, like the counter
   const totStr=ms=>'= '+(ms>0?'-':'')+fmtSec(Math.abs(ms)/1000);
   function logRows(){
-    const rows=state.log.map(e=>({...e}));
+    const rows=state.log.map((e,i)=>({...e,i}));
+    if(edAnim){ // an edit is landing: the entry, its block on the timeline and the later totals move from the old values with the roll
+      const A=edAnim, q=1-A.p;
+      for(const r of rows){ if(r.i===A.i){ r.d=A.d1+(A.d0-A.d1)*q; if(A.b1) r.b=A.b1+(A.b0-A.b1)*(1-A.pb); if(A.r1!=null) r.ran=A.r1+(A.r0-A.r1)*q; }
+        if(r.i>=A.i&&r.i<=A.last&&typeof r.tot==='number') r.tot-=A.diff*q; } }
     if(state.run){ const r=state.run, k=r.mode==='add'||r.mode==='other'||r.mode==='game'?r.mode:'sub';
       rows.push({k:'live',m:k,a:r.start,d:delta(r.mode,runMs(r)),early:!!r.early}); }
     return rows;
   }
+  /* Edit a log entry: tap a timer or an entered amount to change how long it was. The total, the time used today and
+     every later entry's total move by the difference (up to a reset or Set counter, after which the total didn't depend on it). */
+  let editI=-1, edAnim=null;
+  // The log follows the counter's roll exactly (like the times under the buttons): progress = how far the shown number has got.
+  // Its block on the timeline grows or shrinks on its own smooth curve over the same time (gentle at both ends), with soft ratchet
+  // clicks that climb as it grows and fall as it shrinks, then a little settle.
+  const edEase=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
+  function edRun(A){ edAnim=A; const t0=performance.now(), D=Math.max(500,(A.from!==A.to&&!reduceMotion()?window.__rollDur:0)||700), grow=A.b1>A.b0; let clicks=0;
+    const step=now=>{ if(edAnim!==A) return; let p; const k=Math.min(1,(now-t0)/D); A.pb=edEase(k);
+      if(A.b1&&!reduceMotion()){ const n=Math.min(12,Math.floor(A.pb*12)); while(clicks<n){ clicks++; window.__playSound('logTick',Math.pow(2,(grow?clicks:12-clicks)/12*.9)); } if(k>=1&&clicks<13){ clicks=13; window.__playSound('logSettle'); } }
+      if(A.from!==A.to&&animating){ const d=window.__disp||0; p=Math.max(0,Math.min(1,(d-A.from)/(A.to-A.from))); }
+      else { const k=Math.min(1,(now-t0)/700); p=animating?0:k<1?1-Math.pow(1-k,3):1; if(A.from!==A.to&&!animating&&now-t0<120) p=0; }
+      A.p=p; renderLog(true);
+      if((p<1||k<1)&&now-t0<7000) requestAnimationFrame(step); else { edAnim=null; renderLog(true); } };
+    A.p=0; A.pb=0; renderLog(true); requestAnimationFrame(step); }
+  setTimeout(()=>{ const SR=44100; // the bar's sounds: a soft wooden click, and a low settle with a faint ring (added once the sound system is set up)
+    window.__addSound('logTick',()=>{ const o=new Float32Array(Math.round(.09*SR)); for(let i=0;i<o.length;i++){ const t=i/SR; o[i]=(Math.sin(6.283*1320*t)*.5+Math.sin(6.283*2650*t)*.18)*Math.exp(-t*70)*Math.min(1,t/.0015)*.32; } return o; });
+    window.__addSound('logSettle',()=>{ const o=new Float32Array(Math.round(.5*SR)); for(let i=0;i<o.length;i++){ const t=i/SR; o[i]=Math.sin(6.283*(170-40*t)*t)*Math.exp(-t*16)*.4*Math.min(1,t/.003)+Math.sin(6.283*1760*t)*Math.exp(-t*9)*.06; } return o; }); },0);
+  const rateOf=m=>Math.abs(delta(m,3600000))/3600000;
+  const edMs=e=>e.k==='timer'?(e.ran!=null?e.ran:e.b-e.a):Math.round(Math.abs(e.d)/rateOf(e.m)/1000)*1000;
+  function editHtml(e){ const t=Math.round(edMs(e)/1000), v=n=>n?String(n):'';
+    return '<div class="mpanel ledit" data-i="'+e.i+'" style="--c:'+({add:'#e0436e',sub:'#6a45e0',other:'#a48cf7',game:'#2ec4a6'}[e.m])+';--ct:'+({other:'#1d1440',game:'#062a24'}[e.m]||'#fff')+'"><p class="mtitle">'+(e.k==='timer'?'How long it ran':'Amount entered')+'</p>'+
+      '<div class="hm hms"><div><input class="leH" type="number" min="0" max="23" inputmode="numeric" placeholder="0" aria-label="Hours" value="'+v(Math.floor(t/3600))+'"><span aria-hidden="true">h</span></div>'+
+      '<div><input class="leM" type="number" min="0" max="59" inputmode="numeric" placeholder="0" aria-label="Minutes" value="'+v(Math.floor(t/60)%60)+'"><span aria-hidden="true">m</span></div>'+
+      '<div><input class="leS" type="number" min="0" max="59" inputmode="numeric" placeholder="0" aria-label="Seconds" value="'+v(t%60)+'"><span aria-hidden="true">s</span></div></div>'+
+      '<p class="mnote lenote" role="status"></p><div class="lacts"><button type="button" class="lecancel">Cancel</button><button type="button" class="lesave">Save</button></div></div>'; }
+  function edRead(box){ const g=c=>{ const x=box.querySelector(c).value; return x===''?0:parseInt(x,10); }; const h=g('.leH'), m=g('.leM'), sec=g('.leS');
+    if(!(h>=0&&h<=23&&m>=0&&m<=59&&sec>=0&&sec<=59)) return null; return (h*3600+m*60+sec)*1000; }
+  function edPreview(box){ const e=state.log[+box.dataset.i], ms=edRead(box), note=box.querySelector('.lenote'); if(!e) return;
+    if(ms===null){ note.textContent='Enter 0 to 23 hours, 0 to 59 minutes and 0 to 59 seconds.'; return; }
+    const nd=delta(e.m,ms); note.textContent=(e.d===nd?'No change.':'Changes it from '+signed(e.d)+' to '+signed(nd)+'.'); }
+  function edSave(box){ const i=+box.dataset.i, e=state.log[i], ms=edRead(box), note=box.querySelector('.lenote'); if(!e) return;
+    if(ms===null){ edPreview(box); return; }
+    if(e.k==='timer'&&e.a+ms>Date.now()){ note.textContent='It can’t have run past now: at most '+fmtSec(Math.floor((Date.now()-e.a)/1000))+'.'; return; }
+    const nd=delta(e.m,ms), diff=nd-e.d;
+    editI=-1;
+    if(diff){ holdUsed(); state.used[e.m]=Math.max(0,state.used[e.m]+Math.abs(nd)-Math.abs(e.d));
+      const A={i,diff,d0:e.d,d1:nd,b0:e.b,b1:e.k==='timer'?e.a+ms:0,r0:e.k==='timer'?(e.ran!=null?e.ran:e.b-e.a):null,r1:e.k==='timer'?ms:null,last:i,from:0,to:0};
+      e.d=nd; if(e.k==='timer'){ e.ran=ms; e.b=e.a+ms; } e.ed=true; e.tot+=diff;
+      let later=true, j=i+1; for(;j<state.log.length;j++){ const x=state.log[j]; if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=diff; }
+      A.last=j-1;
+      save(); renderUsed(); play(spendSnd('enter',e.m));
+      if(later){ const old=state.total; state.total+=diff; state.base+=diff; save(); A.from=-Math.trunc(old/1000); A.to=-Math.trunc(state.total/1000); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),e.m); }
+      else shareFrom=null, renderUsed();
+      edRun(A); return; }
+    renderLog(true); }
+  $('logList').addEventListener('click',ev=>{ const box=ev.target.closest('.ledit');
+    if(box){ if(ev.target.closest('.lesave')) edSave(box); else if(ev.target.closest('.lecancel')){ editI=-1; renderLog(true); } return; }
+    const row=ev.target.closest('.lrow.ed'); if(!row) return; const i=+row.dataset.i; editI=editI===i?-1:i; renderLog(true);
+    const nb=$('logList').querySelector('.ledit'); if(nb){ edPreview(nb); nb.scrollIntoView({block:'nearest',behavior:'smooth'}); } });
+  $('logList').addEventListener('keydown',ev=>{ const row=ev.target.closest&&ev.target.closest('.lrow.ed'); if(row&&(ev.key==='Enter'||ev.key===' ')){ ev.preventDefault(); row.click(); }
+    const box=ev.target.closest&&ev.target.closest('.ledit'); if(box&&ev.key==='Enter'&&ev.target.tagName==='INPUT'){ ev.preventDefault(); edSave(box); } });
+  $('logList').addEventListener('input',ev=>{ const box=ev.target.closest('.ledit'); if(box) edPreview(box); });
   function rowHtml(e){
     let cls='', bar='c-gray', what='', when=tOf(e.a), amt='', tot='', tcls='';
     const notes=[];
@@ -1403,9 +1468,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       when=e.k==='live'?'since '+tOf(e.a):tOf(e.a)+' – '+tOf(e.b);
       if(e.m==='other'&&e.k==='timer') notes.push('ran '+fmtSec(e.ran/1000));
       if(e.early) notes.push('started earlier');
+      if(e.ed) notes.push('edited');
       amt=signed(e.d); tot=e.k==='live'?'so far':totStr(e.tot);
       if(e.k==='live') cls=' live';
-    }else if(e.k==='enter'){ bar='c-'+e.m; tcls='t-'+e.m; what='Enter time · '+LNAME[e.m]; amt=signed(e.d); tot=totStr(e.tot); }
+    }else if(e.k==='enter'){ bar='c-'+e.m; tcls='t-'+e.m; what='Enter time · '+LNAME[e.m]; amt=signed(e.d); tot=totStr(e.tot); if(e.ed) notes.push('edited'); }
     else{ cls=' gray';
       if(e.k==='set'){ what='Set counter'; tot=totStr(e.tot); }
       else if(e.k==='zero'){ what='Reset to zero'; notes.push('was '+(e.prev>0?'-':'')+fmtSec(Math.abs(e.prev)/1000)); tot='= 0s'; }
@@ -1413,10 +1479,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       else if(e.k==='impossible'){ what='Reset'; notes.push((e.prev>0?'-':'')+fmtSec(Math.abs(e.prev)/1000)+' wasn’t possible by '+tOf(e.a)); tot='= 0s'; }
     }
     if(notes.length) when+=' · '+notes.join(' · ');
-    return '<div class="lrow'+cls+'"><div class="lbar '+bar+'"></div><div><div class="what">'+what+'</div><div class="when">'+when+'</div></div>'+
-      '<div><div class="amt '+tcls+'">'+amt+'</div><div class="tot">'+tot+'</div></div></div>';
+    const ed=(e.k==='timer'||e.k==='enter')&&e.i!==undefined; // timers and entered amounts can be edited: tap the row
+    return '<div class="lrow'+cls+(ed?' ed':'')+(ed&&e.i===editI?' open':'')+'"'+(ed?' data-i="'+e.i+'" role="button" tabindex="0" aria-expanded="'+(e.i===editI)+'" aria-label="'+what+', '+amt+'. Tap to edit."':'')+'><div class="lbar '+bar+'"></div><div><div class="what">'+what+'</div><div class="when">'+when+'</div></div>'+
+      '<div><div class="amt '+tcls+'">'+amt+'</div><div class="tot">'+tot+'</div></div></div>'+(ed&&e.i===editI?editHtml(e):'');
   }
-  function renderLog(){
+  function renderLog(force){
     const panel=$('logPanel'); if(!panel||panel.hidden) return;
     const now=Date.now(), m0=midnightStart(), H=3600000, rows=logRows();
     $('logDay').innerHTML='<b>Today</b> · '+new Date().toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
@@ -1429,7 +1496,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     let tl='', seen={};
     for(const e of rows){
       if(e.k==='timer'||e.k==='live'){ const b=e.k==='live'?now:e.b; seen[e.m]=1;
-        tl+='<i class="c-'+e.m+'" style="left:'+pos(e.a)+';width:'+((b-e.a)/(E-S)*100).toFixed(2)+'%"></i>'; }
+        const glow=edAnim&&edAnim.i===e.i?Math.sin(Math.PI*Math.min(1,edAnim.pb||0)):0; // the block being edited glows while it changes
+        tl+='<i class="c-'+e.m+'" style="left:'+pos(e.a)+';width:'+((b-e.a)/(E-S)*100).toFixed(3)+'%'+(glow>.01?';z-index:1;box-shadow:0 0 '+(10*glow).toFixed(1)+'px '+(2*glow).toFixed(1)+'px '+({add:'#e0436e',sub:'#6a45e0',other:'#a48cf7',game:'#2ec4a6'}[e.m])+';filter:brightness('+(1+.5*glow).toFixed(2)+')':'')+'"></i>'; }
       else if(e.k==='enter'){ seen.hand=1; tl+='<span class="mk" style="left:'+pos(e.a)+'"></span>'; }
       else if(e.k==='set'||e.k==='zero'||e.k==='impossible'){ seen.gray=1; tl+='<span class="mk g" style="left:'+pos(e.a)+'"></span>'; }
     }
@@ -1440,6 +1508,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     $('logLeg').innerHTML='<span style="--c:#e0436e">Short form</span><span style="--c:#6a45e0">Long form</span><span style="--c:#a48cf7">Offline</span><span style="--c:#2ec4a6">Game</span>'+
       (seen.hand?'<span style="--c:var(--text)">Entered by hand</span>':'')+(seen.gray?'<span style="--c:var(--muted)">Set or reset</span>':'');
     const shown=rows.filter(e=>logFilter==='all'||((e.k==='timer'||e.k==='live'||e.k==='enter')&&e.m===logFilter)).reverse();
+    if(!force&&editI>=0&&$('logList').querySelector('.ledit')) return; // the editor is open: leave the list as it is
     $('logList').innerHTML=shown.length?shown.map(rowHtml).join(''):'<p class="lempty">'+(logFilter==='all'?'Nothing yet today.':'No '+LNAME[logFilter]+' yet today.')+'</p>';
   }
 
@@ -1562,7 +1631,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
        going by the deeper end of the roll, so climbing out from deep below starts slow too. The ticks spread
        out by the same amount (up to 144ms apart), so they slow down with the digits. */
     const lvS=Math.max(0,Math.min(6,Math.floor(Math.max(from,to)/1800))), SLOWF=(!forceDur&&!reduce)?[1,1.15,1.3,1.5,1.75,2,2.4][lvS]:1;
-    dur*=SLOWF; tickGap=60*SLOWF;
+    dur*=SLOWF; tickGap=60*SLOWF; window.__rollDur=dur;
     const pw=clamp(Math.log(Math.max(D,2))/Math.log(dur/SETTLE),2,6);
     const ease=forceDur?(t=>t-Math.sin(2*Math.PI*t)/(2*Math.PI)):ACCEL?(t=>Math.pow(t,5)):(t=>1-Math.pow(1-t,pw)); // new day: steady, gentle at both ends
     /* Speed-up roll: start slow, speed up all the way to the target, hit it at full speed,
@@ -1914,9 +1983,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     setH.value=Math.floor(a/3600); setM.value=Math.floor(a/60)%60; setS.value=a%60; setNeg.checked=c<0;
   }
   const lBtn=$('logBtn'), lPanel=$('logPanel');
-  lBtn.onclick=()=>{ const open=lPanel.hidden; lPanel.hidden=!open; lBtn.setAttribute('aria-expanded',open); renderLog(); };
+  lBtn.onclick=()=>{ const open=lPanel.hidden; lPanel.hidden=!open; lBtn.setAttribute('aria-expanded',open); editI=-1; renderLog(true); };
   $('logChips').addEventListener('click',e=>{ const b=e.target.closest('button'); if(!b) return; logFilter=b.dataset.f;
-    for(const c of $('logChips').children) c.setAttribute('aria-pressed',c===b); renderLog(); });
+    for(const c of $('logChips').children) c.setAttribute('aria-pressed',c===b); editI=-1; renderLog(true); });
   sBtn.onclick=()=>{
     const open=sPanel.hidden; sPanel.hidden=!open; sBtn.setAttribute('aria-expanded',open);
     if(open){ fillSet(); setMsg.textContent=''; }
