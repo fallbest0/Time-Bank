@@ -447,11 +447,31 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 #idle button.act .gain .gd,#idle button.act .gain .sg{position:relative;top:.31em} /* the amount's digits sit in the middle of their pill, level with the timer's */
 :root:not([data-theme="dark"]) #idle button.act.on .live .sp,:root:not([data-theme="dark"]) #idle button.act.on .gain{background:rgba(255,255,255,.75)}
 :root:not([data-theme="dark"]) body.lit #idle button.act.on .live{color:color-mix(in srgb,var(--c) 80%,#000)}
+/* Undo pill, Delete in the log editor, Backup buttons, weekly recap */
+:root{--k-add:#e0436e;--k-sub:#6a45e0;--k-other:#a48cf7;--k-game:#2ec4a6;--k-z:#a39cb8}
+.ftoast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translate(-50%,0);z-index:60;display:flex;align-items:center;gap:14px;padding:11px 12px 11px 18px;border-radius:999px;background:#2a2539;color:var(--text);box-shadow:0 8px 28px rgba(0,0,0,.45);overflow:hidden;white-space:nowrap;font-size:.95rem}
+.ftoast::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c);flex:none;margin-right:-4px}
+.ftoast .fu{font:inherit;font-weight:800;border:none;background:var(--c);color:#fff;border-radius:999px;padding:7px 16px;cursor:pointer}
+.ftoast .fbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--c);transform-origin:left;opacity:.8}
+.fwk{display:block;margin:12px auto 4px;background:none;border:none;font:inherit;font-weight:700;color:var(--c-earn);cursor:pointer;padding:4px}
+.lacts .ledel{margin-right:auto;display:inline-flex;align-items:center;gap:6px;color:#f0507f!important;border-color:transparent!important;padding-left:10px!important}
+.fbtns{display:flex;gap:8px;justify-content:center}.fbtns .act{flex:1;max-width:170px}
+.frecap{position:fixed;inset:0;z-index:70;background:rgba(8,6,14,.72);display:flex;align-items:center;justify-content:center;padding:20px;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
+.frecap .rc{width:min(360px,100%);background:var(--card);border-radius:26px;padding:24px 20px 20px;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.frecap .rk{margin:0;color:var(--muted);font-size:.85rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.frecap .rh{margin:10px 0 14px;font-size:1.15rem}.frecap .rh b{font-size:2.6rem;display:block;line-height:1.05;background:linear-gradient(90deg,#9775fa,#2ec4a6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.frecap .rd{display:flex;justify-content:center;gap:9px;margin-bottom:18px}
+.frecap .rd i{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.75rem;font-weight:800;color:#fff}
+.frecap .rd i.u{background:#6a45e0}.frecap .rd i.d{background:#e0436e}.frecap .rd i.p{background:#a48cf7}.frecap .rd i.n{background:none;border:1.5px dashed var(--line);color:var(--muted)}
+.frecap .rs{display:grid;grid-template-columns:1fr 1fr;gap:14px 10px;margin-bottom:14px}
+.frecap .rs div{display:flex;flex-direction:column;gap:2px}.frecap .rs b{font-size:1.35rem;display:inline-flex;align-items:center;justify-content:center;gap:4px}.frecap .rs span{color:var(--muted);font-size:.85rem}
+.frecap .rs em{display:block;font-style:normal;font-weight:700;font-size:.8rem}.frecap em.g{color:#2ec4a6}.frecap em.b{color:#f0507f}
+.frecap .rq{color:var(--muted);margin:0 0 14px}.frecap .rok{width:100%}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.3.3">v4.3.3</span>
+<span class="version" aria-label="Version 4.3.4">v4.3.4</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1973,6 +1993,130 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     $('hPrev').onclick=()=>{ histWeek++; renderHist(); }; $('hNext').onclick=()=>{ if(histWeek>0){ histWeek--; renderHist(); } };
   }
   hBtn.onclick=()=>{ const open=hPanel.hidden; hPanel.hidden=!open; hBtn.setAttribute('aria-expanded',open); histWeek=0; histKey=''; renderHist(); };
+  /* ---------- Undo, delete a log entry, backup and restore, weekly recap ---------- */
+  const MK=(dur,f)=>{ const n=Math.floor(dur*44100), a=new Float32Array(n); for(let i=0;i<n;i++) a[i]=f(i/44100); return a; };
+  const ENV=(t,a,d)=>t<0?0:t<a?t/a:Math.exp(-(t-a)/d);
+  const BELL=(t,fr,d)=>t<0?0:ENV(t,.004,d)*(Math.sin(2*Math.PI*fr*t)*.6+Math.sin(2*Math.PI*fr*2.01*t)*.16*Math.exp(-t*6)+Math.sin(2*Math.PI*fr*3.02*t)*.06*Math.exp(-t*12));
+  let nz=1; const NOISE=()=>{ nz=(nz*16807)%2147483647; return nz/1073741823-1; };
+  setTimeout(()=>{
+    // Undo: a quick rewind, two chirps falling, then a soft landing
+    window.__addSound('fUndo',()=>MK(.5,t=>{ let v=0;
+      for(const o of [0,.11]){ const u=t-o; if(u>0&&u<.16) v+=Math.sin(2*Math.PI*(1300*u-2600*u*u))*ENV(u,.005,.05)*.35; }
+      const u=t-.24; if(u>0) v+=BELL(u,392,.12)*.5; return v; }));
+    window.__addSound('fToast',()=>MK(.25,t=>BELL(t,880,.05)*.25+BELL(t-.05,1175,.06)*.18));
+    // Delete: a soft crumple falling away
+    window.__addSound('fDel',()=>MK(.45,t=>{ const f=600*Math.exp(-t*5); let n=0; for(let k=0;k<3;k++) n+=NOISE(); return n*.07*ENV(t,.01,.08)*(.6+.4*Math.sin(2*Math.PI*f*t))+Math.sin(2*Math.PI*(420*t-300*t*t))*ENV(t,.005,.09)*.25; }));
+    // Backup saved: two notes up. Restored: three notes up
+    window.__addSound('fSaved',()=>MK(.7,t=>BELL(t,587.3,.18)*.4+BELL(t-.1,880,.3)*.4));
+    window.__addSound('fRestored',()=>MK(1,t=>BELL(t,523.3,.2)*.35+BELL(t-.1,659.3,.2)*.35+BELL(t-.2,784,.4)*.4));
+    // Weekly recap: a page turn and a soft shimmer
+    window.__addSound('fRecap',()=>MK(1.5,t=>{ let v=0; if(t<.18) v+=NOISE()*ENV(t,.03,.05)*.12;
+      [784,987.8,1174.7,1568].forEach((f,i)=>v+=BELL(t-.12-i*.07,f,.45)*.16); return v; }));
+  },0);
+
+  // Undo: for 6 seconds after a stop, an Enter time, an edit or a delete, the pill at the bottom can put everything back.
+  let undoSt=null, undoT=0;
+  const undoEl=document.createElement('div'); undoEl.className='ftoast'; undoEl.hidden=true; undoEl.setAttribute('role','status');
+  undoEl.innerHTML='<span class="ft"></span><button type="button" class="fu">Undo</button><i class="fbar"></i>'; document.body.appendChild(undoEl);
+  const NAMES={add:'Short form',sub:'Long form',other:'Offline',game:'Game'};
+  { const _st=start; start=function(mode){ if(!state.run){ undoSt=null; clearTimeout(undoT); undoHide(); } _st(mode); }; }
+  function undoSnap(){ return {s:JSON.stringify(state),t:state.total}; }
+  function undoShow(snap,text,mode){ undoSt={...snap,mode}; clearTimeout(undoT);
+    undoEl.querySelector('.ft').textContent=text; undoEl.hidden=false; undoEl.style.setProperty('--c',`var(--k-${mode||'z'})`);
+    undoEl.getAnimations().forEach(a=>a.cancel());
+    undoEl.animate([{transform:'translate(-50%,140%)',opacity:0},{transform:'translate(-50%,0)',opacity:1}],{duration:380,easing:'cubic-bezier(.2,1.3,.4,1)'});
+    const bar=undoEl.querySelector('.fbar'); bar.getAnimations().forEach(a=>a.cancel()); bar.animate([{transform:'scaleX(1)'},{transform:'scaleX(0)'}],{duration:6000,easing:'linear',fill:'forwards'});
+    setTimeout(()=>play('fToast'),150);
+    undoT=setTimeout(undoHide,6000); }
+  function undoHide(){ if(undoEl.hidden) return; undoEl.animate([{transform:'translate(-50%,0)',opacity:1},{transform:'translate(-50%,140%)',opacity:0}],{duration:280,easing:'ease-in'}).onfinish=()=>{ undoEl.hidden=true; }; }
+  undoEl.querySelector('.fu').onclick=()=>{ if(!undoSt) return; const u=undoSt; undoSt=null; clearTimeout(undoT); undoHide(); checkDay(); if(JSON.parse(u.s).day!==state.day) return;
+    const cur=state.total, prev=JSON.parse(u.s); for(const k of Object.keys(state)) delete state[k]; Object.assign(state,prev); save();
+    editI=-1; play('fUndo'); renderLog(true); renderUsed();
+    if(Math.trunc(cur/1000)!==Math.trunc(state.total/1000)) animate(Math.trunc(cur/1000),Math.trunc(state.total/1000),u.mode); else render();
+    if(window.__litWake) window.__litWake(); };
+  { const _stop=stop; stop=function(){ const r=state.run; if(!r) return _stop(); const sn=undoSnap(), m=r.mode, ran=runMs(r); _stop(); undoShow(sn,'Stopped '+NAMES[m]+' · '+fmtSec(ran/1000),m); }; }
+  { const _ap=mApply; mApply=function(mode){ const sn=undoSnap(), n=state.log.length; _ap(mode); if(state.log.length>n) undoShow(sn,'Entered '+NAMES[mode]+' · '+fmtSec(Math.abs(state.log[state.log.length-1].d)/(mode==='other'?OTHER_RATE:mode==='game'?GAME_RATE:1)/1000),mode); }; }
+  { const _es=edSave; edSave=function(box){ const sn=undoSnap(), e=state.log[+box.dataset.i], d0=e&&e.d; _es(box); if(e&&e.d!==d0) undoShow(sn,'Edited '+NAMES[e.m],e.m); }; }
+
+  // Delete: the log editor can remove an entry; the counter and the later totals follow.
+  { const _eh=editHtml; editHtml=function(e){ return _eh(e).replace('<button type="button" class="lecancel">','<button type="button" class="ledel" aria-label="Delete this entry"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Delete</button><button type="button" class="lecancel">'); }; }
+  $('logList').addEventListener('click',ev=>{ const del=ev.target.closest('.ledel'); if(!del) return; ev.stopPropagation();
+    const box=del.closest('.ledit'), i=+box.dataset.i, e=state.log[i]; if(!e) return; const sn=undoSnap();
+    const row=$('logList').querySelector('.lrow[data-i="'+i+'"]');
+    play('fDel');
+    const go=()=>{ const nd=0, diff=nd-e.d; holdUsed(); state.used[e.m]=Math.max(0,state.used[e.m]-Math.abs(e.d));
+      let later=true; for(let j=i+1;j<state.log.length;j++){ const x=state.log[j]; if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=diff; }
+      state.log.splice(i,1); editI=-1;
+      if(later){ const old=state.total; state.total+=diff; state.base+=diff; save(); renderLog(true); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),e.m); }
+      else { save(); renderLog(true); renderUsed(); }
+      undoShow(sn,'Deleted '+NAMES[e.m]+' · '+fmtSec(Math.abs(e.ran!=null?e.ran:e.d)/1000),e.m); };
+    if(reduceMotion()||!row){ go(); return; }
+    const parts=[row,box]; const h=parts.reduce((s,x)=>s+x.offsetHeight,0);
+    parts.forEach(x=>x.animate([{opacity:1,transform:'none',filter:'none'},{opacity:0,transform:'translateX(-40px) scale(.96)',filter:'blur(2px)'}],{duration:380,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'}));
+    setTimeout(go,400); },true);
+
+  // Backup and restore: the whole state saved to a file, and read back from one (Safari can clear a site's data).
+  { const sp=$('settings'), anchor=sp.querySelector('p.sep');
+    const wrap=document.createElement('div'); wrap.className='fbk';
+    wrap.innerHTML='<label class="sep">Backup</label><div class="fbtns"><button type="button" class="act setbtn" id="bkSave">Save a backup</button><button type="button" class="act setbtn" id="bkLoad">Restore</button></div>'
+      +'<input type="file" id="bkFile" accept="application/json,.json" hidden><p id="bkMsg" role="status"></p>';
+    while(wrap.firstChild) sp.insertBefore(wrap.firstChild,anchor);
+    const msg=$('bkMsg'); { let t=0; try{ t=+localStorage.getItem('timebank:backup')||0; }catch(e){}
+      const ago=t?Math.round((midnightStart()-new Date(t).setHours(0,0,0,0))/864e5):-1;
+      msg.textContent='Last backup: '+(t?ago<=0?'today':ago===1?'yesterday':ago+' days ago':'never')+'. Safari can clear saved website data, so a backup file keeps your streak and history safe.'; }
+    $('bkSave').onclick=()=>{ const d=new Date(), name='time-bank-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.json';
+      const data={app:'time-bank',saved:d.getTime(),state,theme:localStorage.getItem('timebank:theme'),sound:localStorage.getItem('timebank:sound')};
+      const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click(); a.remove();
+      try{ localStorage.setItem('timebank:backup',d.getTime()); }catch(e){}
+      msg.textContent='Saved '+name+'. Last backup: today.'; play('fSaved'); flashBtn($('bkSave')); };
+    $('bkLoad').onclick=()=>$('bkFile').click();
+    $('bkFile').onchange=async ev=>{ const f=ev.target.files[0]; ev.target.value=''; if(!f) return;
+      let data; try{ data=JSON.parse(await f.text()); }catch(e){ data=null; }
+      if(!data||data.app!=='time-bank'||!data.state||typeof data.state.total!=='number'){ msg.textContent='That file isn’t a Time Bank backup.'; return; }
+      const when=new Date(data.saved).toLocaleDateString([], {month:'short',day:'numeric'});
+      if(!confirm('Replace everything here with the backup from '+when+'? Streak: '+((data.state.streak||{}).cur||0)+' days.')) return;
+      localStorage.setItem(KEY,JSON.stringify(data.state)); if(data.theme) localStorage.setItem('timebank:theme',data.theme); if(data.sound) localStorage.setItem('timebank:sound',data.sound);
+      msg.textContent='Restored the backup from '+when+'.'; play('fRestored'); flashBtn($('bkLoad')); setTimeout(()=>location.reload(),1300); };
+    function flashBtn(b){ if(!reduceMotion()) b.animate([{transform:'scale(1)'},{transform:'scale(.94)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:420,easing:'ease-out'}); }
+  }
+
+  // Weekly recap: last week's days, Short form against the week before, what was earned, the best day and the streak.
+  function weekData(back){ const now=new Date(), mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)-7*back), by={}; for(const r of state.hist) by[r.d]=r;
+    const ds=[]; for(let i=0;i<7;i++){ const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i); ds.push({d,r:by[dayKey(d)]}); } return ds; }
+  function recapShow(){
+    const w=weekData(1), p=weekData(2), sum=(ds,k)=>ds.reduce((s,x)=>s+(x.r?(x.r.u[k]||0):0),0);
+    const up=w.filter(x=>x.r&&x.r.t<0).length, sf=sum(w,'add'), sfp=sum(p,'add'), earned=sum(w,'sub')+sum(w,'other')+sum(w,'game');
+    const best=w.filter(x=>x.r).sort((a,b)=>a.r.t-b.r.t)[0], diff=sf-sfp;
+    const dots=w.map(x=>'<i class="'+(!x.r?'n':x.r.t<0?'u':x.r.p?'p':'d')+'"><span>'+x.d.toLocaleDateString([], {weekday:'narrow'})+'</span></i>').join('');
+    const ov=document.createElement('div'); ov.className='frecap'; ov.innerHTML='<div class="rc" role="dialog" aria-label="Last week">'
+      +'<p class="rk">Last week · '+w[0].d.toLocaleDateString([], {month:'short',day:'numeric'})+' – '+w[6].d.toLocaleDateString([], {month:'short',day:'numeric'})+'</p>'
+      +'<p class="rh"><b>'+up+'</b> of 7 days above zero</p><div class="rd">'+dots+'</div>'
+      +'<div class="rs"><div><b style="color:#e0436e">'+hm(sf)+'</b><span>Short form'+(sfp?'<em class="'+(diff<=0?'g':'b')+'">'+(diff<=0?'↓ ':'↑ ')+hm(Math.abs(diff))+'</em>':'')+'</span></div>'
+      +'<div><b style="color:#9775fa">'+hm(earned)+'</b><span>Earned</span></div>'
+      +(best?'<div><b>'+balTxt(best.r.t)+'</b><span>Best day · '+best.d.toLocaleDateString([], {weekday:'short'})+'</span></div>':'')
+      +'<div><b>'+FLAME+' '+state.streak.cur+'</b><span>Streak now</span></div></div>'
+      +'<p class="rq">'+(diff<0?'Less Short form than the week before. That’s the goal.':up>=5?'A strong week. Keep it rolling.':'A new week starts today.')+'</p>'
+      +'<button type="button" class="act rok">Nice</button></div>';
+    document.body.appendChild(ov); play('fRecap');
+    const rc=ov.querySelector('.rc');
+    ov.animate([{opacity:0},{opacity:1}],{duration:300});
+    rc.animate([{transform:'translateY(40px) scale(.94)',opacity:0},{transform:'none',opacity:1}],{duration:520,easing:'cubic-bezier(.2,1.2,.4,1)'});
+    rc.querySelectorAll('.rd i').forEach((el,i)=>el.animate([{transform:'scale(0)'},{transform:'scale(1.25)',offset:.7},{transform:'scale(1)'}],{duration:380,delay:350+i*90,easing:'ease-out',fill:'backwards'}));
+    rc.querySelectorAll('.rs > div').forEach((el,i)=>el.animate([{transform:'translateY(10px)',opacity:0},{transform:'none',opacity:1}],{duration:400,delay:1000+i*110,easing:'ease-out',fill:'backwards'}));
+    ov.querySelector('.rok').onclick=()=>{ ov.animate([{opacity:1},{opacity:0}],{duration:250}).onfinish=()=>ov.remove(); };
+  }
+
+  // History links to last week's recap.
+  { const _rh=renderHist; renderHist=function(){ _rh(); if(hPanel.hidden||hPanel.querySelector('.fwk')||!weekData(1).some(x=>x.r)) return;
+      const el=document.createElement('button'); el.type='button'; el.className='fwk'; el.textContent='See last week’s recap';
+      hPanel.querySelector('.hnote').after(el); el.onclick=recapShow; }; }
+  // The recap shows itself once a week: the first time the app is opened in a new week, if last week has any saved days.
+  { const wk=()=>dayKey(weekData(0)[0].d);
+    const tryRecap=()=>{ if(state.recapWk===wk()) return; if(!weekData(1).some(x=>x.r)){ state.recapWk=wk(); save(); return; }
+      if(animating||document.querySelector('.frecap')){ setTimeout(tryRecap,800); return; }
+      state.recapWk=wk(); save(); recapShow(); };
+    setTimeout(tryRecap,1500); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(tryRecap,1500); }); }
+  $('stop').onclick=stop;
 
   // settings (hours + minutes)
   const maxH=$('maxH'), maxM=$('maxM'), sPanel=$('settings'), sBtn=$('settingsBtn');
