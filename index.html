@@ -471,7 +471,7 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.3.4">v4.3.4</span>
+<span class="version" aria-label="Version 4.3.5">v4.3.5</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1304,7 +1304,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     [...bar.children].forEach((el,i)=>{ const g=ghost.children[i], cs=getComputedStyle(el); g.style.background=cs.backgroundColor; g.style.color=cs.color; g.style.fontSize=cs.fontSize; g.style.filter=''; });
     ghost.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
     const op=bar.offsetParent, r=bar.getBoundingClientRect(), pr=op.getBoundingClientRect(), L=r.left-pr.left-op.clientLeft, T=r.top-pr.top-op.clientTop; // inside the card's border
-    Object.assign(ghost.style,{position:'absolute',left:L+'px',top:T+'px',width:r.width+'px',height:r.height+'px',margin:'0',zIndex:2});
+    Object.assign(ghost.style,{position:'absolute',left:L+'px',top:T+'px',width:r.width+'px',height:r.height+'px',zIndex:2});
+    ghost.style.setProperty('margin','0','important'); // the bar's own margin is !important in the v4 styles, and would push the copy down and right
     bar.offsetParent.appendChild(ghost);
     ndGhost={el:ghost,left:L,w:r.width,tot:null};
     shareHad=false;
