@@ -467,11 +467,19 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 .frecap .rs div{display:flex;flex-direction:column;gap:2px}.frecap .rs b{font-size:1.35rem;display:inline-flex;align-items:center;justify-content:center;gap:4px}.frecap .rs span{color:var(--muted);font-size:.85rem}
 .frecap .rs em{display:block;font-style:normal;font-weight:700;font-size:.8rem}.frecap em.g{color:#2ec4a6}.frecap em.b{color:#f0507f}
 .frecap .rq{color:var(--muted);margin:0 0 14px}.frecap .rok{width:100%}
+
+
+/* v4.4: a paused timer set aside while another one runs */
+#idle button.act .hold{display:none}
+body.lit #idle button.act.held{opacity:1!important;color:var(--text)!important;background:color-mix(in srgb,var(--c) 10%,transparent)!important;border:1.5px dashed color-mix(in srgb,var(--c) 75%,transparent)!important;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px}
+body.lit #idle button.act.held .hold{display:flex;align-items:center;gap:4px;font-size:.95rem;font-weight:800;color:color-mix(in srgb,var(--c) 70%,#fff);font-variant-numeric:tabular-nums;white-space:nowrap}
+body.lit #idle button.act.held .used{display:none}
+body.lit #idle button.act.held::before{transform:scale(.8);opacity:.6}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.3.5">v4.3.5</span>
+<span class="version" aria-label="Version 4.4">v4.4</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -950,7 +958,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     state.log=had?[{k:'midnight',a:midnightStart(),prev:state.total}]:[]; // the log keeps only today
     state.day=today(); state.total=0; state.used={add:0,sub:0,other:0,game:0};
     state.base=0; state.baseAt=midnightStart();
-    state.run=null;
+    state.run=null; state.held=null;
     save();
   }
 
@@ -1000,21 +1008,28 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       u.style.opacity=e; u.style.maxWidth=(e*.6)+'em';
       u.style.marginLeft=(.026*e)+'em'; u.style.marginRight=(.117*e)+'em';
     }
+    // From 1h the seconds shrink to a small raised pair beside the minutes, and their "s" goes, so the hours and minutes can be bigger.
+    { const v=pres.hO, e=v*v*(3-2*v), fs=1-.55*e;
+      for(const el of [sT.el,sO.el,sUnit]){ el.style.fontSize=fs+'em'; el.style.lineHeight='var(--u)'; el.style.alignSelf='flex-start'; el.style.marginTop=(.18*e/fs)+'em'; }
+      { sUnit.style.opacity=1-e; sUnit.style.maxWidth=((1-e)*.6)+'em'; sUnit.style.marginLeft=sUnit.style.marginRight=((1-e)*.05)+'em'; } }
     fitTotal();
   }
 
   /* With seconds the number can get wide (-99h 59m 59s). Shrink the text just enough to fit
      the card, and grow it back when the number gets shorter. Every size inside is in em,
      so the width scales with the font size and one measurement is enough. */
-  const baseSize=()=>Math.min(99,Math.max(64,innerWidth*.22)); // C: a bigger number, still shrunk to fit
+  const baseSize=()=>Math.min(99,Math.max(64,innerWidth*.22)); // the size the layout keeps room for
   function fitTotal(){
     const box=totalEl.parentElement, cs=getComputedStyle(box);
     const avail=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
     const f=parseFloat(totalEl.style.fontSize)||parseFloat(getComputedStyle(totalEl).fontSize);
     const em=totalEl.offsetWidth/f; // layout width: ignores the pulse and burst scaling
-    const next=Math.min(baseSize(),avail/em);
-    if(Math.abs(next-f)>.25) totalEl.style.fontSize=next+'px';
-    totalPx=Math.abs(next-f)>.25?next:f;
+    // v4.4: the number is as big as the width allows (up to 42% of the screen width), but the layout keeps only the
+    // usual room for it: the extra height is taken from the space above, so it still stands on its line and nothing below moves.
+    const big=Math.min(innerWidth*.42,190,avail/em), ref=baseSize(), h=parseFloat(getComputedStyle(totalEl).paddingTop)/f; // padding in em
+    if(Math.abs(big-f)>.25) totalEl.style.fontSize=big+'px';
+    totalEl.style.setProperty('margin-top',(24-(big-ref)*(1.15+2*h))+'px','important');
+    totalPx=Math.abs(big-f)>.25?big:f;
   }
   let totalPx=0; // the counter's font size, kept here so the blur doesn't have to measure it every frame
   addEventListener('resize',fitTotal);
@@ -1561,18 +1576,21 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     renderQuote();
     paint(Math.trunc(state.total/1000));
     setRemaining(liveTotal());
+    showRun();
+  }
+
+  function showRun(){
     const r=state.run; if(window.__litWake) window.__litWake();
     $('idle').hidden=!!r; $('running').hidden=!r;
     eToggle.hidden=!!r; if(r) eClose();
     if(r){
-      $('elapsed').textContent=fmtSec(runMs(r)/1000); $('running').classList.toggle('paused',!!r.pausedAt); $('pause').innerHTML=r.pausedAt?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 1.8v8.4a.8.8 0 0 0 1.2.7l6.6-4.2a.8.8 0 0 0 0-1.4L4.4 1.1a.8.8 0 0 0-1.2.7z"/></svg>Resume':'<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.8" height="9" rx="1"/><rect x="7.2" y="1.5" width="2.8" height="9" rx="1"/></svg>Pause';
+      $('pause').hidden=!!state.held; $('elapsed').textContent=fmtSec(runMs(r)/1000); $('running').classList.toggle('paused',!!r.pausedAt); $('pause').innerHTML=r.pausedAt?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 1.8v8.4a.8.8 0 0 0 1.2.7l6.6-4.2a.8.8 0 0 0 0-1.4L4.4 1.1a.8.8 0 0 0-1.2.7z"/></svg>Resume':'<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.8" height="9" rx="1"/><rect x="7.2" y="1.5" width="2.8" height="9" rx="1"/></svg>Pause';
       const mt=MODE_TEXT[r.mode]||MODE_TEXT.sub;
       $('mode').textContent=r.pausedAt?'Paused. Nothing counts until you resume.':mt[1]+(r.mode==='other'?' Earned '+fmtSec(runMs(r)*OTHER_RATE/1000)+' so far.':r.mode==='game'?' Earned '+fmtSec(runMs(r)*GAME_RATE/1000)+' so far.':'');
       statusEl.textContent=r.pausedAt?'Paused':mt[0];
     }else if(!state.total){ statusEl.textContent='Choose what you are doing to start.'; }
     else statusEl.textContent='Stopped';
   }
-
   // Each kind has its own sounds where they exist: Short form lower and falling, Offline soft nature sounds.
   const spendSnd=(name,mode)=>{ const k=name+(mode==='add'?'S':mode==='other'?'O':mode==='sub'?'L':mode==='game'?'G':''); return SOUNDS[k]?k:name; };
   window.__levelUp=lv=>play('lv'+lv);
@@ -1583,12 +1601,18 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   window.__playSound=(name,rate)=>play(name,false,rate);
   window.__bloomSnd=i=>play('bloom'+i);
   // While a timer runs, its button holds the timer: tapping it stops it, and tapping another type stops it and starts that one.
-  function start(mode){ let switched=false; if(state.run){ const same=state.run.mode===mode; stop(); if(same) return; switched=true; }
+  function start(mode){
+    // v4.4: a paused timer can be set aside while another type runs, and comes back (still paused) when that one stops
+    if(state.run&&state.run.pausedAt&&state.run.mode!==mode&&!state.held){ state.held=state.run; state.run={mode,start:Date.now()}; save();
+      play(spendSnd('start',mode)); play('fHold'); render(); if(window.__litWake) window.__litWake(); return; }
+    if(state.held&&state.held.mode===mode){ heldResume=true; if(state.run) stop(); heldResume=false; const r=state.run;
+      if(r&&r.pausedAt){ r.pausedMs=(r.pausedMs||0)+(Date.now()-r.pausedAt); delete r.pausedAt; setTimeout(()=>{ if(window.__pauseSnd) window.__pauseSnd('resume'); },350); save(); showRun(); render(); if(window.__litWake) window.__litWake(); } return; }
+    let switched=false; if(state.run){ const same=state.run.mode===mode; stop(); if(same) return; switched=true; }
     state.run={mode,start:Date.now()}; save();
     // after a switch the old timer's stop sound is still playing, so the new start sound waits a moment instead of landing on top of it
     if(switched) setTimeout(()=>play(spendSnd('start',mode)),380); else play(spendSnd('start',mode));
     render(); if(window.__litWake) window.__litWake(); }
-  window.__tbRun=()=>state.run;
+  window.__tbRun=()=>state.run; window.__tbHeld=()=>state.held; let heldResume=false;
 
   function stop(){
     checkDay();
@@ -1601,13 +1625,15 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     holdUsed();
     state.used[k]+=Math.abs(d); // Offline counts what it earned, not how long it ran
     state.total=next; state.run=null;
+    if(state.held){ state.run=state.held; state.held=null; if(!heldResume) setTimeout(()=>{ if(state.run&&state.run.pausedAt) play('fBack'); },650); }
+    const back=!!state.run;
     state.baseAt=Math.min(state.baseAt,r.start); // this timer could have moved it since it started
     logAdd({k:'timer',m:k,a:r.start,b:Date.now(),d,tot:next,ran:elapsed,early:!!r.early});
     save();
     play(spendSnd('stop',r.mode));
     window.__litStopped=Date.now(); if(window.__litWake) window.__litWake();
     renderUsed();
-    $('idle').hidden=false; $('running').hidden=true;
+    if(back) showRun(); else { $('idle').hidden=false; $('running').hidden=true; }
     animate(Math.trunc(old/1000),Math.trunc(next/1000),r.mode);
   }
 
@@ -1648,16 +1674,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
        the very last number always takes about SETTLE ms, and longer rolls get a little more time. */
     const D=Math.abs(to-from), SETTLE=900;
     let dur=reduce?300:(forceDur||(D===0?500:ACCEL?clamp(2000+500*Math.log10(D+1),2000,4000):clamp(2000+700*Math.log10(D+1),2000,5000))), t0=performance.now();
-    /* Frozen counter: from -30m, every 30 minutes further below zero makes the roll longer (up to 2.4x at -3h),
-       going by the deeper end of the roll, so climbing out from deep below starts slow too. The ticks spread
-       out by the same amount (up to 144ms apart), so they slow down with the digits. */
-    const lvS=Math.max(0,Math.min(6,Math.floor(Math.max(from,to)/1800))), SLOWF=(!forceDur&&!reduce)?[1,1.15,1.3,1.5,1.75,2,2.4][lvS]:1;
+    const SLOWF=1; // v4.4: rolls run at the same speed at any depth (they used to slow down below -30m)
     dur*=SLOWF; tickGap=60*SLOWF; window.__rollDur=dur;
     const pw=clamp(Math.log(Math.max(D,2))/Math.log(dur/SETTLE),2,6);
     const ease=forceDur?(t=>t-Math.sin(2*Math.PI*t)/(2*Math.PI)):ACCEL?(t=>Math.pow(t,5)):(t=>1-Math.pow(1-t,pw)); // new day: steady, gentle at both ends
     /* Speed-up roll: start slow, speed up all the way to the target, hit it at full speed,
        then bounce: the digits fly past, swing back, and settle in a couple of shrinking bounces. */
-    const BOUNCE=650*Math.sqrt(SLOWF); // a slower roll settles a little more slowly too
+    const BOUNCE=650*Math.sqrt(SLOWF);
     let tickAt=Math.floor(from), hit=false;
     for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
     function frame(now){
@@ -2015,6 +2038,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       [784,987.8,1174.7,1568].forEach((f,i)=>v+=BELL(t-.12-i*.07,f,.45)*.16); return v; }));
   },0);
 
+  setTimeout(()=>{ window.__addSound('fHold',()=>MK(.6,t=>BELL(t,659.3,.12)*.22+BELL(t-.08,493.9,.2)*.2));
+    window.__addSound('fBack',()=>MK(1,t=>BELL(t,493.9,.18)*.3+BELL(t-.12,659.3,.35)*.32)); },0);
   // Undo: for 6 seconds after a stop, an Enter time, an edit or a delete, the pill at the bottom can put everything back.
   let undoSt=null, undoT=0;
   const undoEl=document.createElement('div'); undoEl.className='ftoast'; undoEl.hidden=true; undoEl.setAttribute('role','status');
@@ -2269,7 +2294,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(inner) inner.style.opacity=vis?(1-s7).toFixed(3):'';
       if(!vis){ g.style.display='none'; return; } g.style.display='';
       const it=g.firstChild, ch=String(vals[i]); if(it.textContent!==ch) it.textContent=ch;
-      Object.assign(g.style,{left:el.offsetLeft+'px',top:el.offsetTop+'px',width:el.offsetWidth+'px',height:el.offsetHeight+'px',lineHeight:getComputedStyle(el.querySelector('i')).lineHeight,color:(k10=>k10>.002?'color-mix(in srgb,'+(el.style.color||getComputedStyle(el).color)+' '+Math.round(100-k10*92)+'%,#e9b335)':el.style.color||getComputedStyle(el).color)(window.LVM?window.LVM(10):0),opacity:s7.toFixed(3),transform:el.style.transform||'',willChange:'transform'});
+      Object.assign(g.style,{fontSize:el.style.fontSize?getComputedStyle(el).fontSize:'',left:el.offsetLeft+'px',top:el.offsetTop+'px',width:el.offsetWidth+'px',height:el.offsetHeight+'px',lineHeight:getComputedStyle(el.querySelector('i')).lineHeight,color:(k10=>k10>.002?'color-mix(in srgb,'+(el.style.color||getComputedStyle(el).color)+' '+Math.round(100-k10*92)+'%,#e9b335)':el.style.color||getComputedStyle(el).color)(window.LVM?window.LVM(10):0),opacity:s7.toFixed(3),transform:el.style.transform||'',willChange:'transform'});
       // The light is its own band that fades out fully before it leaves the digit, over the metal that stays still,
       // so the loop starts again while it is out of sight (one gradient for both left a visible jump at the restart).
       const p=((t*.45+i*.13)%2.1-.5)*100;
@@ -2286,7 +2311,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
 (()=>{ /* v4.1: the timer lives in the button you pressed (styles in "v4.1" above) */
 const ids=['add','sub','other','game'], btn=m=>document.getElementById(m), idle=document.getElementById('idle');
 const rm=matchMedia('(prefers-reduced-motion: reduce)');
-for(const m of ids){ const s=document.createElement('span'); s.className='live'; s.setAttribute('aria-hidden','true'); btn(m).appendChild(s);
+for(const m of ids){ const hd=document.createElement('span'); hd.className='hold'; hd.setAttribute('aria-hidden','true'); btn(m).appendChild(hd); const s=document.createElement('span'); s.className='live'; s.setAttribute('aria-hidden','true'); btn(m).appendChild(s);
   const g=document.createElement('span'); g.className='gain'; g.setAttribute('aria-hidden','true'); btn(m).appendChild(g); }
 // Offline and Game: beside the running timer, how much it will add to your total when you stop (Short and Long form are 1:1)
 const RATE=m=>{ let st={}; try{ st=JSON.parse(localStorage.getItem('timebank:v1'))||{}; }catch(e){} return m==='add'?-1:m==='sub'?1:m==='other'?(+st.offRate||.75):1/8; };
@@ -2298,7 +2323,7 @@ const NAMES={add:'Short form',sub:'Long form',other:'Offline',game:'Game'};
 // Grow and shrink: the column sizes are animated (a little overshoot, then settle).
 let fr=[1,1,1,1], from=fr, to=fr, t0=0, want=-1; const DUR=850;
 const ease=x=>{ const c1=1.5, c3=c1+1; return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2); };
-function cols(idx,now){ if(idx!==want){ want=idx; from=fr.slice(); to=ids.map((_,i)=>idx<0?1:(i===idx?5:1)); t0=now; if(rm.matches) t0=-1e9; }
+function cols(idx,now,hi=-1){ const key=idx*10+hi; if(key!==want){ want=key; from=fr.slice(); to=ids.map((_,i)=>idx<0?1:(i===idx?5:i===hi?2.6:1)); t0=now; if(rm.matches) t0=-1e9; }
   const k=Math.min(1,(now-t0)/DUR), e=k>=1?1:ease(k); fr=from.map((v,i)=>Math.max(.2,v+(to[i]-v)*e));
   if(k>=1&&idx<0){ idle.style.removeProperty('grid-template-columns'); return true; }
   idle.style.setProperty('grid-template-columns',fr.map(v=>v.toFixed(3)+'fr').join(' '),'important'); return k>=1; }
@@ -2381,7 +2406,12 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
       if(!on){ document.body.classList.add('settling'); clearTimeout(settleT); settleT=setTimeout(()=>document.body.classList.remove('settling'),640); } }
     if(on){ const b=btn(on); b.classList.add('on'); if(!rm.matches) decorate(b,on); }
     cur=on; lastTxt=''; cells=null; settle=null; cells2=null; settle2=null; }
-  let busy=!cols(ids.indexOf(on),now);
+  const H=window.__tbHeld&&window.__tbHeld(), hm=H?H.mode:null;
+  for(const m of ids){ const b=btn(m), was=b.classList.contains('held'), is=m===hm; if(was!==is){ b.classList.toggle('held',is);
+      if(is&&!rm.matches) b.animate([{transform:'scale(.9)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:500,easing:'ease-out'});
+      if(!is&&was&&m===on&&!rm.matches) b.animate([{filter:'brightness(1.6)'},{filter:'none'}],{duration:700,easing:'ease-out'}); }
+    if(is){ const t=fmt(Math.floor(runMs(H)/1000)), hd=b.querySelector('.hold'); if(hd.dataset.t!==t){ hd.dataset.t=t; hd.innerHTML='<svg viewBox="0 0 12 12" width=".8em" height=".8em" aria-hidden="true"><rect x="2.5" y="2" width="2.6" height="8" rx=".8" fill="currentColor"/><rect x="6.9" y="2" width="2.6" height="8" rx=".8" fill="currentColor"/></svg> '+t; } b.setAttribute('aria-label',NAMES[m]+' timer set aside, paused at '+fmt(Math.floor(runMs(H)/1000))+'. Tap to resume it.'); } }
+  let busy=!cols(ids.indexOf(on),now,ids.indexOf(hm));
   if(on){ const b=btn(on); lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='other'||on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
       // beside the timer, the two centred together, so the button stays the same size as the others
       const lv=b.querySelector('.live'); lv.style.fontSize=''; let sp=lv.firstElementChild||lv, gw=g.offsetWidth, tw=sp.offsetWidth; const gap=5, room=b.clientWidth-16;
@@ -2426,12 +2456,20 @@ const feath=[]; for(let k=0;k<260;k++){ const x=R(), y=R(), a=-Math.PI/2+(R()-.5
 const snd=n=>{ if(window.__screwSnd) window.__screwSnd(n); };
 const fsnd=(n,r)=>{ if(window.__frostSnd) window.__frostSnd(n,r); };
 const digits=()=>[...box.children].filter(e=>e.classList&&e.classList.contains('digit')&&e.offsetWidth>2);
+// v4.4: glitch shake. Each digit jumps up, down, left and right on its own for a moment; the frost and icicles follow.
+const reduceM=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+let gEnd=0, gLast=0, gAmp=1, gOn=false, nextG=0, gMax=0, gPend=false, gLand=0;
+function glitch(sec,amp){ gEnd=performance.now()+sec*1000; gAmp=amp; gLast=0; if(window.__playSound) window.__playSound('fGlitch',.9+Math.random()*.25); }
+setTimeout(()=>{ if(window.__addSound) window.__addSound('fGlitch',()=>{ const n=Math.floor(.5*44100), a=new Float32Array(n); let z=7, hold=0, v=0;
+  for(let i=0;i<n;i++){ const t=i/44100; if(hold--<=0){ z=(z*16807)%2147483647; v=(z/1073741823-1); hold=20+((z>>3)%140); }
+    const gate=(Math.floor(t*38)%3!==1)?1:.15, env=Math.min(1,t/.005)*Math.exp(-t*5.5);
+    a[i]=(Math.sign(v)*.6+v*.4)*gate*env*.22+Math.sin(2*Math.PI*(180+900*Math.abs(v))*t)*env*.05; } return a; }); },0);
 function visibleChar(el){ const r=el.getBoundingClientRect(), cy=r.top+r.height/2; let best=null, bd=1e9;
   for(const i of el.querySelectorAll('.strip i')){ const q=i.getBoundingClientRect(), d=Math.abs(q.top+q.height/2-cy); if(d<bd){ bd=d; best=i; } } return best; }
 function glyph(ctx,el,ox,oy,mode){ const i=visibleChar(el); if(!i||!i.textContent.trim()) return null; const st=getComputedStyle(i);
   ctx.font=st.fontWeight+' '+st.fontSize+' FigtreeNum,'+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   const m=ctx.measureText(i.textContent), A=m.fontBoundingBoxAscent, Dn=m.fontBoundingBoxDescent, H=el.offsetHeight, W=el.offsetWidth;
-  const x=ox+el.offsetLeft+W/2, base=oy+el.offsetTop+(H-(A+Dn))/2+A;
+  const x=ox+el.offsetLeft+W/2+(el.__jx||0), base=oy+el.offsetTop+(H-(A+Dn))/2+A+(el.__jy||0);
   if(mode==='fill') ctx.fillText(i.textContent,x,base); else if(mode==='stroke') ctx.strokeText(i.textContent,x,base);
   return {x,base,W,fs:parseFloat(st.fontSize),ch:i.textContent,font:ctx.font}; }
 // Where each glyph's bottom edge really is: scanned once per digit and size, so icicles hang from the ink itself.
@@ -2488,7 +2526,19 @@ function frame(now){ const dt=last?Math.min(.05,(now-last)/1000):0; last=now; co
   }
   // ---------- Frost: digits + icicles ----------
   const lv=disp<=-1800?Math.min(6,Math.floor(-disp/1800)):0;
-  if(ready&&lv>lastLv) fsnd('frost',1.08-.05*lv); lastLv=lv;
+  if(ready&&lv>lastLv){ fsnd('frost',1.08-.05*lv); if(lv>gMax){ gMax=lv; gPend=true; } } lastLv=lv;
+  if(lv===0&&!window.__fx) gMax=0;
+  // the shake waits until the digits have landed, so it plays as the frost grows over them
+  if(gPend&&!window.__fx&&!gLand) gLand=now; if(window.__fx) gLand=0;
+  if(gPend&&gLand&&now-gLand>250){ gPend=false; gLand=0; glitch(.8,1.6); }
+  // v4.4: while frosted the digits shake all the time, harder the deeper you go; each new frost step adds a strong burst
+  { const deep=Math.max(0,Math.min(1,(-disp-1800)/9000)), base=reach>.003&&!reduceM()?(.25+.75*deep)*Math.min(1,reach*6):0;
+    const burst=now<gEnd?gAmp*Math.min(1,(gEnd-now)/250+.25):0, k=Math.max(base,burst), ds0=digits(), gap=burst?45:70-30*deep;
+    if(k>0&&now-gLast>gap){ gLast=now;
+      for(const el of ds0){ const fs=parseFloat(getComputedStyle(el).fontSize), big=R()<(.08+.12*deep+(burst?.1:0));
+        el.__jx=(R()-.5)*fs*(big?.22:.09)*k; el.__jy=(R()-.5)*fs*(big?.16:.07)*k; el.style.translate=el.__jx.toFixed(1)+'px '+el.__jy.toFixed(1)+'px'; } }
+    if(k===0&&gOn){ for(const el of ds0){ el.__jx=el.__jy=0; el.style.translate=''; } }
+    gOn=k>0; }
   const before=reach, target=lv/6; reach+=(target-reach)*Math.min(1,dt*(target>reach?1.6:1.3)); if(Math.abs(reach-target)<.001) reach=target;
   still+=((window.__fx?0:1)-still)*Math.min(1,dt*6);
   const ds=digits(), gl=[];
