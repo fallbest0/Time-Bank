@@ -475,11 +475,12 @@ body.lit #idle button.act.held{opacity:1!important;color:var(--text)!important;b
 body.lit #idle button.act.held .hold{display:flex;align-items:center;gap:4px;font-size:.95rem;font-weight:800;color:color-mix(in srgb,var(--c) 70%,#fff);font-variant-numeric:tabular-nums;white-space:nowrap}
 body.lit #idle button.act.held .used{display:none}
 body.lit #idle button.act.held::before{transform:scale(.8);opacity:.6}
+#total,#bar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.4">v4.4</span>
+<span class="version" aria-label="Version 4.4.1">v4.4.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -995,6 +996,21 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const pres={hT:0,hO:0,mT:0,mO:0,sT:0}, target={hT:0,hO:0,mT:0,mO:0,sT:0};
   let presReady=false, presRaf=0, presLast=0, rollSg=1;
   let lastQ=null, widthChanged=true;
+  let secShow=0, secWant=0, secRaf=0, secLast=0;
+  function secStep(now){ const dt=secLast?now-secLast:16; secLast=now; const d=secWant-secShow, r=dt/(reduceMotion()?1:380);
+    secShow=Math.abs(d)<=r?secWant:secShow+Math.sign(d)*r; applyPres(); if(secShow!==secWant) secRaf=requestAnimationFrame(secStep); else { secRaf=0; secLast=0; } }
+  function secSet(on){ if(secWant===(on?1:0)) return; secWant=on?1:0; window.__playSound(on?'secIn':'secOut'); if(!secRaf) secRaf=requestAnimationFrame(secStep); }
+  // Hold the number or its line to see the seconds; let go and they fold away. The short wait keeps taps and scrolls from opening them.
+  let holdId=null, holdT=0;
+  const holdEnd=ev=>{ if(holdId===null||(ev&&ev.pointerId!==undefined&&ev.pointerId!==holdId)) return; holdId=null; clearTimeout(holdT); secSet(false); };
+  document.addEventListener('pointerdown',ev=>{ if(holdId!==null||!target.hO||ev.button||ev.target.closest('button,input,a,label,.frecap')) return;
+    const t=totalEl.getBoundingClientRect(), b=$('bar').getBoundingClientRect();
+    if(ev.clientX<Math.min(t.left,b.left)-12||ev.clientX>Math.max(t.right,b.right)+12||ev.clientY<t.top-10||ev.clientY>b.bottom+12) return;
+    holdId=ev.pointerId; holdT=setTimeout(()=>secSet(true),130); });
+  for(const n of ['pointerup','pointercancel']) document.addEventListener(n,holdEnd);
+  addEventListener('blur',()=>holdEnd()); document.addEventListener('visibilitychange',()=>{ if(document.hidden) holdEnd(); });
+  // no text selection or long-press menu while holding
+  for(const n of ['selectstart','contextmenu']) document.addEventListener(n,ev=>{ if(holdId!==null) ev.preventDefault(); });
   function applyPres(){
     for(const [k,dg] of leads){
       const v=pres[k], e=v*v*(3-2*v); // smoothstep
@@ -1008,10 +1024,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       u.style.opacity=e; u.style.maxWidth=(e*.6)+'em';
       u.style.marginLeft=(.026*e)+'em'; u.style.marginRight=(.117*e)+'em';
     }
-    // From 1h the seconds shrink to a small raised pair beside the minutes, and their "s" goes, so the hours and minutes can be bigger.
-    { const v=pres.hO, e=v*v*(3-2*v), fs=1-.55*e;
-      for(const el of [sT.el,sO.el,sUnit]){ el.style.fontSize=fs+'em'; el.style.lineHeight='var(--u)'; el.style.alignSelf='flex-start'; el.style.marginTop=(.18*e/fs)+'em'; }
-      { sUnit.style.opacity=1-e; sUnit.style.maxWidth=((1-e)*.6)+'em'; sUnit.style.marginLeft=sUnit.style.marginRight=((1-e)*.05)+'em'; } }
+    // From 1h the seconds are hidden, so the hours and minutes can be bigger; holding the number slides them in at 60% size, centred.
+    { const v=pres.hO, e=v*v*(3-2*v), fs=1-.4*e, w=secShow*secShow*(3-2*secShow), q=1-e*(1-w), vT=pres.sT, eT=vT*vT*(3-2*vT);
+      for(const el of [sT.el,sO.el,sUnit]){ el.style.fontSize=fs+'em'; el.style.lineHeight='var(--u)'; el.style.alignSelf='center'; }
+      sT.el.style.width='calc(var(--dw) * '+eT*q+')'; sO.el.style.width='calc(var(--dw) * '+q+')'; sT.el.style.opacity=sO.el.style.opacity=q*q;
+      mUnit.style.marginRight=(parseFloat(mUnit.style.marginRight)*q)+'em';
+      sUnit.style.opacity=1-e; sUnit.style.maxWidth=((1-e)*.6)+'em'; sUnit.style.marginLeft=sUnit.style.marginRight=((1-e)*.05)+'em'; }
     fitTotal();
   }
 
@@ -2023,6 +2041,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const BELL=(t,fr,d)=>t<0?0:ENV(t,.004,d)*(Math.sin(2*Math.PI*fr*t)*.6+Math.sin(2*Math.PI*fr*2.01*t)*.16*Math.exp(-t*6)+Math.sin(2*Math.PI*fr*3.02*t)*.06*Math.exp(-t*12));
   let nz=1; const NOISE=()=>{ nz=(nz*16807)%2147483647; return nz/1073741823-1; };
   setTimeout(()=>{
+    window.__addSound('secIn',()=>MK(.35,t=>BELL(t,784,.05)*.3+BELL(t-.07,1174.7,.09)*.3));
+    window.__addSound('secOut',()=>MK(.35,t=>BELL(t,1174.7,.05)*.26+BELL(t-.07,784,.09)*.26));
     // Undo: a quick rewind, two chirps falling, then a soft landing
     window.__addSound('fUndo',()=>MK(.5,t=>{ let v=0;
       for(const o of [0,.11]){ const u=t-o; if(u>0&&u<.16) v+=Math.sin(2*Math.PI*(1300*u-2600*u*u))*ENV(u,.005,.05)*.35; }
