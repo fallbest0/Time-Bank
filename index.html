@@ -480,7 +480,7 @@ body.lit #idle button.act.held::before{transform:scale(.8);opacity:.6}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.4.1">v4.4.1</span>
+<span class="version" aria-label="Version 4.4.2">v4.4.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1699,7 +1699,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     /* Speed-up roll: start slow, speed up all the way to the target, hit it at full speed,
        then bounce: the digits fly past, swing back, and settle in a couple of shrinking bounces. */
     const BOUNCE=650*Math.sqrt(SLOWF);
-    let tickAt=Math.floor(from), hit=false;
+    // Ticks go with the last digit that can be seen: the seconds, or the minutes while the seconds are hidden (from 1h).
+    const secHidden=()=>target.hO===1&&secShow<.5, tickStep=(c,hid)=>hid?Math.floor((Math.abs(c)+1e-6)/60):Math.floor(c);
+    let tickHid=secHidden(), tickAt=tickStep(from,tickHid), hit=false;
     for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
     function frame(now){
       if(id!==rollId) return; // a newer roll took over
@@ -1723,8 +1725,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         totalEl.style.color='color-mix(in oklch, '+totalEl.style.color+', '+tint+' '+Math.round(amt*100)+'%)'; }
       // On impact the whole row jolts with the bounce (the last digit already rolls with it).
       if(acc){ const y=tb>0&&tb<1?(-bump*0.32).toFixed(3)+'em':''; for(const el of totalEl.children) if(el!==sO.el) el.style.translate=y?('0 '+y):''; }
-      // One small click each time the last digit moves on; spaced out (at most ~16 a second) so fast stretches don't buzz.
-      { const step=Math.floor(cur); if(step!==tickAt){ tickAt=step; const pr=Math.max(0,Math.min(1,e));
+      // One small click each time the last visible digit moves on; spaced out (at most ~16 a second) so fast stretches don't buzz.
+      { const hid=secHidden(); if(hid!==tickHid){ tickHid=hid; tickAt=tickStep(cur,hid); }
+        const step=tickStep(hid?base:cur,hid); if(step!==tickAt){ tickAt=step; const pr=Math.max(0,Math.min(1,e));
         // The ticks change pitch with the roll's progress: Long form and Offline climb an octave, Short form sinks a little, so each lands at the same place whatever the amount.
         play(spendSnd('tick',mode),false,mode==='game'?Math.pow(2,1.5*pr):mode==='add'?Math.pow(2,-.6*pr):mode==='sub'||mode==='other'?Math.pow(2,pr):1); } }
       // Growing percentage: follow the same speed as the color lean, strongest at impact, easing back in the bounce
