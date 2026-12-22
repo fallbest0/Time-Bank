@@ -481,11 +481,35 @@ body.lit #idle button.act.held::before{transform:scale(.8);opacity:.6}
 .mring svg{position:absolute;left:50%;top:59%;width:1.07em;height:1.07em;margin:-.535em;overflow:visible;opacity:0;pointer-events:none}
 .mring circle{fill:none;stroke:var(--text);stroke-width:2.6;stroke-linecap:round}
 .mring circle:first-child{opacity:.2}
+/* v4.5: the Offline sky above the number */
+.ocw{--sk:#d97a3c;--sk2:#f0a868;--skt:#a84f16;--skp:#8f4a0c;position:relative;z-index:0;height:120px;pointer-events:none}
+:root[data-theme="dark"] .ocw{--sk:#f0a868;--sk2:#ffdfb0;--skt:#f0a868;--skp:#ffd38a}
+.shelf{z-index:1}
+.oci{position:absolute;left:50%;top:0;width:390px;height:120px;margin-left:-195px;transform:scale(var(--sc,1));transform-origin:50% 100%;text-align:center}
+.ocw > .oci > svg{position:absolute;left:0;top:0;overflow:visible}
+.ocw .lb{position:absolute;left:0;right:0;top:0;font-size:.85rem;line-height:1.25;font-weight:600;color:var(--skt)}
+#ocn{position:absolute;left:0;right:0;top:17px;display:flex;justify-content:center;font-size:46px;color:var(--sk)}
+.ocw .t{fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.ocw .p{fill:none;stroke:url(#arcg);stroke-width:3.5;stroke-linecap:round}
+.ocw.goal .p{filter:drop-shadow(0 0 6px #f0a868)}
+.ocw .hz{fill:none;stroke:url(#hz);stroke-width:1.2}
+.ocw .sun{fill:#ffb45c;filter:drop-shadow(0 0 7px #ff9e4a);transition:opacity .4s}
+:root[data-theme="dark"] .ocw .sun{fill:#ffeab8;filter:drop-shadow(0 0 7px #ff9e4a) drop-shadow(0 0 16px #ff9e4a)}
+.ocw.set .sun{opacity:0;transition:none}
+.ocd{position:absolute;width:5px;height:12px;border-radius:9px;background:linear-gradient(transparent,#ffdfb0);box-shadow:0 2px 8px #f0a868;pointer-events:none;z-index:5}
+.ocp{position:absolute;left:50%;top:78px;translate:-50% 0;font-size:.82rem;line-height:1.3;font-weight:700;color:var(--skp);padding:4px 12px;border-radius:99px;background:rgba(255,170,92,.13);border:1px solid rgba(255,170,92,.45);white-space:nowrap;font-variant-numeric:tabular-nums;opacity:0;scale:.8;transition:opacity .35s,scale .35s cubic-bezier(.3,1.6,.5,1),background .3s,box-shadow .3s}
+.ocp.on{opacity:1;scale:1}
+.ocp.open{background:rgba(255,190,110,.35);box-shadow:0 0 18px rgba(255,170,92,.6)}
+.ocp svg{vertical-align:-2px;margin-right:6px}
+.ocp .sh{transition:transform .3s}
+.ocp.open .sh{transform:translate(2px,-2px) rotate(18deg);transform-origin:8px 6px}
+.ocp.knock{animation:ocknock .42s ease-out}
+@keyframes ocknock{0%{transform:none}15%{transform:translateY(-5px) rotate(-5deg)}35%{transform:translateY(2px) rotate(4.5deg)}55%{transform:translateY(-2px) rotate(-3deg)}75%{transform:rotate(1.5deg)}100%{transform:none}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.4.4">v4.4.4</span>
+<span class="version" aria-label="Version 4.5">v4.5</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -594,6 +618,14 @@ body.lit #idle button.act.held::before{transform:scale(.8);opacity:.6}
       <div><input id="maxM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
     </div>
     <p>Short form spends time. Long form earns it, Offline earns 3/4 of its time and Game earns 1/8. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray. Above zero it turns violet, and rainbow from +1h. The counter goes back to zero every day at midnight; the day is saved in History.</p>
+
+    <label class="sep" for="goalH">Offline goal per day</label>
+    <div class="hm">
+      <div><input id="goalH" type="number" min="0" max="23" step="1" inputmode="numeric"><span>hours</span></div>
+      <div><input id="goalM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
+    </div>
+    <label class="chk" style="font-weight:400"><input type="checkbox" id="limOn"> Stop at 1h until I reach the goal</label>
+    <p>The number under the sun is how long you have really been offline today. With the switch on, your counter stops at +1h until you reach the goal. Anything more you earn is stored in the sky, and all of it comes down when the sun sets.</p>
 
     <label class="sep" for="setH">Set the time the counter shows</label>
     <div class="hm hms">
@@ -890,6 +922,19 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
 
   // Everything is kept in this browser's localStorage, so it survives closing the tab or restarting.
   let migrated=false; // saved data was changed while loading: save it straight away
+  /* v4.5: until today's real time offline reaches the goal, the balance stops at +1h and anything more is kept in
+     state.stored ("stored" in the sky). It comes back when the goal is reached. Every change to the total goes through
+     toSky(), so the two always add up to what was earned, whatever happens to the animation. base moves along with the
+     total, so the impossible-total check sees no difference. */
+  const SKY_CAP=3600e3;
+  const offMs=()=>state.used.other/(state.offRate||.75); // used.other is what Offline earned; this is how long it ran
+  const goalMet=()=>offMs()>=state.goalMin*60000-500, locked=()=>state.limitOn&&!goalMet();
+  let skyOver=0; // ms moved into the sky by the latest change, for the animation
+  function toSky(){ if(!locked()) return 0; const o=-SKY_CAP-state.total; if(o<=0) return 0; state.total+=o; state.base+=o; state.stored+=o; skyOver+=o; return o; }
+  function outOfSky(){ const o=state.stored; state.stored=0; state.total-=o; state.base-=o; return o; }
+  const fullTotal=()=>state.total-state.stored; // the balance with the stored time, for the Log and History
+  // An edit or delete: earned time that is taken away comes out of the stored time first.
+  function changeTotal(mode,diff){ if(diff>0&&mode!=='add'){ const r=Math.min(diff,state.stored); state.stored-=r; diff-=r; } state.total+=diff; state.base+=diff; toSky(); }
   function load(){
     try{ const s=JSON.parse(localStorage.getItem(KEY)); if(s&&typeof s.total==='number') state=Object.assign(state,s); }catch(e){}
     if(!(state.maxMin>=1)) state.maxMin=Math.round((typeof state.max==='number'&&state.max>0?state.max:8)*60);
@@ -917,6 +962,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       }
       state.offRate=.75; migrated=true;
     }
+    // v4.5: today's Offline time carries over into the sky (it is worked out from used.other), and time above the limit is stored.
+    if(!(state.goalMin>=1)) state.goalMin=60;
+    state.limitOn=state.limitOn!==false; state.stored=Math.max(0,+state.stored||0);
+    if(state.day===today()){ if(toSky()) migrated=true; else if(state.stored&&!locked()){ outOfSky(); migrated=true; } } // goal reached, but closed before it came back
+    skyOver=0;
   }
   load();
   const save=()=>{
@@ -951,7 +1001,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const d=parseDay(state.day), end=today();
     if(!(d.getTime()<midnightStart())) return; // a clock set back: nothing to record
     let first=true, guard=0;
-    while(dayKey(d)!==end&&guard++<HIST_MAX){ endDay(dayKey(d),first?state.total:0,first?{...state.used}:{add:0,sub:0,other:0,game:0}); first=false; d.setDate(d.getDate()+1); }
+    while(dayKey(d)!==end&&guard++<HIST_MAX){ endDay(dayKey(d),first?fullTotal():0,first?{...state.used}:{add:0,sub:0,other:0,game:0}); first=false; d.setDate(d.getDate()+1); }
   }
 
   // New day: total and the per-button times go back to zero. A timer still going (or paused) at midnight is reset, and its time isn't counted.
@@ -959,11 +1009,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function checkDay(){
     if(state.day===today()) return;
     closeDays();
-    const had=state.total||state.used.add||state.used.sub||state.used.other||state.used.game;
-    if(had) dayRoll={total:state.total,used:{...state.used}};
-    state.log=had?[{k:'midnight',a:midnightStart(),prev:state.total}]:[]; // the log keeps only today
+    const had=state.total||state.stored||state.used.add||state.used.sub||state.used.other||state.used.game;
+    if(had) dayRoll={total:state.total,used:{...state.used},off:offMs(),stored:state.stored};
+    state.log=had?[{k:'midnight',a:midnightStart(),prev:fullTotal()}]:[]; // the log keeps only today
     state.day=today(); state.total=0; state.used={add:0,sub:0,other:0,game:0};
-    state.base=0; state.baseAt=midnightStart();
+    state.base=0; state.baseAt=midnightStart(); state.stored=0;
     state.run=null; state.held=null;
     save();
   }
@@ -1059,11 +1109,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const avail=box.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);
     const f=parseFloat(totalEl.style.fontSize)||parseFloat(getComputedStyle(totalEl).fontSize);
     const em=totalEl.offsetWidth/f; // layout width: ignores the pulse and burst scaling
-    // v4.4: the number is as big as the width allows (up to 42% of the screen width), but the layout keeps only the
+    // v4.4: the number is as big as the width allows (up to 118px, so it stays under the sky's line), but the layout keeps only the
     // usual room for it: the extra height is taken from the space above, so it still stands on its line and nothing below moves.
-    const big=Math.min(innerWidth*.42,190,avail/em), ref=baseSize(), h=parseFloat(getComputedStyle(totalEl).paddingTop)/f; // padding in em
+    const big=Math.min(innerWidth*.42,118,avail/em), ref=baseSize(), h=parseFloat(getComputedStyle(totalEl).paddingTop)/f; // padding in em
     if(Math.abs(big-f)>.25) totalEl.style.fontSize=big+'px';
-    totalEl.style.setProperty('margin-top',(24-(big-ref)*(1.15+2*h))+'px','important');
+    totalEl.style.setProperty('margin-top',(34-(big-ref)*(1.15+2*h))+'px','important');
     totalPx=Math.abs(big-f)>.25?big:f;
   }
   let totalPx=0; // the counter's font size, kept here so the blur doesn't have to measure it every frame
@@ -1142,13 +1192,19 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   // Place value and number of faces of each digit, ones of seconds first.
   const PLACES=[[1,10],[10,6],[60,10],[600,6],[3600,10],[36000,10]];
   // seg (during a roll only) = the size the number starts and ends this stretch at, {A0, A1}.
-  function setOdo(c,seg,pc=c){
+  function setOdo(c,seg,pc=c){ sky(seg);
     const a=Math.abs(c);
     /* Where each digit sits. At rest, exactly on its number. During a roll, every digit glides
        in step with the whole number: going 50s -> 40s, at 45s the tens digit is halfway
        between 5 and 4. Each one starts and ends exactly on its own number. */
     const f=seg&&seg.A1!==seg.A0?clamp((a-seg.A0)/(seg.A1-seg.A0),-0.5,1.5):null; // a little past either end: the landing bounce
     const [P0,P1,P2,P3,P4,P5]=PLACES.map(([pl,n])=>{
+      /* A roll that passes 1h (where the hours appear or go) is counted in two stretches, up to 59m 59s and from 1h, with one
+         second between them. In one stretch the minutes glided as if the hour still showed: "00m" and "09m" on the way from 1h to 50m. */
+      if(f!==null&&seg.A0<3599&&seg.A1>=3600||f!==null&&seg.A0>=3600&&seg.A1<3599){
+        const F=x=>Math.floor(x/pl), L=(p,q,k)=>p+(q-p)*k, lo=Math.min(seg.A0,seg.A1), hi=Math.max(seg.A0,seg.A1);
+        const w=a<=3599?L(F(lo),F(3599),(a-lo)/(3599-lo)):a<=3600?L(F(3599),F(3600),a-3599):hi>3600?L(F(3600),F(hi),(a-3600)/(hi-3600)):F(3600)+(pl===1?a-3600:0);
+        return ((w%n)+n)%n; }
       const u=f===null?(pl===1?a:Math.floor(a/pl)):Math.floor(seg.A0/pl)+(Math.floor(seg.A1/pl)-Math.floor(seg.A0/pl))*f;
       return ((u%n)+n)%n;
     });
@@ -1169,6 +1225,98 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const label=(t>=1&&pc<0?'minus ':'')+(hrs?hrs+' hours ':'')+(hrs||mins?mins+' minutes ':'')+(t%60)+' seconds';
     if(label!==lastLabel){ lastLabel=label; totalEl.setAttribute('aria-label',label); }
   }
+  /* ---------- The Offline sky (v4.5) ----------
+     Above the number: how long you have really been offline today, on the same rolling digits, with a sun that crosses
+     an arc from left to right and reaches the horizon at the goal. While locked, time past +1h is kept in the pill. */
+  const skyEl=document.createElement('div'); skyEl.className='ocw'; skyEl.setAttribute('role','img');
+  skyEl.innerHTML='<div class="oci"><svg width="390" height="120" viewBox="0 0 390 120" aria-hidden="true"><defs><linearGradient id="hz" gradientUnits="userSpaceOnUse" x1="0" x2="390" y1="0" y2="0"><stop offset="0" stop-color="#f0a868" stop-opacity="0"/><stop offset=".12" stop-color="#f0a868" stop-opacity=".38"/><stop offset=".88" stop-color="#f0a868" stop-opacity=".38"/><stop offset="1" stop-color="#f0a868" stop-opacity="0"/></linearGradient><linearGradient id="arcg" gradientUnits="userSpaceOnUse" x1="30" x2="360" y1="0" y2="0"><stop offset="0" stop-color="#e0567e"/><stop offset=".5" stop-color="#ff9457"/><stop offset="1" stop-color="#ffd66b"/></linearGradient></defs>'
+    +'<path class="hz" d="M0 120 Q195 120 390 120"/><path class="t" d="M30 120 A165 150 0 0 1 360 120"/><path class="p" pathLength="100" d="M30 120 A165 150 0 0 1 360 120"/><circle class="sun" r="8"/></svg>'
+    +'<div class="lb">Offline today</div><div id="ocn" aria-hidden="true"></div>'
+    +'<div class="ocp" aria-hidden="true"><svg width="11" height="14" viewBox="0 0 11 14"><path class="sh" d="M3 6.5V4.5a2.5 2.5 0 0 1 5 0v2" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="6.5" width="9" height="7" rx="1.8" fill="currentColor"/></svg><span></span></div></div>';
+  totalEl.before(skyEl);
+  const OFS=46, ocn=skyEl.querySelector('#ocn'), skyLb=skyEl.querySelector('.lb'), skyArc=skyEl.querySelector('.p'), skySun=skyEl.querySelector('.sun'), skyHz=skyEl.querySelector('.hz'), skyPillEl=skyEl.querySelector('.ocp');
+  { // the digits borrow the main number's own rules (size of a digit, gloss, shine), then its font
+    const st=document.createElement('style'); let copy=''; for(const sh of document.styleSheets) for(const r of sh.cssRules) if(r.selectorText&&/#total[ .]/.test(r.selectorText)&&/digit|strip|unit|shine/.test(r.selectorText)&&!/rb|l\d|dk|data-theme/.test(r.selectorText)) copy+=r.cssText.replace(/#total/g,'#ocn');
+    st.textContent=copy+'#ocn .strip i{-webkit-background-clip:text!important;background-clip:text!important;-webkit-text-fill-color:transparent}'; document.head.append(st);
+    const T=getComputedStyle(totalEl); for(const p of ['fontFamily','fontWeight','fontVariantNumeric','letterSpacing','fontFeatureSettings']) ocn.style[p]=T[p]; ocn.style.lineHeight='1';
+    ocn.style.setProperty('--u','1.15em'); ocn.style.setProperty('--dw',T.getPropertyValue('--dw')||'.62em');
+    const fit=()=>skyEl.style.setProperty('--sc',Math.min(1,innerWidth/390).toFixed(4)); fit(); addEventListener('resize',fit); }
+  const O={hT:mkDigit(10,true),hO:mkDigit(10,true),mT:mkDigit(6,true),mO:mkDigit(10,true),sT:mkDigit(6,true),sO:mkDigit(10)}, OU={h:mkUnit('h'),m:mkUnit('m'),s:mkUnit('s')};
+  ocn.append(O.hT.el,O.hO.el,OU.h,O.mT.el,O.mO.el,OU.m,O.sT.el,O.sO.el,OU.s); Object.values(O).forEach(addBlur);
+  const ARC=skyArc.getTotalLength(), op={hT:0,hO:0,mT:0,mO:0,sT:0,sec:1};
+  let opInit=false, opRaf=0, opLast=0, opTg={}, ocShown=0, ocSun=0, ocR=null, ocHit=false, ocGoal=false, ocDropT=0, ocLab='', ocSunAt=-1;
+  const sm=v=>v*v*(3-2*v);
+  function opApply(){ for(const k of ['hT','hO','mT','mO','sT']){ const e=sm(op[k]), sec=k==='sT'?sm(op.sec):1; O[k].el.style.width='calc(var(--dw) * '+e*sec+')'; if(O[k].roll) O[k].roll.style.transform='translateY(calc(var(--u) * '+(1-e)+'))'; }
+    const q=sm(op.sec); O.sO.el.style.width='calc(var(--dw) * '+q+')'; O.sO.el.style.opacity=O.sT.el.style.opacity=q;
+    for(const [u,v] of [[OU.h,sm(op.hO)],[OU.m,sm(op.mO)],[OU.s,q]]){ u.style.opacity=v; u.style.maxWidth=v*.6+'em'; u.style.marginLeft=.026*v+'em'; u.style.marginRight=(u===OU.s?0:u===OU.m?.117*v*q:.117*v)+'em'; } }
+  function opStep(now){ const r=(opLast?now-opLast:16)/450; opLast=now; let mv=false; for(const k in opTg){ const d=opTg[k]-op[k]; if(Math.abs(d)<=r) op[k]=opTg[k]; else { op[k]+=Math.sign(d)*r; mv=true; } } opApply(); if(mv) opRaf=requestAnimationFrame(opStep); else { opRaf=0; opLast=0; } }
+  // Drawn with every frame of the main number, so both roll, bounce and land together.
+  function sky(seg){
+    const raw=Math.floor(offMs()/1000+.5), rb=window.__rb; let c=raw, sg=null, amt=0;
+    if(seg&&rb&&animating){ if(!ocR||ocR.to!==raw){ ocR={from:ocShown,to:raw,sun:ocSun}; ocHit=false; }
+      const D=ocR.to-ocR.from, b=D&&rb.tb>0?.48*Math.exp(-3.2*rb.tb)*Math.sin(3*Math.PI*rb.tb)*Math.sign(D):0; ocShown=ocR.from+D*rb.e; ocSun=ocR.sun+(ocR.to-ocR.sun)*rb.e; c=ocShown+b; if(D) sg={A0:ocR.from,A1:ocR.to};
+      if(D&&rb.acc){ const y=rb.tb>0&&rb.tb<1?(b*.32).toFixed(3)+'em':''; for(const el of ocn.children) if(el!==O.sO.el) el.style.translate=y?'0 '+y:''; amt=rb.tb>0?Math.exp(-4.5*rb.tb)*(1-rb.tb):Math.min(1,Math.pow(rb.e,.32)*1.1); if(D>0) skyDrops(amt,rb.tb>0);
+        if(rb.tb>0&&!ocHit){ ocHit=true; ocn.classList.remove('shine'); void ocn.offsetWidth; ocn.classList.add('shine'); setTimeout(()=>ocn.classList.remove('shine'),1400); } } }
+    else { ocR=null; ocShown=raw; const r=state.run; ocSun=raw+(r&&r.mode==='other'?runMs(r)/1000:0); } // the sun moves live while Offline runs
+    ocn.style.color='color-mix(in oklch,var(--sk),var(--sk2) '+Math.round(amt*70)+'%)';
+    const a=Math.max(0,c), f=sg?clamp((a-sg.A0)/(sg.A1-sg.A0),-.5,1.5):null, px=totalPx; totalPx=OFS;
+    PLACES.forEach(([pl,n],i)=>{ const u=f===null?(pl===1?a:Math.floor(a/pl)):Math.floor(sg.A0/pl)+(Math.floor(sg.A1/pl)-Math.floor(sg.A0/pl))*f, dg=[O.sO,O.sT,O.mO,O.mT,O.hO,O.hT][i], y=-((((u%n)+n)%n)+n); dg.strip.style.transform='translateY(calc(var(--u) * '+y+'))'; blurFor(dg,y); markShown(dg,y); });
+    totalPx=px; const t=Math.trunc(ocShown), h=t>=3600; opTg={hT:t>=36000?1:0,hO:h?1:0,mT:h||t>=600?1:0,mO:t>=60?1:0,sT:t>=10?1:0,sec:h?0:1};
+    const first=!opInit;
+    if(first){ opInit=true; Object.assign(op,opTg); opApply(); } else if(!opRaf&&Object.keys(opTg).some(k=>opTg[k]!==op[k])) opRaf=requestAnimationFrame(opStep);
+    const goal=state.goalMin*60, g=Math.min(1,ocSun/goal), met=ocShown>=goal-.5;
+    if(Math.abs(g-ocSunAt)>.0002||g!==ocSunAt&&(g===0||g===1)){ ocSunAt=g; skyArc.style.strokeDasharray=(g*100).toFixed(2)+' 200'; skyArc.style.opacity=g<.004?0:1; const P=skyArc.getPointAtLength(ARC*g); skySun.setAttribute('cx',P.x); skySun.setAttribute('cy',P.y); }
+    if(met!==ocGoal){ ocGoal=met; skyEl.classList.toggle('goal',met); skyLb.textContent=met?'Offline goal reached':'Offline today';
+      if(!met) skyEl.classList.remove('set'); else if(first||(animating&&rollMode==='newday')) skyEl.classList.add('set'); else { window.__playSound('secIn'); skyBurst(); skySunset(); } }
+    if(!animating){ const lab=(met?'Offline goal reached: ':'Offline today: ')+fmtSec(raw)+(state.stored>=1000?'. '+fmtSec(state.stored/1000)+' stored until you reach '+fmtSec(goal)+' offline':''); if(lab!==ocLab){ ocLab=lab; skyEl.setAttribute('aria-label',lab); } }
+  }
+  // A new day opens on yesterday's numbers, then everything rolls back together.
+  function skyFrom(d){ skyStop(); ocShown=ocSun=Math.floor((d.off||0)/1000+.5); ocR=null; skyPill((d.stored||0)/1000); if(d.stored) skyMove(0,2500,sm,0); }
+  function skyBurst(){ if(reduceMotion()) return; const r=ocn.getBoundingClientRect();
+    for(let i=0;i<16;i++){ const d=document.createElement('div'), an=i/16*6.283, R=80+Math.random()*50; d.style.cssText=`position:absolute;left:${r.left+r.width/2}px;top:${r.top+r.height/2+scrollY}px;width:6px;height:6px;border-radius:50%;background:${i%2?'#f0a868':'#ffdfb0'};box-shadow:0 0 8px #f0a868;pointer-events:none;z-index:5`; document.body.append(d); d.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(an)*R*1.4}px,${Math.sin(an)*R*.8}px) scale(.2)`,opacity:0}],{duration:1100,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>d.remove(); } }
+  // Goal reached: once the roll has landed, the sun sets into the main number and the stored time pours down.
+  let skySetting=false;
+  function skySunset(){ if(skySetting) return; skySetting=true;
+    const ready=()=>ocGoal&&state.stored>0&&!locked(), end=()=>{ skySetting=false; if(ocGoal) skyEl.classList.add('set'); };
+    (function wait(){ if(animating||ocStT){ setTimeout(wait,60); return; } setTimeout(()=>{
+      if(!ready()){ end(); return; }
+      const give=()=>{ if(!ready()){ end(); return; } skyPillEl.classList.add('open'); setTimeout(()=>{ if(ready()){ const old=state.total; outOfSky(); save(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'release'); skyMove(0,reduceMotion()?300:window.__rollDur*.96,t=>t*t*t,-1); } end(); },350); };
+      if(reduceMotion()){ give(); return; }
+      const a=skySun.getBoundingClientRect(), m=totalEl.getBoundingClientRect(), x=a.left+a.width/2, y=a.top+a.height/2+scrollY, tx=m.left+m.width*.5-x, ty=m.top+scrollY+m.height*.5-y;
+      const o=document.createElement('div'); o.style.cssText=`position:absolute;left:${x-8}px;top:${y-8}px;width:16px;height:16px;border-radius:50%;background:#ffdfb0;box-shadow:0 0 14px 4px #ffdfb0,0 0 34px 10px #f0a868;z-index:7;pointer-events:none`; document.body.append(o); skyEl.classList.add('set');
+      const kf=[]; for(let i=0;i<=20;i++){ const t=i/20, u=1-t, px=2*u*t*(tx*.05)+t*t*tx, py=2*u*t*(-46)+t*t*ty; kf.push({transform:`translate(${px}px,${py}px) scale(${1+.9*Math.sin(Math.PI*Math.min(1,t*1.1))})`,opacity:t>.95?0:1}); }
+      o.animate(kf,{duration:950,easing:'cubic-bezier(.45,0,.75,1)'}).onfinish=()=>{ o.remove(); window.__playSound('secIn');
+        const w=document.createElement('div'); w.style.cssText=`position:absolute;left:${m.left+m.width/2-130}px;top:${m.top+scrollY+m.height/2-130}px;width:260px;height:260px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,223,176,.7),rgba(240,168,104,.25) 55%,transparent);z-index:3;pointer-events:none`; document.body.append(w); w.animate([{transform:'scale(.2)',opacity:1},{transform:'scale(1.7)',opacity:0}],{duration:1000,easing:'ease-out'}).onfinish=()=>w.remove();
+        give(); }; },350); })(); }
+  // The pill with the stored time. It moves on its own during a knock or the sunset, and otherwise follows the data.
+  let ocStShown=0, ocStT=0, ocStN=0, ocLightT=0, skyTok=0, skyWait=0; window.__ovf=0;
+  const fmtS=t=>{ t=Math.round(t); const h=Math.floor(t/3600), m=Math.floor(t/60)%60; return h?h+'h '+String(m).padStart(2,'0')+'m':m?m+'m':t+'s'; };
+  function skyPill(v){ ocStShown=v; if(v>=1) skyPillEl.lastElementChild.textContent=fmtS(v)+' stored'; skyPillEl.classList.toggle('on',v>=1); if(v<1) skyPillEl.classList.remove('open'); }
+  function skyLight(x,y,tx,ty,stretch,dur){ const d=document.createElement('div'); d.className='ocd'; d.style.left=(x-2.5)+'px'; d.style.top=(y+scrollY)+'px'; const an=-Math.atan2(tx-x,ty-y); document.body.append(d);
+    d.animate([{transform:`rotate(${an}rad) scaleY(.4)`,opacity:0},{opacity:1,offset:.2},{transform:`translate(${tx-x}px,${ty-y}px) rotate(${an}rad) scaleY(${stretch})`,opacity:.1}],{duration:dur,easing:'cubic-bezier(.4,0,.8,.7)'}).onfinish=()=>d.remove(); }
+  function skyMove(to,dur,ease,dir){ const from=ocStShown, t0=performance.now(), me=ocStT=++ocStN; // dir 1: light rises into the sky, -1: it pours down
+    (function f(){ if(me!==ocStT) return; const now=performance.now(), t=Math.min(1,Math.max(0,(now-t0)/dur)); skyPill(from+(to-from)*ease(t));
+      if(dir&&!reduceMotion()&&t>.05&&t<.95&&now>ocLightT){ ocLightT=now+(dir<0?38:60); const m=totalEl.getBoundingClientRect(), p=skyPillEl.getBoundingClientRect(), mx=m.left+m.width*(.15+.7*Math.random()), my=m.top+m.height*.35, px=p.left+p.width*(.2+.6*Math.random()), py=p.top+p.height/2; dir>0?skyLight(mx,my,px,py,1.4,480):skyLight(px,py+8,mx,my+20,1.4,480); }
+      if(t<1) requestAnimationFrame(f); else ocStT=0; })(); }
+  function skySync(){ if(ocStT||skyWait||(skySetting&&ocGoal)) return; const v=state.stored/1000; if(Math.abs(v-ocStShown)<.5) return; if(document.hidden||ocStShown===0&&!opInit||reduceMotion()) skyPill(v); else skyMove(v,500,sm,0); }
+  function skyStop(){ skyTok++; ocStT=0; skyWait=0; skyLine(0,0); } // something else happened: forget any knock still to come
+  function skyAfter(fn,w){ const k=++skyTok; skyWait=1; const go=()=>{ if(k!==skyTok) return; if(animating){ setTimeout(go,50); return; } setTimeout(()=>{ if(k!==skyTok) return; skyWait=0; fn(); },w); }; setTimeout(go,50); }
+  /* Locked at 1h: the number tries to turn past it and is knocked back by the line. Three tries the first time each day, then one. */
+  const TRY3=[[0,430,.24],[800,480,.4],[1650,560,.62]], TRY1=[[0,460,.55]]; let skyTry=TRY3, ocTryN=-1, ocHitN=-1, ocS0=0;
+  function skyKnock(){ skyPillEl.classList.remove('knock'); void skyPillEl.offsetWidth; skyPillEl.classList.add('knock'); }
+  function skyLine(b,g){ skyHz.setAttribute('d','M0 120 Q195 '+(120-2*b).toFixed(2)+' 390 120'); skyHz.style.strokeWidth=(1.2+2.6*g).toFixed(2); skyHz.style.filter=g>.02?'brightness('+(1+2*g).toFixed(2)+') drop-shadow(0 0 '+(9*g).toFixed(1)+'px #ffae5c)':''; }
+  function skyStrainStart(){ skyTry=state.capDay===state.day?TRY1:TRY3; if(state.capDay!==state.day){ state.capDay=state.day; save(); } ocTryN=ocHitN=-1; ocS0=ocStShown; return skyTry===TRY3?2700:1050; }
+  // How far the last minute digit has turned towards the next one (0 to 1), ms after the start.
+  function skyStrain(ms,dur){ let x=0; if(ms>=dur-10){ skyLine(0,0); return 0; } const n=skyTry.length;
+    skyTry.forEach(([a,up,pk],i)=>{ const u=ms-a; if(u<0||(skyTry[i+1]&&ms>=skyTry[i+1][0])) return;
+      if(ocTryN<i){ ocTryN=i; window.__playSound('lkUp'); }
+      if(u<up){ const p=u/up; x=pk*(1-Math.pow(1-p,2.2))+.018*Math.sin(u/13)*p; skyLine(x*9,0); }
+      else { const q=(u-up)/1000; if(ocHitN<i){ ocHitN=i; window.__playSound('lkHit'+(n===1?3:i+1)); skyKnock(); const to=state.stored/1000; skyMove(ocS0+(to-ocS0)*(n===1?1:[.3,.6,1][i]),360,t=>1-Math.pow(1-t,3),1); }
+        x=pk*Math.exp(-6.5*q)*Math.cos(2*Math.PI*2.6*q); skyLine(pk*9*Math.exp(-7*q)*Math.cos(2*Math.PI*6*q),Math.exp(-6*q)*(.45+.55*pk/.62)); } });
+    return x; }
+  function skyDrops(amt,hit){ const now=performance.now(); if(hit||now<ocDropT||reduceMotion()) return; ocDropT=now+150-115*amt; // light falls from the sun: the time counts for both
+    const m=totalEl.getBoundingClientRect(), s=skySun.getBoundingClientRect(), p=window.__ovf&&skyPillEl.getBoundingClientRect();
+    skyLight(s.left+s.width/2,s.top+s.height,p?p.left+p.width*Math.random():m.left+m.width*(.12+.76*Math.random()),p?p.top+p.height/2:m.top+m.height*.45,1.5,520); }
   // Seconds-level text, e.g. "3m 07s".
   const fmtSec=sec=>{ const t=Math.floor(Math.abs(sec)), h=Math.floor(t/3600), m=Math.floor(t/60)%60, s2=String(t%60).padStart(2,'0');
     return h?h+'h '+String(m).padStart(2,'0')+'m '+s2+'s':m?m+'m '+s2+'s':(t%60)+'s'; };
@@ -1520,8 +1668,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       let later=true, j=i+1; for(;j<state.log.length;j++){ const x=state.log[j]; if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=diff; }
       A.last=j-1;
       save(); renderUsed(); play(spendSnd('enter',e.m));
-      if(later){ const old=state.total; state.total+=diff; state.base+=diff; save(); A.from=-Math.trunc(old/1000); A.to=-Math.trunc(state.total/1000); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),e.m); }
-      else shareFrom=null, renderUsed();
+      { const old=state.total; if(later) changeTotal(e.m,diff); else toSky(); save(); if(later||old!==state.total){ A.from=-Math.trunc(old/1000); A.to=-Math.trunc(state.total/1000); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),e.m); }
+        else shareFrom=null, renderUsed(); }
       edRun(A); return; }
     renderLog(true); }
   $('logList').addEventListener('click',ev=>{ const box=ev.target.closest('.ledit');
@@ -1541,10 +1689,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(e.early) notes.push('started earlier');
       if(e.ed) notes.push('edited');
       amt=signed(e.d); tot=e.k==='live'?'so far':totStr(e.tot);
+      if(e.sky) notes.push('with stored time');
       if(e.k==='live') cls=' live';
-    }else if(e.k==='enter'){ bar='c-'+e.m; tcls='t-'+e.m; what='Enter time · '+LNAME[e.m]; amt=signed(e.d); tot=totStr(e.tot); if(e.ed) notes.push('edited'); }
+    }else if(e.k==='enter'){ bar='c-'+e.m; tcls='t-'+e.m; what='Enter time · '+LNAME[e.m]; amt=signed(e.d); tot=totStr(e.tot); if(e.ed) notes.push('edited'); if(e.sky) notes.push('with stored time'); }
     else{ cls=' gray';
-      if(e.k==='set'){ what='Set counter'; tot=totStr(e.tot); }
+      if(e.k==='set'){ what='Set counter'; tot=totStr(e.tot); if(e.sky) notes.push('with stored time'); }
       else if(e.k==='zero'){ what='Reset to zero'; notes.push('was '+(e.prev>0?'-':'')+fmtSec(Math.abs(e.prev)/1000)); tot='= 0s'; }
       else if(e.k==='midnight'){ what='New day'; notes.push('yesterday ended at '+(e.prev>0?'-':'')+fmtSec(Math.abs(e.prev)/1000)); tot='= 0s'; }
       else if(e.k==='impossible'){ what='Reset'; notes.push((e.prev>0?'-':'')+fmtSec(Math.abs(e.prev)/1000)+' wasn’t possible by '+tOf(e.a)); tot='= 0s'; }
@@ -1594,9 +1743,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const left=Math.ceil((impEnd-Date.now())/1000);
     if(left>0){ statusEl.textContent='Not possible by '+clockTime()+'. Resetting in '+left+'…'; impWait=setTimeout(impTick,200); return; }
     impWait=0;
-    dayRoll={total:state.total,used:{...state.used}};
-    state.log=[{k:'impossible',a:Date.now(),prev:state.total}]; // what was logged couldn't be from today either
-    state.total=0; state.used={add:0,sub:0,other:0,game:0}; state.base=0; state.baseAt=midnightStart();
+    dayRoll={total:state.total,used:{...state.used},off:offMs(),stored:state.stored};
+    state.log=[{k:'impossible',a:Date.now(),prev:fullTotal()}]; // what was logged couldn't be from today either
+    state.total=0; state.used={add:0,sub:0,other:0,game:0}; state.base=0; state.baseAt=midnightStart(); state.stored=0;
     if(state.run) state.run.start=Math.max(state.run.start,midnightStart());
     save(); render();
   }
@@ -1605,13 +1754,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     renderLog(); checkPass(); renderChip(); renderHist();
     if(!animating&&!dayRoll&&!impWait&&impossible()){ impEnd=Date.now()+3000; impWait=1; paint(Math.trunc(state.total/1000)); setRemaining(state.total); impTick(); }
     if(impWait){ renderUsed(); return; }
-    if(dayRoll&&!animating){ const d=dayRoll; dayRoll=null; shareFrom=null; renderUsed({...d.used}); if(!reduceMotion()) startShareGhost(); shareFrom={...d.used}; if(d.total<=RAINBOW_AT*1000) rbMix=1; if(actx&&actx.state==='running') play('newday'); else newDayWaiting=true; paint(Math.trunc(d.total/1000)); animate(Math.trunc(d.total/1000),Math.trunc(state.total/1000),'newday',10000); }
+    if(dayRoll&&!animating){ const d=dayRoll; dayRoll=null; shareFrom=null; renderUsed({...d.used}); if(!reduceMotion()) startShareGhost(); shareFrom={...d.used}; if(d.total<=RAINBOW_AT*1000) rbMix=1; if(actx&&actx.state==='running') play('newday'); else newDayWaiting=true; showRun(); renderQuote(); paint(Math.trunc(d.total/1000)); skyFrom(d); animate(Math.trunc(d.total/1000),Math.trunc(state.total/1000),'newday',10000); }
     renderUsed();
     if(animating) return;
     renderQuote();
     paint(Math.trunc(state.total/1000));
     setRemaining(liveTotal());
     showRun();
+    skyOver=0; skySync();
   }
 
   function showRun(){
@@ -1663,13 +1813,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(state.held){ state.run=state.held; state.held=null; if(!heldResume) setTimeout(()=>{ if(state.run&&state.run.pausedAt) play('fBack'); },650); }
     const back=!!state.run;
     state.baseAt=Math.min(state.baseAt,r.start); // this timer could have moved it since it started
-    logAdd({k:'timer',m:k,a:r.start,b:Date.now(),d,tot:next,ran:elapsed,early:!!r.early});
+    toSky();
+    logAdd({k:'timer',m:k,a:r.start,b:Date.now(),d,tot:fullTotal(),sky:state.stored>0,ran:elapsed,early:!!r.early});
     save();
     play(spendSnd('stop',r.mode));
     window.__litStopped=Date.now(); if(window.__litWake) window.__litWake();
     renderUsed();
     if(back) showRun(); else { $('idle').hidden=false; $('running').hidden=true; }
-    animate(Math.trunc(old/1000),Math.trunc(next/1000),r.mode);
+    animate(Math.trunc(old/1000),Math.trunc(state.total/1000),r.mode);
   }
 
   // Digits roll like an odometer from the old total to the new one, easing out.
@@ -1693,12 +1844,18 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   let shineOff=0;
   function shineDigits(mode){ if(reduceMotion()) return; totalEl.classList.toggle('dk',mode==='add'); totalEl.classList.remove('shine'); void totalEl.offsetWidth; totalEl.classList.add('shine');
     clearTimeout(shineOff); shineOff=setTimeout(()=>totalEl.classList.remove('shine'),1800); }
-  function animate(from,to,mode,forceDur){
+  function animate(from,to,mode,forceDur,strain){
+    const over=skyOver; skyOver=0; if(mode!=='newday') skyStop(); window.__rb=null;
     rollMode=mode; wakeFx();
     if(mode!=='newday') endShareGhost(); // another change mid new-day roll: show the real bar again
     const reduce=reduceMotion();
     // If a roll is already running, the new one takes over from where the number is now.
     if(animating) from=Math.round(shown);
+    // Time went into the sky: the number strains against the limit, right away if it is already there, or once it lands on it.
+    window.__ovf=0;
+    if(!reduce&&over>=1000){ if(from===to) strain=true; else skyAfter(()=>{ if(state.total===-SKY_CAP&&state.stored) animate(to,to,mode,0,true); else skySync(); },40); }
+    else if(!reduce&&mode==='add'&&to>from&&state.stored>=1000) skyAfter(()=>{ skyKnock(); window.__playSound('lkHit1'); },120); // spending while locked: the lock rattles, the stored time stays put
+    let strainDur=0; if(strain){ window.__ovf=1; strainDur=skyStrainStart(); }
     const id=++rollId;
     animating=true;
     coverEl.classList.add('anim');
@@ -1708,7 +1865,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
        per second just before it stopped. Here the curve gets steeper with distance, chosen so
        the very last number always takes about SETTLE ms, and longer rolls get a little more time. */
     const D=Math.abs(to-from), SETTLE=900;
-    let dur=reduce?300:(forceDur||(D===0?500:ACCEL?clamp(2000+500*Math.log10(D+1),2000,4000):clamp(2000+700*Math.log10(D+1),2000,5000))), t0=performance.now();
+    let dur=reduce?300:(forceDur||(strain?strainDur:D===0?500:ACCEL?clamp(2000+500*Math.log10(D+1),2000,4000):clamp(2000+700*Math.log10(D+1),2000,5000))), t0=performance.now();
     const SLOWF=1; // v4.4: rolls run at the same speed at any depth (they used to slow down below -30m)
     dur*=SLOWF; tickGap=60*SLOWF; window.__rollDur=dur;
     const pw=clamp(Math.log(Math.max(D,2))/Math.log(dur/SETTLE),2,6);
@@ -1723,17 +1880,19 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     function frame(now){
       if(id!==rollId) return; // a newer roll took over
       const t=Math.min(1,Math.max(0,(now-t0)/dur)), e=ease(t); // a frame stamped just before the roll began gave t<0 (and NaN below)
-      const acc=ACCEL&&!forceDur&&!reduce&&to!==from, tb=acc?Math.min(1,Math.max(0,(now-t0-dur)/BOUNCE)):0;
+      const acc=ACCEL&&!forceDur&&!reduce&&(to!==from||strain), tb=acc?Math.min(1,Math.max(0,(now-t0-dur)/BOUNCE)):0;
       const base=from+(to-from)*e; shown=base;
       /* Landing bounce: over the last fifth of the roll the digits run a little past their number
          (up to 0.4 of a step) and click back onto it, like a mechanical counter. */
       const bump=(reduce||to===from||Math.abs(to)<1)?0:acc?Math.sign(to-from)*0.48*Math.exp(-3.2*tb)*Math.sin(3*Math.PI*tb)
         :Math.sign(to-from)*0.4*Math.sin(Math.PI*Math.max(0,(t-0.8)/0.2));
-      const cur=base+bump;
+      const lx=strain?skyStrain(now-t0,dur):0;
+      const cur=base+bump-60*lx;
       // A roll that crosses zero is two stretches: down to 0, then back up the other side.
       const crosses=from*to<0;
-      const seg=!crosses?{A0:Math.abs(from),A1:Math.abs(to)}
+      const seg=strain?{A0:Math.abs(to),A1:Math.abs(to)+60}:!crosses?{A0:Math.abs(from),A1:Math.abs(to)}
         :(Math.sign(base)===Math.sign(from)&&base!==0)?{A0:Math.abs(from),A1:0}:{A0:0,A1:Math.abs(to)};
+      window.__rb={e:Math.max(0,Math.min(1,e)),tb,acc}; // the Offline counter above rolls in step
       paint(cur,seg,base); setRemaining(base*1000);
       // Color lean: while rolling, the color leans toward pink-red (spending) or violet (earning), more as it
       // speeds up, strongest at impact, then eases back to the real color during the bounce.
@@ -1741,7 +1900,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         const tint=mode==='game'?'var(--c-game)':to>from?'var(--c-spend)':'var(--c-earn)';
         totalEl.style.color='color-mix(in oklch, '+totalEl.style.color+', '+tint+' '+Math.round(amt*100)+'%)'; }
       // On impact the whole row jolts with the bounce (the last digit already rolls with it).
-      if(acc){ const y=tb>0&&tb<1?(-bump*0.32).toFixed(3)+'em':''; for(const el of totalEl.children) if(el!==sO.el) el.style.translate=y?('0 '+y):''; }
+      if(acc){ const y=strain?(t<1?(-lx*.17).toFixed(3)+'em':''):tb>0&&tb<1?(-bump*0.32).toFixed(3)+'em':''; for(const el of totalEl.children) if(el!==sO.el||strain) el.style.translate=y?('0 '+y):''; }
       // One small click each time the last visible digit moves on; spaced out (at most ~16 a second) so fast stretches don't buzz.
       { const hid=secHidden(); if(hid!==tickHid){ tickHid=hid; tickAt=tickStep(cur,hid); }
         const step=tickStep(hid?base:cur,hid); if(step!==tickAt){ tickAt=step; const pr=Math.max(0,Math.min(1,e));
@@ -1752,11 +1911,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       growId=acc&&mode!=='newday'?{add:'shAdd',sub:'shSub',other:'shOther',game:'shGame'}[mode]||'':'';
       growAmt=growId?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0;
       if(shareFrom){
-        const k=to===from?1:Math.min(1,Math.max(0,(cur-from)/(to-from))), v=state.used;
+        const k=to===from?(strain?e:1):Math.min(1,Math.max(0,(cur-from)/(to-from))), v=state.used;
         renderUsed({add:shareFrom.add+(v.add-shareFrom.add)*k, sub:shareFrom.sub+(v.sub-shareFrom.sub)*k, other:shareFrom.other+(v.other-shareFrom.other)*k, game:(shareFrom.game||0)+((v.game||0)-(shareFrom.game||0))*k});
       }
       // The landing thunk and the share bar's snap go with the impact, not the end of the bounce.
-      if(acc&&t>=1&&!hit){ hit=true; ((window.__landSnd&&window.__landSnd(mode))||play(spendSnd('land',mode))); shineDigits(mode); if(barMoved){ barMoved=false; snapShare(); } }
+      if(acc&&t>=1&&!hit){ hit=true; if(!strain){ ((window.__landSnd&&window.__landSnd(mode))||play(spendSnd('land',mode))); shineDigits(mode); } if(barMoved){ barMoved=false; snapShare(); } }
       if(t<1||(acc&&tb<1)) requestAnimationFrame(frame);
       else{
         animating=false; shareFrom=null; newDayWaiting=false; window.__fx=null;
@@ -1795,7 +1954,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     state.total=old+d; state.base+=d; // typed in by hand, so no timer had to run for it
     holdUsed();
     state.used[mode]+=Math.abs(d);
-    logAdd({k:'enter',m:mode,a:Date.now(),d,tot:state.total});
+    toSky();
+    logAdd({k:'enter',m:mode,a:Date.now(),d,tot:fullTotal(),sky:state.stored>0});
     save(); renderUsed(); play(spendSnd('enter',mode));
     animate(Math.trunc(old/1000),Math.trunc(state.total/1000),mode);
     mH.value=mM.value=mS.value='';
@@ -1898,10 +2058,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   sndVol.onchange=()=>playSoon('land');
   $('sndTest').onclick=()=>playSoon('land');
   $('reset').onclick=()=>{
-    if(state.run||!state.total) return;
+    if(state.run||(!state.total&&!state.stored)) return;
     if(!confirm('Reset the total to zero?')) return;
-    logAdd({k:'zero',a:Date.now(),prev:state.total});
-    state.total=0; state.base=0; state.baseAt=Date.now(); save(); render();
+    logAdd({k:'zero',a:Date.now(),prev:fullTotal()});
+    state.stored=0; state.total=0; state.base=0; state.baseAt=Date.now(); save(); render();
   };
 
 
@@ -2032,7 +2192,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const byDay={}; for(const r of state.hist) byDay[r.d]=r;
     const tk=today(), wk=[];
     for(let i=0;i<7;i++){ const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i), k=dayKey(d);
-      wk.push(k===tk?{d,k,today:1,t:liveTotal(),u:{...state.used}}:byDay[k]?{...byDay[k],d,k}:{d,k,none:1,future:d>now}); }
+      wk.push(k===tk?{d,k,today:1,t:liveTotal()-state.stored,u:{...state.used}}:byDay[k]?{...byDay[k],d,k}:{d,k,none:1,future:d>now}); }
     const max=Math.max(3600e3,...wk.filter(x=>!x.none).map(x=>Math.abs(x.t)));
     const md=d=>d.toLocaleDateString([], {month:'short',day:'numeric'});
     const oldest=state.hist.length?parseDay(state.hist[0].d):now;
@@ -2085,6 +2245,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       [784,987.8,1174.7,1568].forEach((f,i)=>v+=BELL(t-.12-i*.07,f,.45)*.16); return v; }));
   },0);
 
+  // The lock at 1h: a rising creak while the number strains, and a metal clank when it is knocked back (louder each time).
+  setTimeout(()=>{ const W=6.283;
+    window.__addSound('lkUp',()=>MK(.55,t=>{ const ph=90*t+75*t*t; return (Math.sin(W*ph)*.5+Math.sin(W*2.01*ph)*.25)*(.55+.45*Math.sin(W*34*t))*Math.min(1,t/.05)*Math.min(1,(.55-t)/.08)*.34; }));
+    [1,2,3].forEach(i=>window.__addSound('lkHit'+i,()=>MK(.5,t=>(.45+.18*i)*(NOISE()*Math.exp(-t*150)*.5+Math.sin(W*(95+60*Math.exp(-t*40))*t)*Math.exp(-t*20)*.6+(Math.sin(W*1180*t)*.16+Math.sin(W*1870*t)*.12+Math.sin(W*2930*t)*.08)*Math.exp(-t*17)+(t>.09?Math.sin(W*1510*(t-.09))*.1*Math.exp(-(t-.09)*32):0))))); },0);
   setTimeout(()=>{ window.__addSound('fHold',()=>MK(.6,t=>BELL(t,659.3,.12)*.22+BELL(t-.08,493.9,.2)*.2));
     window.__addSound('fBack',()=>MK(1,t=>BELL(t,493.9,.18)*.3+BELL(t-.12,659.3,.35)*.32)); },0);
   // Undo: for 6 seconds after a stop, an Enter time, an edit or a delete, the pill at the bottom can put everything back.
@@ -2103,7 +2267,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     undoT=setTimeout(undoHide,6000); }
   function undoHide(){ if(undoEl.hidden) return; undoEl.animate([{transform:'translate(-50%,0)',opacity:1},{transform:'translate(-50%,140%)',opacity:0}],{duration:280,easing:'ease-in'}).onfinish=()=>{ undoEl.hidden=true; }; }
   undoEl.querySelector('.fu').onclick=()=>{ if(!undoSt) return; const u=undoSt; undoSt=null; clearTimeout(undoT); undoHide(); checkDay(); if(JSON.parse(u.s).day!==state.day) return;
-    const cur=state.total, prev=JSON.parse(u.s); for(const k of Object.keys(state)) delete state[k]; Object.assign(state,prev); save();
+    const cur=state.total, prev=JSON.parse(u.s); for(const k of Object.keys(state)) delete state[k]; Object.assign(state,prev); save(); skyOver=0; skyStop();
     editI=-1; play('fUndo'); renderLog(true); renderUsed();
     if(Math.trunc(cur/1000)!==Math.trunc(state.total/1000)) animate(Math.trunc(cur/1000),Math.trunc(state.total/1000),u.mode); else render();
     if(window.__litWake) window.__litWake(); };
@@ -2120,8 +2284,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const go=()=>{ const nd=0, diff=nd-e.d; holdUsed(); state.used[e.m]=Math.max(0,state.used[e.m]-Math.abs(e.d));
       let later=true; for(let j=i+1;j<state.log.length;j++){ const x=state.log[j]; if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=diff; }
       state.log.splice(i,1); editI=-1;
-      if(later){ const old=state.total; state.total+=diff; state.base+=diff; save(); renderLog(true); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),e.m); }
-      else { save(); renderLog(true); renderUsed(); }
+      const old=state.total; if(later) changeTotal(e.m,diff); else toSky(); save(); renderLog(true); renderUsed();
+      if(later||old!==state.total) animate(Math.trunc(old/1000),Math.trunc(state.total/1000),e.m); else { shareFrom=null; renderUsed(); }
       undoShow(sn,'Deleted '+NAMES[e.m]+' · '+fmtSec(Math.abs(e.ran!=null?e.ran:e.d)/1000),e.m); };
     if(reduceMotion()||!row){ go(); return; }
     const parts=[row,box]; const h=parts.reduce((s,x)=>s+x.offsetHeight,0);
@@ -2205,7 +2369,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     for(const c of $('logChips').children) c.setAttribute('aria-pressed',c===b); editI=-1; renderLog(true); });
   sBtn.onclick=()=>{
     const open=sPanel.hidden; sPanel.hidden=!open; sBtn.setAttribute('aria-expanded',open);
-    if(open){ fillSet(); setMsg.textContent=''; }
+    if(open){ fillSet(); fillGoal(); setMsg.textContent=''; }
   };
   $('setBtn').onclick=()=>{
     const h=parseInt(setH.value||'0',10), m=parseInt(setM.value||'0',10), sec=parseInt(setS.value||'0',10);
@@ -2213,12 +2377,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     checkDay();
     const t=h*3600+m*60+sec, neg=setNeg.checked&&t>0;
     state.total=(neg?1:-1)*t*1000; // what is shown, flipped back
-    state.base=state.total; state.baseAt=Date.now();
-    logAdd({k:'set',a:Date.now(),tot:state.total});
+    state.base=state.total; state.baseAt=Date.now(); state.stored=0; toSky();
+    logAdd({k:'set',a:Date.now(),tot:fullTotal(),sky:state.stored>0});
     if(state.run) state.run.start=Date.now(); // a running timer carries on from the new value
     save();
     if(!animating) render();
-    setMsg.textContent='Counter set to '+(neg?'-':'')+fmtSec(t)+'.';
+    setMsg.textContent='Counter set to '+(neg?'-':'')+fmtSec(t)+'.'+(state.stored>=1000?' It stops at 1h until your Offline goal, so '+fmtSec(state.stored/1000)+' is stored.':'');
   };
   function onMax(){
     const h=parseInt(maxH.value||'0',10), m=parseInt(maxM.value||'0',10);
@@ -2227,12 +2391,26 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!animating){ paint(Math.trunc(state.total/1000)); setRemaining(liveTotal()); }
   }
   maxH.oninput=onMax; maxM.oninput=onMax;
+  const goalH=$('goalH'), goalM=$('goalM'), limOn=$('limOn');
+  const fillGoal=()=>{ goalH.value=Math.floor(state.goalMin/60); goalM.value=state.goalMin%60; limOn.checked=state.limitOn; };
+  fillGoal();
+  // Changing the goal or the switch can lock the counter or free the stored time, so the number follows.
+  function onGoal(){
+    checkDay();
+    const h=parseInt(goalH.value||'0',10), m=parseInt(goalM.value||'0',10);
+    if(h>=0&&h<=23&&m>=0&&m<=59&&h*60+m>=1) state.goalMin=h*60+m; // 0h 0m is left alone: the minutes may be typed next
+    state.limitOn=limOn.checked;
+    const old=state.total; toSky(); if(state.stored&&!state.limitOn&&!goalMet()) outOfSky(); // (reaching the goal frees it with the sunset instead)
+    save();
+    if(old!==state.total) animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'release'); else render();
+  }
+  goalH.onchange=goalM.onchange=limOn.onchange=onGoal; // when done typing, so 15 isn't taken as 1 first
 
   // Another open tab changed the data: pick it up so this tab never saves over it with old values.
   window.addEventListener('storage',e=>{
     if(e.key!==KEY) return;
     load();
-    maxH.value=Math.floor(state.maxMin/60); maxM.value=state.maxMin%60;
+    maxH.value=Math.floor(state.maxMin/60); maxM.value=state.maxMin%60; fillGoal();
     render();
   });
 
