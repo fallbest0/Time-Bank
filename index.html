@@ -995,25 +995,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const mSpan=mUnit.firstElementChild; mSpan.classList.add('mring');
   mSpan.innerHTML='<b>m</b><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><circle cx="16" cy="16" r="13.5" pathLength="100" transform="rotate(-90 16 16)"/></svg>';
   const mLetter=mSpan.firstElementChild, mRing=mSpan.lastElementChild, mArc=mRing.lastElementChild;
-  let ringG=0, ringV=null, ringT=0, ringFast=0, ringRaf=0, ringS=0, ringDir=1, ringLock=null;
+  let ringG=0;
   function ringShow(g){ if(g===ringG) return; ringG=g; mRing.style.opacity=g; mLetter.style.scale=1-.42*g; mSpan.style.translate=(.115*g)+'em 0'; mUnit.style.overflow=g>0?'visible':''; ringPaint(); }
-  function ringPaint(){
-    if(ringG<=0){ ringV=null; ringFast=ringS=0; ringLock=null; return; }
-    const now=performance.now(), a=Math.abs(window.__disp||0), dt=(now-ringT)/1000;
-    if(ringV===null){ ringV=a; ringT=now; }
-    else if(dt>.004){
-      const step=a-ringV, laps=Math.abs(step)/60/dt, want=reduceMotion()?0:Math.max(0,Math.min(1,(laps-1.5)/2)), was=ringFast;
-      ringFast+=(want-ringFast)*Math.min(1,Math.min(dt,.05)*(want>ringFast?14:ringLock?Math.max(2.8,Math.min(7,2.1/Math.abs(ringLock.to-ringLock.from||1))):3)); if(ringFast<.01&&want===0) ringFast=0;
-      // Too fast to follow: a shorter arc spins the way the time is going, at a speed the eye can keep up with.
-      // As the roll slows, the arc glides on to the top of the ring and becomes the real seconds again.
-      if(ringFast>=was&&ringFast>0){ if(step) ringDir=Math.sign(step); ringLock=null; ringS+=ringDir*Math.min(dt,.05)*2.1*ringFast; }
-      else if(ringFast>0){ if(!ringLock) ringLock={from:ringS,to:ringDir>0?Math.ceil(ringS):Math.floor(ringS),k:was}; ringS=ringLock.to+(ringLock.from-ringLock.to)*ringFast/ringLock.k; }
-      else { ringS=0; ringLock=null; }
-      ringV=a; ringT=now; }
-    const f=(a%60)/60, v=f+(.4-f)*ringFast;
-    mArc.setAttribute('transform','rotate('+(-90+360*(ringS%1)).toFixed(2)+' 16 16)');
+  function ringPaint(){ // always the exact seconds: empty at 0, full at 60
+    if(ringG<=0) return;
+    const v=(Math.abs(window.__disp||0)%60)/60;
     mArc.style.strokeDasharray=(v*100).toFixed(2)+' 200'; mArc.style.opacity=v<.004?0:1;
-    if(ringFast>0&&!ringRaf) ringRaf=requestAnimationFrame(()=>{ ringRaf=0; ringPaint(); });
   }
   totalEl.append(signD,hT.el,hO.el,hUnit,mT.el,mO.el,mUnit,sT.el,sO.el,sUnit);
 
