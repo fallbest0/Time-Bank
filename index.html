@@ -485,7 +485,7 @@ body.lit #idle button.act.held::before{transform:scale(.8);opacity:.6}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.4.3">v4.4.3</span>
+<span class="version" aria-label="Version 4.4.4">v4.4.4</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -995,25 +995,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const mSpan=mUnit.firstElementChild; mSpan.classList.add('mring');
   mSpan.innerHTML='<b>m</b><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><circle cx="16" cy="16" r="13.5" pathLength="100" transform="rotate(-90 16 16)"/></svg>';
   const mLetter=mSpan.firstElementChild, mRing=mSpan.lastElementChild, mArc=mRing.lastElementChild;
-  let ringG=0, ringV=null, ringT=0, ringFast=0, ringRaf=0, ringS=0, ringDir=1, ringLock=null;
+  let ringG=0;
   function ringShow(g){ if(g===ringG) return; ringG=g; mRing.style.opacity=g; mLetter.style.scale=1-.42*g; mSpan.style.translate=(.115*g)+'em 0'; mUnit.style.overflow=g>0?'visible':''; ringPaint(); }
-  function ringPaint(){
-    if(ringG<=0){ ringV=null; ringFast=ringS=0; ringLock=null; return; }
-    const now=performance.now(), a=Math.abs(window.__disp||0), dt=(now-ringT)/1000;
-    if(ringV===null){ ringV=a; ringT=now; }
-    else if(dt>.004){
-      const step=a-ringV, laps=Math.abs(step)/60/dt, want=reduceMotion()?0:Math.max(0,Math.min(1,(laps-1.5)/2)), was=ringFast;
-      ringFast+=(want-ringFast)*Math.min(1,Math.min(dt,.05)*(want>ringFast?14:ringLock?Math.max(2.8,Math.min(7,2.1/Math.abs(ringLock.to-ringLock.from||1))):3)); if(ringFast<.01&&want===0) ringFast=0;
-      // Too fast to follow: a shorter arc spins the way the time is going, at a speed the eye can keep up with.
-      // As the roll slows, the arc glides on to the top of the ring and becomes the real seconds again.
-      if(ringFast>=was&&ringFast>0){ if(step) ringDir=Math.sign(step); ringLock=null; ringS+=ringDir*Math.min(dt,.05)*2.1*ringFast; }
-      else if(ringFast>0){ if(!ringLock) ringLock={from:ringS,to:ringDir>0?Math.ceil(ringS):Math.floor(ringS),k:was}; ringS=ringLock.to+(ringLock.from-ringLock.to)*ringFast/ringLock.k; }
-      else { ringS=0; ringLock=null; }
-      ringV=a; ringT=now; }
-    const f=(a%60)/60, v=f+(.4-f)*ringFast;
-    mArc.setAttribute('transform','rotate('+(-90+360*(ringS%1)).toFixed(2)+' 16 16)');
+  function ringPaint(){ // always the exact seconds: empty at 0, full at 60
+    if(ringG<=0) return;
+    const v=(Math.abs(window.__disp||0)%60)/60;
     mArc.style.strokeDasharray=(v*100).toFixed(2)+' 200'; mArc.style.opacity=v<.004?0:1;
-    if(ringFast>0&&!ringRaf) ringRaf=requestAnimationFrame(()=>{ ringRaf=0; ringPaint(); });
   }
   totalEl.append(signD,hT.el,hO.el,hUnit,mT.el,mO.el,mUnit,sT.el,sO.el,sUnit);
 
@@ -1921,9 +1908,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   /* ---------- Quotes, streak chip, Day pass, History ---------- */
   const QUOTES={
     start:['A fresh day. Spend it on purpose.','New day, empty bank. Fill it with something good.','Nothing spent yet. Nice and quiet.','Today is wide open.','Start with something you will remember.','The feed can wait. Coffee first.','Zero on the clock, all of it yours.','Every day starts even.'],
-    earn:['Every minute here is one you chose.','Look at you, banking time.','Time well spent, saved.','Keep stacking those minutes.','Your attention is paying off.','This is what a good day looks like.','Future you is taking notes.','Small wins add up.'],
+    earn:['Every minute here is one you chose.','Look at you, banking time.','Time well spent, saved.','Keep stacking those minutes.','Your attention is paying off.','This is what a good day looks like.','Future you is taking notes.','Small wins add up.','Ahead, and it shows.','The bank is happy to see you.','Slow minutes, strong balance.','You picked the good stuff today.','That focus looks good on you.','Little by little, a lot.','Your minutes are in good hands.','Nicely done. Carry on.'],
     rainbow:['Rainbow mode. Your future self says thanks.','Look at those colors. You earned them.','An hour in the bank. Treat yourself to a walk.','Okay, you are on a roll.','Pure focus, in full color.','Somewhere, a feed is very lonely. Good.','You make this look easy.','Bright day, bright counter.'],
-    red:['Short form is fine in small doses. Like hot sauce.','A little scroll never hurt. A lot might.','Quick check: still enjoying it?','One more video, or one good chapter?','Your thumb deserves a break.','The algorithm will survive without you.','Easy to earn back. A walk works wonders.','Nothing a little Long form can not fix.'],
+    red:['Short form is fine in small doses. Like hot sauce.','A little scroll never hurt. A lot might.','Quick check: still enjoying it?','One more video, or one good chapter?','Your thumb deserves a break.','The algorithm will survive without you.','Easy to earn back. A walk works wonders.','Nothing a little Long form can not fix.','Not a bad day, just an unfinished one.','One good show would even this out.','A few pages could turn this around.','Small detour. The way back is short.','You noticed. That’s the hard part.','Swap the next scroll for a song.','Look out a window for a minute.','The bank is open for deposits.'],
     screws:['The counter is coming apart. Maybe a walk?','Screws are popping. Time for a breather.','Even the counter needs a break.','Hold it together. Go outside for a bit.','That was a lot of scrolling. Stretch?','Something is loose. Probably the feed.','A few screws short of a good day. Fixable.','Put it down, look up, breathe.'],
     over:['Phone down. The internet will still be there later.','Past the limit. The rest of today is yours.','That is the limit. Go do something real.','The feed is endless. Your day is not.','Limit reached. Time for literally anything else.','Okay, that is enough for one day.','Close the app, open a window.','Tomorrow is a fresh start. Tonight, rest.'] };
   // Quotes for the time of day, mixed in with each situation's own list. Parts: morning 5am-noon, afternoon noon-5pm,
@@ -1954,17 +1941,18 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       evening:['Limit reached. Enjoy your evening.','Screen time’s over. Evening time’s on.','Do something with your hands.','Read, cook, call a friend.'],
       night:['Past the limit and past bedtime. Phone down.','The day’s done. So is the feed.','Sleep now. Tomorrow resets.','Good night. Really, good night.']} };
   const QS={ // situations that come before the everyday ones
-    lateScroll:['It’s late. The feed will still be there tomorrow.','Sleep is the best Long form there is.','One more video turns into ten at this hour.','Your pillow misses you.','Late-night scrolling: zero stars, would not recommend.','Screen off, lights off, done.'],
+    lateScroll:['It’s late. The feed will still be there tomorrow.','Sleep is the best Long form there is.','One more video turns into ten at this hour.','Your pillow misses you.','Late-night scrolling: zero stars, would not recommend.','Screen off, lights off, done.','The feed never sleeps. You should.','Tomorrow-you is asking for an early night.','Nothing on here beats a good dream.','Make this the last one. Deal?','The best thing on your phone now is the alarm.','Dim the screen, then turn it off.','Even the algorithm would go to bed.','Your eyes are done. Listen to them.','Bed is right there. So close.','Quiet house, quiet phone.'],
     near:['Almost at your limit. Make the last bit count.','Running low. Spend it on something you’ll enjoy.','A few minutes left. Maybe save them?','Nearly there. You can stop before the limit too.','Last call for Short form today.','The tank’s nearly empty. Choose wisely.'],
-    runShort:['Timer’s on. Enjoy it, then move on.','Scroll with a plan, not on autopilot.','Watching for fun? Great. Just keep an eye on the clock.','Pick your favorites, skip the rest.','This one’s on the clock.','Five good videos beat fifty okay ones.'],
-    runLong:['Settle in. This is the good stuff.','One thing, all the way through.','Deep focus mode: on.','Good choice. Take your time with it.','Minutes like these add up.','Long form, long attention. Nice.'],
+    runShort:['Timer’s on. Enjoy it, then move on.','Scroll with a plan, not on autopilot.','Watching for fun? Great. Just keep an eye on the clock.','Pick your favorites, skip the rest.','This one’s on the clock.','Five good videos beat fifty okay ones.','A little fun, on purpose.','Laugh at a few, then log off.','You set the timer. You’re in charge.','Quick break, not a black hole.','Skip the boring ones. You’re allowed.','If it’s not fun anymore, that’s your cue.','Send the best one to a friend.','Snack-sized videos, snack-sized time.','The clock sees every swipe.','Pick a stopping point now. Future you will cheer.','Is this one worth your minutes?','Enjoy the good ones. Let the rest go.','A small treat, not the whole meal.','Blink. Stretch. Carry on.','The feed has no end, so you bring one.','Watch it like you mean it.','Two more? Or two and done?','Keep it short. It’s in the name.','Thumbs get tired too.','You can leave any time. Really.','Scroll light, live heavy.','Somewhere in here is one great video.','Stop while it’s still fun.','Your minutes, your rules.'],
+    runLong:['Settle in. This is the good stuff.','One thing, all the way through.','Deep focus mode: on.','Good choice. Take your time with it.','Minutes like these add up.','Long form, long attention. Nice.','Get comfy. No swiping needed.','One story at a time.','Your attention span says thank you.','Let it take as long as it takes.','A beginning, a middle and an end. Fancy.','Press play and stay a while.','Every minute here goes in the bank.','The slow stuff sticks.','No rush. That’s the whole point.','Follow one idea all the way down.','Snacks ready? Then you’re all set.','This one deserves your full attention.','Learn something you can tell a friend.','Stay for the ending.','Phone down, eyes up, story on.','Getting lost in this one is allowed.','Depth over speed.','Your brain loves this part.','Good things take more than 15 seconds.','No cliffhangers every ten seconds here.','A whole thought, start to finish.','Curiosity looks good on you.','Let the plot thicken.','Slow and steady fills the bank.'],
     runGame:['Have fun. Games earn a little.','Good game. Save often.','One more level, or one more walk?','Play it, enjoy it, then log off.'],
     runOff:['Out in the world. Love that for you.','The best views don’t need a screen.','Fresh air is the original refresh.','Enjoy it. The counter’s keeping score.','Go on, notice something new.','No signal needed.'],
     pass:['A Day pass in your pocket. Nice work.','You earned a safety net today.','Ticket earned. Save it for a rainy day.','That pass is proof of a great day.'],
     fresh:['Yesterday’s done. Today is a clean slate.','New day, new numbers.','Every streak starts with one good day.','Fresh start. You’ve got this.'] };
   const MILESTONE={3:'3 days in a row. It’s becoming a habit.',7:'A whole week! That’s a real streak.',14:'Two weeks strong. Look at you go.',30:'30 days. That’s not luck, that is you.',50:'50 days. Legendary.'};
   const quoteEl=$('quote');
-  let quoteKey='';
+  let quoteKey='', quoteMem={k:'',q:'',seen:{}};
+  try{ const m=JSON.parse(localStorage.getItem('timebank:quotes')); if(m&&m.seen&&Object.values(m.seen).every(Array.isArray)) quoteMem=m; }catch(e){}
   const dayPart=()=>{ const h=new Date().getHours(); return h<5||h>=22?'night':h<12?'morning':h<17?'afternoon':'evening'; };
   function renderQuote(){
     const t=state.total, lim=state.maxMin*60000, run=state.run&&state.run.mode, part=dayPart(), last=state.hist[state.hist.length-1];
@@ -1975,11 +1963,17 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       :(base==='start'||base==='earn')&&MILESTONE[state.streak.cur]?'streak'
       :(base==='earn'||base==='rainbow')&&state.passDay===state.day?'pass'
       :base==='start'&&last&&last.t>0?'fresh':base;
-    const k=state.day+cat+part; if(k===quoteKey) return; quoteKey=k;
-    let h=0; for(const c of k) h=(h*31+c.charCodeAt(0))>>>0;
-    // Everyday situations use the part of the day's own lines about half the time, the general ones otherwise.
-    const list=cat==='streak'?[MILESTONE[state.streak.cur]]:QS[cat]||((h>>>4)%2?QT[cat][part]:QUOTES[cat]);
-    let q=list[h%list.length]; if(q===quoteEl.textContent&&list.length>1) q=list[(h+1)%list.length]; // never the same line twice in a row
+    // One line per situation: each timer you start gets its own, and reopening the app keeps the one you had.
+    const k=state.day+cat+part+(run?state.run.start:''); if(k===quoteKey) return; quoteKey=k;
+    // Everyday situations mix the general lines with the ones for this part of the day.
+    const list=cat==='streak'?[MILESTONE[state.streak.cur]]:QS[cat]||QUOTES[cat].concat(QT[cat][part]);
+    let q=quoteMem.k===k&&list.includes(quoteMem.q)?quoteMem.q:'';
+    if(!q){ // like dealing from a shuffled deck: nothing repeats until every line in the list has been shown
+      const seen=quoteMem.seen[cat]||[]; let left=list.filter(l=>!seen.includes(l));
+      if(!left.length){ quoteMem.seen[cat]=seen.filter(l=>!list.includes(l)); left=list.filter(l=>l!==seen[seen.length-1]); if(!left.length) left=list; }
+      q=left[Math.floor(Math.random()*left.length)]; (quoteMem.seen[cat]=quoteMem.seen[cat]||[]).push(q); quoteMem.k=k; quoteMem.q=q;
+      try{ localStorage.setItem('timebank:quotes',JSON.stringify(quoteMem)); }catch(e){}
+    }
     quoteEl.textContent=q;
     if(!reduceMotion()) quoteEl.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'});
   }
@@ -2374,7 +2368,7 @@ const runMs=r=>(r.pausedAt||Date.now())-r.start-(r.pausedMs||0);
 const fmt=t=>{ const h=Math.floor(t/3600), m=Math.floor(t/60)%60, s2=String(t%60).padStart(2,'0'); return h?h+'h '+String(m).padStart(2,'0')+'m '+s2+'s':m?m+'m '+s2+'s':(t%60)+'s'; };
 const NAMES={add:'Short form',sub:'Long form',other:'Offline',game:'Game'};
 // Grow and shrink: the column sizes are animated (a little overshoot, then settle).
-let fr=[1,1,1,1], from=fr, to=fr, t0=0, want=-1; const DUR=850;
+let fr=[1,1,1,1], from=fr, to=fr, t0=0, want=null; const DUR=850;
 const ease=x=>{ const c1=1.5, c3=c1+1; return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2); };
 function cols(idx,now,hi=-1){ const key=idx*10+hi; if(key!==want){ want=key; from=fr.slice(); to=ids.map((_,i)=>idx<0?1:(i===idx?5:i===hi?2.6:1)); t0=now; if(rm.matches) t0=-1e9; }
   const k=Math.min(1,(now-t0)/DUR), e=k>=1?1:ease(k); fr=from.map((v,i)=>Math.max(.2,v+(to[i]-v)*e));
