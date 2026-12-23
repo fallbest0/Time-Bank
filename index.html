@@ -628,7 +628,7 @@ main{z-index:1}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.7.4">v4.7.4</span>
+<span class="version" aria-label="Version 4.7.5">v4.7.5</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1639,7 +1639,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const S=(x,a,b)=>sm(Math.max(0,Math.min(1,(x-a)/(b-a)))), up=sp.strain, end=delay+dur, x=ms-delay, at=spTimes(dur), n=sp.n, trv=up?()=>330:spTrv, done=up?at[n-1]+330:end;
     const f=parseFloat(totalEl.style.fontSize)||100, w=totalEl.offsetWidth, box=totalEl.parentElement, dg=sO.el, y0=totalEl.offsetTop+dg.offsetTop+dg.offsetHeight/2+.355*f; // y0: where the digits stand
     const r=box.getBoundingClientRect(), an=-(parseFloat(box.style.rotate)||0)*Math.PI/180, cs=Math.cos(an), sn=Math.sin(an), L=(X,Y)=>{ X-=r.left+r.width/2; Y-=r.top+r.height/2; return [box.offsetWidth/2+X*cs-Y*sn,box.offsetHeight/2+X*sn+Y*cs]; };
-    const q=quoteEl.getBoundingClientRect(), [qx,qm]=L(q.left+q.width/2,q.top+q.height/2), qy=qm+4, cx=totalEl.offsetLeft+w/2;
+    const q=quoteEl.getBoundingClientRect(), [qx,qm]=L(q.left+q.width/2,Math.min(q.top+q.height/2,window.__shTop?window.__shTop()-f*.25-8:Infinity)), qy=qm+4, cx=totalEl.offsetLeft+w/2;
     quoteEl.style.transition='opacity .25s'; quoteEl.style.opacity=(up||!sp.over)&&ms>=done-150?'':0; // the change stands in the quote's place
     while(sp.next<n&&x>=at[sp.next]){ const i=sp.next++; if(x>=at[i]+trv(i)) continue; // (the app was in the background: these have landed already)
       const d=document.createElement('div'); d.className='spd pc'; d.setAttribute('aria-hidden','true'); d.style.setProperty('--c',spCol); d.style.fontSize=(f*.36).toFixed(1)+'px'; d.innerHTML='<span>'+spName(sp.sz[i])+'</span>'; box.append(d);
@@ -2672,7 +2672,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     window.__addSound('shWin',()=>MK(1.9,t=>[659.3,784,987.8,1318.5].reduce((a,f,i)=>a+BELL(t-i*.095,f,.7)*.27,0)+BELL(t-.42,2637,.9)*.1));
     window.__addSound('shOpen',()=>MK(.22,t=>Math.sin(2*Math.PI*(240+520*t)*t)*Math.exp(-t*22)*.3));
     const size=()=>{ const vv=window.visualViewport, H=vv&&vv.scale<1.01?vv.height:innerHeight, kb=innerHeight-H>120, q=$('quote').getBoundingClientRect(); // kb: the keyboard is up
-      el.style.bottom=kb?Math.max(0,innerHeight-H-vv.offsetTop)+'px':''; const want=form?Math.min(innerHeight-60,560):Math.max(330,Math.min(innerHeight*.62,innerHeight-q.bottom-10)); el.style.transition=kb?'none':''; el.style.height=Math.min(want,H-(kb?8:40))+'px'; };
+      el.style.bottom=kb?Math.max(0,innerHeight-H-vv.offsetTop)+'px':''; const want=form?Math.min(innerHeight-60,560):Math.max(innerHeight>=780?290:330,Math.min(innerHeight*.62,innerHeight-q.bottom-10)); el.style.transition=kb?'none':''; el.style.height=Math.min(want,H-(kb?8:40))+'px'; };
     // keep the box being typed in clear of the keyboard: called when a box is chosen and once the keyboard has changed the space there is
     const seeInput=()=>{ const x=document.activeElement, b=el.querySelector('.body'); if(el.hidden||!form||!b||!x||x.tagName!=='INPUT'||!b.contains(x)) return;
       const r=x.getBoundingClientRect(), q=b.getBoundingClientRect(); if(r.top<q.top+34||r.bottom>q.bottom-64) b.scrollTop+=(r.top+r.bottom)/2-(q.top+q.bottom)/2; };
@@ -2729,8 +2729,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         el.innerHTML='<div class="top"><h2>Shows</h2><div><button class="pill" type="button" data-a="add">Add a show</button><button class="x" type="button" data-a="close">Done</button></div></div><div class="body">'+(l.length?'':'<p class="she">Add a show and check off each episode as you watch. It counts as Long form.</p>')+w.map(([s,k])=>card(s,k)).join('')+(f.length?'<p class="shdn">Finished</p>'+f.map(([s,k])=>card(s,k)).join(''):'')+'</div>'; el.querySelector('.body').scrollTop=y; }
       size(); };
     const C=k=>el.querySelector('.shc[data-k="'+k+'"]');
-    const show=()=>{ checkDay(); scrollTo({top:0}); form=null; open=ask=-1; pick=0; askAg=false; el.hidden=false; draw(); play('shOpen'); btn.setAttribute('aria-expanded',true); el.focus({preventScroll:true}); anim(el,[{transform:'translateY(100%)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.95,.3,1)'}); };
-    const hide=now=>{ if(el.hidden) return; form=null; btn.setAttribute('aria-expanded',false); if(el.contains(document.activeElement)) document.activeElement.blur(); const a=now?null:anim(el,[{transform:'none'},{transform:'translateY(100%)'}],{duration:260,easing:'ease-in'}); if(a) a.onfinish=()=>{ el.hidden=true; }; else el.hidden=true; };
+    /* v4.7.5: an episode that adds its time closes Shows, once its check mark has been seen, so the number is in full view. */
+    let leaving=false, leftAt=-1e4; const leave=w=>{ leaving=true; leftAt=performance.now(); setTimeout(()=>{ if(el.hidden) return; if(form) leaving=false; else hide(); },w); };
+    document.addEventListener('click',ev=>{ const w=performance.now(); if(w-leftAt<500&&!undoEl.contains(ev.target)){ leftAt=w; ev.stopPropagation(); ev.preventDefault(); } },true); // the rest of a burst of taps must not reach what is behind the sheet
+    window.__shTop=()=>el.hidden||leaving?Infinity:el.getBoundingClientRect().top; // a change that waits under the number keeps clear of the sheet
+    const show=()=>{ leaving=false; checkDay(); scrollTo({top:0}); form=null; open=ask=-1; pick=0; askAg=false; el.hidden=false; draw(); play('shOpen'); btn.setAttribute('aria-expanded',true); el.focus({preventScroll:true}); anim(el,[{transform:'translateY(100%)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.95,.3,1)'}); };
+    const hide=now=>{ if(el.hidden) return; leaving=true; form=null; btn.setAttribute('aria-expanded',false); if(el.contains(document.activeElement)) document.activeElement.blur(); const a=now?null:anim(el,[{transform:'none'},{transform:'translateY(100%)'}],{duration:260,easing:'ease-in'}); if(a) a.onfinish=()=>{ el.hidden=true; }; else el.hidden=true; };
     window.__shHide=()=>{ hide(true); setTimeout(release,0); }; // a new day starts on the main screen
     // the change starts on the sheet but lives in the counter behind it: a copy shows it until it clears the sheet's edge
     const lift=()=>{ if(reduceMotion()) return; const g=document.createElement('div'); g.setAttribute('aria-hidden','true'); document.body.append(g); const t0=performance.now();
@@ -2746,9 +2750,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       const sn=undoSnap(), c=C(k), b=c.querySelector('.ck'); busy=true; b.classList.add('ok'); const sg=c.querySelectorAll('.seg2 i')[i-1]; sg.classList.add('on','new'); play('shCheck');
       if(how==='t'){ s.done[i]={ms:0,a:Date.now()}; stop(); lift(); setTimeout(size,60); const e=state.log[state.log.length-1]; s.own[i]=lenOf(s,i); if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; } save(); }
       else { if(how==='e'){ state.run=state.held||null; state.held=null; save(); render(); if(window.__litWake) window.__litWake(); } pay(s,i,b.querySelector('svg')); }
-      ask=-1; askEp=0; const last=!nextOf(s)&&!s.more, calm=!nextOf(s)&&s.more; if(last) s.win=1; if(s.fresh===i) delete s.fresh;
-      undoShow(sn,(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(multi(s)?' · Episode '+i:''),'sub');
-      setTimeout(()=>{ busy=false; if(form||el.hidden||!L().includes(s)){ delete s.win; if(!form&&!el.hidden) draw(); return; } if(last&&s.win){ draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f){ f.classList.add('in'); f.scrollIntoView({block:'nearest',behavior:reduceMotion()?'auto':'smooth'}); } },2300); /* it stays, under Finished */ } else { draw(); const n=C(k); if(n) n.classList.add('next',...(calm?['calm']:[])); if(calm) play('shCalm'); } },how==='t'?700:950); };
+      leave(260); ask=-1; askEp=0; const last=!nextOf(s)&&!s.more, calm=!nextOf(s)&&s.more; if(last) s.win=1; if(s.fresh===i) delete s.fresh;
+      undoShow(sn,(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(last&&multi(s)?' · Finished':multi(s)?' · Episode '+i:''),'sub');
+      setTimeout(()=>{ busy=false; if(form||el.hidden||!L().includes(s)){ if(s.win){ delete s.win; save(); } if(el.hidden&&!ndOn&&L().includes(s)&&s.done[i]){ if(last){ play('shWin'); party(totalEl); } else if(calm) play('shCalm'); } if(!form&&!el.hidden) draw(); return; } if(last&&s.win){ draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f){ f.classList.add('in'); f.scrollIntoView({block:'nearest',behavior:reduceMotion()?'auto':'smooth'}); } },2300); /* it stays, under Finished */ } else { draw(); const n=C(k); if(n) n.classList.add('next',...(calm?['calm']:[])); if(calm) play('shCalm'); } },how==='t'?700:950); };
     const uncheck=(k,i)=>{ const s=L()[k], d=s.done[i]; if(!d||busy) return; checkDay(); if(el.hidden) return; const sn=undoSnap(), ag=s.again[i]>0; if(ag){ if(!--s.again[i]) delete s.again[i]; } else { delete s.done[i]; if(s.own[i]===s.len) delete s.own[i]; } play('shOff');
       const ep=multi(s)?i:0, j=state.log.findLastIndex(e=>e.sid===s.id&&!!e.again===ag&&(e.rd||1)===s.rd&&(e.ep||1)===i&&(e.k==='enter'||e.k==='timer')), e=state.log[j]; let text=ag?'Took one off '+(ep?'episode '+i:s.name):'Unchecked '+(ep?'episode '+i:s.name);
       if(e&&e.k==='timer'){ delete e.show; delete e.sid; delete e.ep; delete e.rd; delete e.again; } // the timer really ran, so its time stays
@@ -2765,7 +2769,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       else { spFrom(el.querySelector('[data-e="'+i+'"]')); state.total-=ms; state.base-=ms; holdUsed(); state.used.sub+=ms; toSky(); logAdd({k:'enter',m:'sub',a:Date.now(),d:-ms,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd,again:1}); }
       s.again[i]=(s.again[i]||0)+1; pick=0; save(); renderUsed(); play('shCheck'); draw(); const b=el.querySelector('[data-e="'+i+'"]'), x=b&&b.querySelector('em');
       if(b){ b.classList.add('ag'); anim(b,[{transform:'none'},{transform:'scale(1.18) rotate(-6deg)',offset:.35},{transform:'none'}],{duration:460,easing:'cubic-bezier(.3,1.4,.5,1)'}); } if(x) anim(x,[{transform:'scale(0)'},{transform:'scale(1.5)',offset:.6},{transform:'none'}],{duration:480,delay:120,fill:'backwards',easing:'ease-out'});
-      undoShow(sn,(s.name.length>14?s.name.slice(0,13)+'…':s.name)+(multi(s)?' · Ep '+i:'')+' (again)','sub'); if(how!=='t') animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
+      undoShow(sn,(s.name.length>14?s.name.slice(0,13)+'…':s.name)+(multi(s)?' · Ep '+i:'')+' (again)','sub'); if(how!=='t') animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); leave(460); };
     const seeAsk=()=>{ const p=el.querySelector('.shq'); if(p) p.scrollIntoView({block:'nearest'}); };
     const over=k=>{ const s=L()[k], sn=undoSnap(), sg=[...C(k).querySelectorAll('.g button')].reverse(); busy=true; pick=0;
       sg.forEach((b,j)=>anim(b,[{transform:'none',background:'#7b57ea'},{transform:'scale(.72)',offset:.5},{transform:'none',background:'rgba(123,87,234,.08)'}],{duration:300,delay:j*45,fill:'forwards',easing:'ease-in-out'})); play('shOut');
