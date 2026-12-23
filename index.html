@@ -2629,7 +2629,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   { const TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.8l4.6 4.6L19 7.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const btn=$('sToggle');
     const el=document.createElement('section'); el.className='shs'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Shows'); el.tabIndex=-1; document.body.append(el);
-    let pick=0, askAg=false, askEp=0, open=-1, ask=-1, form=null, busy=false; // form = the show being added or edited
+    let ckAt=-1e9, pick=0, askAg=false, askEp=0, open=-1, ask=-1, form=null, busy=false; // form = the show being added or edited
     const num=(v,a,z)=>Math.max(a,Math.min(z,Math.floor(+v)||0)), DAY=864e5, MAXN=300;
     const L=()=>{ if(!L.ok||L.ok!==state.shows){ state.shows=(Array.isArray(state.shows)?state.shows:[]).filter(s=>s&&typeof s.name==='string'&&s.n>=1); for(const s of state.shows){ s.id=num(s.id,1,1e15); s.n=num(s.n,1,MAXN); s.len=num(s.len,0,DAY); s.more=!!s.more; if(!s.again||typeof s.again!=='object') s.again={}; s.rd=num(s.rd,1,99); s.tot=num(s.tot,0,MAXN); s.days=Array.isArray(s.days)?s.days.filter(d=>d>=0&&d<=6):[]; s.set=!!s.set; if(!s.dates||typeof s.dates!=='object') s.dates={}; if(!s.own||typeof s.own!=='object') s.own={}; if(!s.done||typeof s.done!=='object') s.done={}; delete s.win; } L.ok=state.shows; } return state.shows; };
     const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -2756,7 +2756,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     window.__shDrop=e=>{ if(!e||!e.sid) return; const s=L().find(x=>x.id===e.sid); if(!s||(e.rd||1)!==s.rd) return; const i=e.ep||1; if(e.again){ if(!(--s.again[i]>0)) delete s.again[i]; } else delete s.done[i]; }; // its log entry was deleted
     btn.onclick=()=>{ checkDay(); release(); if(state.shNew){ delete state.shNew; save(); btn.classList.remove('dot'); } show(); };
     release();
-    el.addEventListener('click',ev=>{ const t=ev.target, a=t.closest('[data-a]'), c=t.closest('.shc'), k=c?+c.dataset.k:-1; if(a){ const v=a.dataset.a;
+    el.addEventListener('click',ev=>{ const t=ev.target; if(t.closest('.ck')){ const w=performance.now(), g=w-ckAt; ckAt=w; if(g<500) return; } // one burst of taps is one episode: the next needs a short pause first
+      const a=t.closest('[data-a]'), c=t.closest('.shc'), k=c?+c.dataset.k:-1; if(a){ const v=a.dataset.a;
         if(v==='close') hide(); else if(v==='add') openForm(); else if(v==='edit') openForm(L()[k]); else if(v==='back'){ form=null; draw(); } else if(v==='save') saveForm();
         else if(busy) return;
         else if(v==='out'){ const s=L()[k]; if(s.n>=MAXN) return; noUndo(); s.n++; s.fresh=s.n; allOut(s); save(); play('shOut'); draw(); const c=C(k), g=c.querySelectorAll('.seg2 i')[s.n-1]; c.classList.add('next'); if(g) g.classList.add('out'); }
