@@ -509,6 +509,7 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 .shs .go{display:block;width:100%;margin-top:16px;padding:13px;border-radius:14px;background:#7b57ea;color:#fff;font-weight:700}
 .shs .go:disabled{opacity:.4}
 .shq{padding:0 16px 14px;font-size:.92rem}
+.shq{scroll-margin-bottom:84px} /* clear of the Undo message */
 .shq p{margin:0 0 10px;color:var(--muted)}
 .shq div{display:flex;gap:8px}
 .shq button{flex:1;border-radius:12px;padding:10px 6px;font-weight:700;font-size:.9rem;background:var(--line);line-height:1.25}
@@ -542,6 +543,8 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 .shf .dt button{flex:none;width:36px;height:44px;font-size:1.35rem;line-height:1;color:var(--muted);visibility:hidden}.shf .dt.on button{visibility:visible}
 .shf .fl{display:block;margin:12px 0 0 36px}.shf .fl[hidden]{display:none}
 .shx .g:has(small){grid-template-columns:repeat(6,1fr)}.shx .g .un small{display:block;font-size:.6rem;font-weight:600;line-height:1;margin-top:2px;white-space:nowrap}
+.shx .g button{position:relative}.shx .g em{position:absolute;right:-5px;top:-6px;padding:1px 5px;border-radius:99px;background:#ffcf6b;color:#3a2400;font-style:normal;font-size:.62rem;font-weight:800;line-height:1.35}
+.shx .g button.pkd{outline:2px solid #cfc3fb;outline-offset:2px}.shq.pk{padding:13px 0 0}.shq.pk p{color:var(--text)}.shc .new.nw{background:rgba(143,115,240,.2);color:#b7a4fa}
 .shf .rw.nr b{opacity:.6}.shf .rw.nr input{border-style:dashed}
 .shx .ed{margin:13px 8px 0 0}.shs .shx .del{background:rgba(239,109,143,.14);color:#ef6d8f}:root:not([data-theme="dark"]) .shs .shx .del{color:#b3264f}
 .shs .sv:disabled{opacity:.4}.shs .top .sv{background:#7b57ea;color:#fff!important}
@@ -1913,7 +1916,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
      reset it the same way as a new day. */
   /* ---------- Log: today's changes, newest first, with a timeline of the day ---------- */
   function logAdd(e){ state.log.push(e); if(state.log.length>400) state.log.splice(0,state.log.length-400); }
-  const logShow=e=>String(e.show).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')+(e.ep?' · Episode '+(+e.ep):''); // an episode checked off in Shows
+  const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
+  const logShow=e=>String(e.show).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')+(e.ep?' · Episode '+(+e.ep):'')+(e.again?' (again)':'')+(e.rd>1?' · '+nth(+e.rd)+' watch':''); // an episode checked off in Shows
   let logFilter='all';
   const LNAME={add:'Short form',sub:'Long form',other:'Offline',game:'Game'};
   const tOf=ms=>new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
@@ -2625,9 +2629,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   { const TICK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.8l4.6 4.6L19 7.6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const btn=$('sToggle');
     const el=document.createElement('section'); el.className='shs'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Shows'); el.tabIndex=-1; document.body.append(el);
-    let askEp=0, open=-1, ask=-1, form=null, busy=false; // form = the show being added or edited
+    let ckAt=-1e9, pick=0, askAg=false, askEp=0, open=-1, ask=-1, form=null, busy=false; // form = the show being added or edited
     const num=(v,a,z)=>Math.max(a,Math.min(z,Math.floor(+v)||0)), DAY=864e5, MAXN=300;
-    const L=()=>{ if(!L.ok||L.ok!==state.shows){ state.shows=(Array.isArray(state.shows)?state.shows:[]).filter(s=>s&&typeof s.name==='string'&&s.n>=1); for(const s of state.shows){ s.id=num(s.id,1,1e15); s.n=num(s.n,1,MAXN); s.len=num(s.len,0,DAY); s.more=!!s.more; s.tot=num(s.tot,0,MAXN); s.days=Array.isArray(s.days)?s.days.filter(d=>d>=0&&d<=6):[]; s.set=!!s.set; if(!s.dates||typeof s.dates!=='object') s.dates={}; if(!s.own||typeof s.own!=='object') s.own={}; if(!s.done||typeof s.done!=='object') s.done={}; delete s.win; } L.ok=state.shows; } return state.shows; };
+    const L=()=>{ if(!L.ok||L.ok!==state.shows){ state.shows=(Array.isArray(state.shows)?state.shows:[]).filter(s=>s&&typeof s.name==='string'&&s.n>=1); for(const s of state.shows){ s.id=num(s.id,1,1e15); s.n=num(s.n,1,MAXN); s.len=num(s.len,0,DAY); s.more=!!s.more; if(!s.again||typeof s.again!=='object') s.again={}; s.rd=num(s.rd,1,99); s.tot=num(s.tot,0,MAXN); s.days=Array.isArray(s.days)?s.days.filter(d=>d>=0&&d<=6):[]; s.set=!!s.set; if(!s.dates||typeof s.dates!=='object') s.dates={}; if(!s.own||typeof s.own!=='object') s.own={}; if(!s.done||typeof s.done!=='object') s.done={}; delete s.win; } L.ok=state.shows; } return state.shows; };
     const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
     const nextOf=s=>{ for(let i=1;i<=s.n;i++) if(!s.done[i]) return i; return 0; };
     const lenOf=(s,i)=>s.own[i]||s.len, sumOf=s=>Array.from({length:s.n},(_,j)=>lenOf(s,j+1)).reduce((a,b)=>a+b,0), epName=(s,i)=>s.n===1?'':'Episode '+i;
@@ -2665,10 +2669,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(any){ state.shNew=true; save(); } btn.classList.toggle('dot',!!state.shNew); };
     const line=(s,i)=>(s.more?'Episode '+i+(s.tot?' of '+s.tot:'')+' · ':multi(s)?'Episode '+i+' of '+s.n+' · ':'')+fmtSec(lenOf(s,i)/1000)+(s.fresh===i?'<span class="new">New</span>':'');
     const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-    const grid=(s,i)=>'<div class="shx">'+(multi(s)||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+'">'+(j+1)+'</button>'; }).join('')+(s.more?Array.from({length:s.tot?s.tot-s.n:1},(_,j)=>(w=>'<span class="un" title="Not out yet'+(w?': '+dayTxt(w):'')+'">'+(s.n+j+1)+(w?'<small>'+dayTxt(w)+'</small>':'')+'</span>')(whenOf(s,s.n+j+1))).join(''):'')+'</div>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button>'+(s.more&&!nextOf(s)?'<button type="button" class="pill ed" data-a="ended">Show ended</button>':'')+(notOut(s)?'<button type="button" class="pill ed" data-a="unout" aria-label="Episode '+s.n+' isn’t out yet">'+s.n+' isn’t out</button>':'')+'<button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
+    const grid=(s,i)=>'<div class="shx">'+(multi(s)||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+(s.again[j+1]?', watched '+(s.again[j+1]+1)+' times':'')+'">'+(j+1)+(s.again[j+1]?'<em>×'+(s.again[j+1]+1)+'</em>':'')+'</button>'; }).join('')+(s.more?Array.from({length:s.tot?s.tot-s.n:1},(_,j)=>(w=>'<span class="un" title="Not out yet'+(w?': '+dayTxt(w):'')+'">'+(s.n+j+1)+(w?'<small>'+dayTxt(w)+'</small>':'')+'</span>')(whenOf(s,s.n+j+1))).join(''):'')+'</div>':'')+(pick&&s.done[pick]?'<div class="shq pk"><p>'+(multi(s)?'Episode '+pick:'This movie')+(s.again[pick]?' watched '+(s.again[pick]+1)+' times':' is checked off')+'.</p><div><button type="button" class="m" data-p="again">Watch again<small>+'+fmtSec(lenOf(s,pick)/1000)+'</small></button><button type="button" data-p="off">'+(s.again[pick]?'Take one off<small>×'+(s.again[pick]+1)+' to ×'+s.again[pick]+'</small>':'Uncheck<small>Not watched</small>')+'</button></div></div>':'')+(!nextOf(s)&&!s.more&&!s.win&&multi(s)?'<button type="button" class="pill ed" data-a="over">Start over</button>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button>'+(s.more&&!nextOf(s)?'<button type="button" class="pill ed" data-a="ended">Show ended</button>':'')+(notOut(s)?'<button type="button" class="pill ed" data-a="unout" aria-label="Episode '+s.n+' isn’t out yet">'+s.n+' isn’t out</button>':'')+'<button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
+    const rdTag=s=>s.rd>1?'<span class="new nw">'+nth(s.rd)+' watch</span>':'';
     const card=(s,k)=>{ const i=nextOf(s);
-      if(!i&&!s.win&&!s.more) return '<div class="shc fin" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(s.n>1?s.n+' episodes · ':'')+fmtSec(sumOf(s)/1000)+'</span></button><span class="bd">'+TICK+'</span></div>'+(open===k?grid(s,0):'')+'</div>';
-      let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(i?line(s,i):s.more?'Caught up · '+(s.tot?s.n+' of '+s.tot+(nextDay(s)?' · next '+nextDay(s):' are out'):nextDay(s)?'next one '+nextDay(s):'waiting for episode '+(s.n+1)):'Finished!')+'</span><span class="seg2'+(Math.max(s.n,s.tot)>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':'')+'></i>').join('')+(s.more?'<i class="soon"></i>'.repeat(s.tot?s.tot-s.n:1):'')+'</span></button>'+(!i&&s.more?'<button class="ck pl" type="button" data-a="out" aria-label="Episode '+(s.n+1)+' is out">'+PLUS+'</button></div>':'<button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>');
+      if(!i&&!s.win&&!s.more) return '<div class="shc fin" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+rdTag(s)+'</span><span class="e">'+(s.n>1?s.n+' episodes · ':'')+fmtSec(sumOf(s)/1000)+'</span></button><span class="bd">'+TICK+'</span></div>'+(open===k?grid(s,0):'')+'</div>';
+      let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+rdTag(s)+'</span><span class="e">'+(i?line(s,i):s.more?'Caught up · '+(s.tot?s.n+' of '+s.tot+(nextDay(s)?' · next '+nextDay(s):' are out'):nextDay(s)?'next one '+nextDay(s):'waiting for episode '+(s.n+1)):'Finished!')+'</span><span class="seg2'+(Math.max(s.n,s.tot)>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':'')+'></i>').join('')+(s.more?'<i class="soon"></i>'.repeat(s.tot?s.tot-s.n:1):'')+'</span></button>'+(!i&&s.more?'<button class="ck pl" type="button" data-a="out" aria-label="Episode '+(s.n+1)+' is out">'+PLUS+'</button></div>':'<button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>');
       if(ask===k&&state.run) h+='<div class="shq"><p>A Long form timer is running. Which time should count for this episode?</p><div><button type="button" class="m" data-q="t">The timer<small>'+fmtSec(runMs(state.run)/1000)+'</small></button><button type="button" data-q="e">The episode<small>'+fmtSec(lenOf(s,askEp||i)/1000)+'</small></button></div></div>';
       if(open===k&&(i||s.more)) h+=grid(s,i);
       return h+'</div>'; };
@@ -2697,7 +2702,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         el.innerHTML='<div class="top"><h2>Shows</h2><div><button class="pill" type="button" data-a="add">Add a show</button><button class="x" type="button" data-a="close">Done</button></div></div><div class="body">'+(l.length?'':'<p class="she">Add a show and check off each episode as you watch. It counts as Long form.</p>')+w.map(([s,k])=>card(s,k)).join('')+(f.length?'<p class="shdn">Finished</p>'+f.map(([s,k])=>card(s,k)).join(''):'')+'</div>'; el.querySelector('.body').scrollTop=y; }
       size(); };
     const C=k=>el.querySelector('.shc[data-k="'+k+'"]');
-    const show=()=>{ checkDay(); scrollTo({top:0}); form=null; open=ask=-1; el.hidden=false; draw(); play('shOpen'); btn.setAttribute('aria-expanded',true); el.focus({preventScroll:true}); anim(el,[{transform:'translateY(100%)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.95,.3,1)'}); };
+    const show=()=>{ checkDay(); scrollTo({top:0}); form=null; open=ask=-1; pick=0; askAg=false; el.hidden=false; draw(); play('shOpen'); btn.setAttribute('aria-expanded',true); el.focus({preventScroll:true}); anim(el,[{transform:'translateY(100%)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.95,.3,1)'}); };
     const hide=now=>{ if(el.hidden) return; form=null; btn.setAttribute('aria-expanded',false); if(el.contains(document.activeElement)) document.activeElement.blur(); const a=now?null:anim(el,[{transform:'none'},{transform:'translateY(100%)'}],{duration:260,easing:'ease-in'}); if(a) a.onfinish=()=>{ el.hidden=true; }; else el.hidden=true; };
     window.__shHide=()=>{ hide(true); setTimeout(release,0); }; // a new day starts on the main screen
     // the change starts on the sheet but lives in the counter behind it: a copy shows it until it clears the sheet's edge
@@ -2706,42 +2711,57 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         if(o){ const r=o.getBoundingClientRect(), c=getComputedStyle(o), k=o.offsetWidth?r.width/o.offsetWidth:1; if(r.bottom<top&&t>150){ g.remove(); return; } g.className=o.className; g.innerHTML=o.innerHTML; g.style.cssText=o.style.cssText+';position:fixed;margin:0;right:auto;bottom:auto;translate:none;rotate:none;scale:none;z-index:45;pointer-events:none;color:'+c.color+';left:'+r.left+'px;top:'+r.top+'px;transform-origin:0 0;transform:scale('+k+');font-size:'+c.fontSize+';font-weight:'+c.fontWeight+';font-family:'+c.fontFamily+';line-height:'+c.lineHeight+';clip-path:inset('+Math.max(0,(top-r.top)/k)+'px -20px -20px -20px)'; }
         requestAnimationFrame(f); })(); };
     const pay=(s,i,src)=>{ const ms=lenOf(s,i), old=state.total; spFrom(src); state.total-=ms; state.base-=ms; holdUsed(); state.used.sub+=ms; toSky();
-      logAdd({k:'enter',m:'sub',a:Date.now(),d:-ms,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0}); s.done[i]={ms,a:Date.now()}; s.own[i]=ms; save(); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
+      logAdd({k:'enter',m:'sub',a:Date.now(),d:-ms,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd}); s.done[i]={ms,a:Date.now()}; s.own[i]=ms; save(); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
     const party=c=>{ if(reduceMotion()) return; const r=c.getBoundingClientRect(); for(let j=0;j<34;j++){ const d=document.createElement('i'); d.className='shd'; d.style.cssText='left:'+(r.left+r.width*(j+.5)/34)+'px;top:'+(r.top+r.height*.6)+'px;background:'+['#ffcf6b','#a48cf7','#7b57ea','#fff1cf'][j%4]; document.body.append(d);
         const x=(Math.random()-.5)*90, y=-50-Math.random()*110; d.animate([{transform:'none',opacity:1},{transform:`translate(${x*.7}px,${y}px)`,opacity:1,offset:.45,easing:'ease-in'},{transform:`translate(${x}px,${y+130}px) scale(.3)`,opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.1,.8,.4,1)'}).onfinish=()=>d.remove(); } };
     const check=(k,how,at)=>{ const s=L()[k], i=at||(how&&askEp)||nextOf(s); if(!i||busy||s.done[i]) return; checkDay(); if(el.hidden) return;
-      if(!how&&state.run&&state.run.mode==='sub'){ ask=k; askEp=i; open=-1; draw(); return; }
+      if(!how&&state.run&&state.run.mode==='sub'){ ask=k; askEp=i; askAg=false; pick=0; open=-1; draw(); seeAsk(); return; }
       const sn=undoSnap(), c=C(k), b=c.querySelector('.ck'); busy=true; b.classList.add('ok'); const sg=c.querySelectorAll('.seg2 i')[i-1]; sg.classList.add('on','new'); play('shCheck');
-      if(how==='t'){ s.done[i]={ms:0,a:Date.now()}; stop(); lift(); setTimeout(size,60); const e=state.log[state.log.length-1]; s.own[i]=lenOf(s,i); if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; } save(); }
+      if(how==='t'){ s.done[i]={ms:0,a:Date.now()}; stop(); lift(); setTimeout(size,60); const e=state.log[state.log.length-1]; s.own[i]=lenOf(s,i); if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; } save(); }
       else { if(how==='e'){ state.run=state.held||null; state.held=null; save(); render(); if(window.__litWake) window.__litWake(); } pay(s,i,b.querySelector('svg')); }
       ask=-1; askEp=0; const last=!nextOf(s)&&!s.more, calm=!nextOf(s)&&s.more; if(last) s.win=1; if(s.fresh===i) delete s.fresh;
       undoShow(sn,(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(multi(s)?' · Episode '+i:''),'sub');
       setTimeout(()=>{ busy=false; if(form||el.hidden||!L().includes(s)){ delete s.win; if(!form&&!el.hidden) draw(); return; } if(last&&s.win){ draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f){ f.classList.add('in'); f.scrollIntoView({block:'nearest',behavior:reduceMotion()?'auto':'smooth'}); } },2300); /* it stays, under Finished */ } else { draw(); const n=C(k); if(n) n.classList.add('next',...(calm?['calm']:[])); if(calm) play('shCalm'); } },how==='t'?700:950); };
-    const uncheck=(k,i)=>{ const s=L()[k], d=s.done[i]; if(!d||busy) return; checkDay(); if(el.hidden) return; const sn=undoSnap(); delete s.done[i]; if(s.own[i]===s.len) delete s.own[i]; play('shOff');
-      const ep=multi(s)?i:0, j=state.log.findIndex(e=>e.sid===s.id&&(e.ep||1)===i&&(e.k==='enter'||e.k==='timer')), e=state.log[j]; let text='Unchecked '+(ep?'episode '+i:s.name);
-      if(e&&e.k==='timer'){ delete e.show; delete e.sid; delete e.ep; } // the timer really ran, so its time stays
+    const uncheck=(k,i)=>{ const s=L()[k], d=s.done[i]; if(!d||busy) return; checkDay(); if(el.hidden) return; const sn=undoSnap(), ag=s.again[i]>0; if(ag){ if(!--s.again[i]) delete s.again[i]; } else { delete s.done[i]; if(s.own[i]===s.len) delete s.own[i]; } play('shOff');
+      const ep=multi(s)?i:0, j=state.log.findLastIndex(e=>e.sid===s.id&&!!e.again===ag&&(e.rd||1)===s.rd&&(e.ep||1)===i&&(e.k==='enter'||e.k==='timer')), e=state.log[j]; let text=ag?'Took one off '+(ep?'episode '+i:s.name):'Unchecked '+(ep?'episode '+i:s.name);
+      if(e&&e.k==='timer'){ delete e.show; delete e.sid; delete e.ep; delete e.rd; delete e.again; } // the timer really ran, so its time stays
       else if(e){ const ms=-e.d, old=state.total; let later=true; // only an episode checked today gives its time back
         for(const x of state.log.slice(j+1)){ if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=ms; }
         state.log.splice(j,1); editI=-1; holdUsed(); state.used.sub=Math.max(0,state.used.sub-ms); if(later){ spFrom(el.querySelector('[data-e="'+i+'"]')); changeTotal('sub',ms); } renderUsed();
         if(old!==state.total||later){ animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); } else { shareFrom=null; renderUsed(); } }
       save(); undoShow(sn,text,'sub'); draw(); };
+    const again=(k,i,how)=>{ const s=L()[k]; if(busy||!s||!s.done[i]) return; checkDay(); if(el.hidden) return;
+      if(!how&&state.run&&state.run.mode==='sub'){ ask=k; askEp=i; askAg=true; pick=0; draw(); seeAsk(); return; }
+      const sn=undoSnap(), ms=lenOf(s,i); ask=-1; askEp=0; askAg=false;
+      if(how==='e'){ state.run=state.held||null; state.held=null; save(); render(); if(window.__litWake) window.__litWake(); } const old=state.total;
+      if(how==='t'){ stop(); setTimeout(size,60); const e=state.log[state.log.length-1]; if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; e.again=1; } }
+      else { spFrom(el.querySelector('[data-e="'+i+'"]')); state.total-=ms; state.base-=ms; holdUsed(); state.used.sub+=ms; toSky(); logAdd({k:'enter',m:'sub',a:Date.now(),d:-ms,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd,again:1}); }
+      s.again[i]=(s.again[i]||0)+1; pick=0; save(); renderUsed(); play('shCheck'); draw(); const b=el.querySelector('[data-e="'+i+'"]'), x=b&&b.querySelector('em');
+      if(b){ b.classList.add('ag'); anim(b,[{transform:'none'},{transform:'scale(1.18) rotate(-6deg)',offset:.35},{transform:'none'}],{duration:460,easing:'cubic-bezier(.3,1.4,.5,1)'}); } if(x) anim(x,[{transform:'scale(0)'},{transform:'scale(1.5)',offset:.6},{transform:'none'}],{duration:480,delay:120,fill:'backwards',easing:'ease-out'});
+      undoShow(sn,(s.name.length>14?s.name.slice(0,13)+'…':s.name)+(multi(s)?' · Ep '+i:'')+' (again)','sub'); if(how!=='t') animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
+    const seeAsk=()=>{ const p=el.querySelector('.shq'); if(p) p.scrollIntoView({block:'nearest'}); };
+    const over=k=>{ const s=L()[k], sn=undoSnap(), sg=[...C(k).querySelectorAll('.g button')].reverse(); busy=true; pick=0;
+      sg.forEach((b,j)=>anim(b,[{transform:'none',background:'#7b57ea'},{transform:'scale(.72)',offset:.5},{transform:'none',background:'rgba(123,87,234,.08)'}],{duration:300,delay:j*45,fill:'forwards',easing:'ease-in-out'})); play('shOut');
+      setTimeout(()=>{ busy=false; s.done={}; s.again={}; s.rd++; state.shows.splice(state.shows.indexOf(s),1); state.shows.unshift(s); open=-1; save(); if(form||el.hidden) return; draw(); const c=C(0); c.classList.add('in'); el.querySelector('.body').scrollTop=0; undoShow(sn,'Started '+(s.name.length>18?s.name.slice(0,17)+'…':s.name)+' over','sub'); },reduceMotion()?0:sg.length*45+330); };
     const noUndo=()=>{ undoSt=null; clearTimeout(undoT); undoHide(); }; // an older Undo would also undo the edit
     const saveForm=()=>{ const f=form; f.touched=true; if(!formOk()) return; const n=f.n||1, keep={}; let k=0;
       for(let i=1;i<=n;i++){ if(f.done[i]) keep[i]=f.own[i]||f.len0; else if(f.diff&&f.own[i]) keep[i]=f.own[i]; } if(f.more&&f.diff) for(let i=n+1;i<=rowsTo(f);i++) if(f.own[i]) keep[i]=f.own[i]; // episodes already checked keep their length
       const dates={}; if(f.more) for(let i=n+1;i<=dtTo(f);i++) if(f.dates[i]) dates[i]=f.dates[i];
       let len=f.len; if(!len) len=Math.max(...Object.values(keep),1000);
       if(f.id){ const s=L().find(x=>x.id===f.id); if(s){ k=L().indexOf(s); s.name=f.name.trim(); s.n=n; s.len=len; s.own=keep; s.more=f.more; s.tot=f.more?f.tot:0; s.days=f.days; s.set=f.set; s.dates=dates; s.at=midnightStart(); allOut(s); for(const e of state.log) if(e.sid===s.id) e.show=s.name; } noUndo(); }
-      else { const done={}; for(let i=1;i<=Math.min(n,f.w);i++) done[i]={pre:1}; L().unshift({id:Date.now(),name:f.name.trim(),len,n,own:keep,done,more:f.more,tot:f.more?f.tot:0,days:f.days,set:f.set,dates,at:midnightStart()}); allOut(L()[0]); noUndo(); }
+      else { const done={}; for(let i=1;i<=Math.min(n,f.w);i++) done[i]={pre:1}; L().unshift({id:Date.now(),name:f.name.trim(),len,n,own:keep,done,more:f.more,tot:f.more?f.tot:0,days:f.days,set:f.set,dates,again:{},rd:1,at:midnightStart()}); allOut(L()[0]); noUndo(); }
       save(); release(); if(state.shNew){ delete state.shNew; save(); btn.classList.remove('dot'); } // a date of today or earlier: it is out already
       form=null; open=ask=-1; draw(); play('shCheck'); const c=C(k); if(c){ c.classList.add('in'); c.scrollIntoView({block:'nearest'}); } };
     const remove=id=>{ const s=L().find(x=>x.id===id); form=null; open=ask=-1; if(s){ const sn=undoSnap(); state.shows.splice(state.shows.indexOf(s),1); save(); play('fDel'); undoShow(sn,'Removed '+(s.name.length>20?s.name.slice(0,19)+'…':s.name),'sub'); } draw(); };
-    window.__shDrop=e=>{ if(!e||!e.sid) return; const s=L().find(x=>x.id===e.sid); if(s) delete s.done[e.ep||1]; }; // its log entry was deleted
+    window.__shDrop=e=>{ if(!e||!e.sid) return; const s=L().find(x=>x.id===e.sid); if(!s||(e.rd||1)!==s.rd) return; const i=e.ep||1; if(e.again){ if(!(--s.again[i]>0)) delete s.again[i]; } else delete s.done[i]; }; // its log entry was deleted
     btn.onclick=()=>{ checkDay(); release(); if(state.shNew){ delete state.shNew; save(); btn.classList.remove('dot'); } show(); };
     release();
-    el.addEventListener('click',ev=>{ const t=ev.target, a=t.closest('[data-a]'), c=t.closest('.shc'), k=c?+c.dataset.k:-1; if(a){ const v=a.dataset.a;
+    el.addEventListener('click',ev=>{ const t=ev.target; if(t.closest('.ck')){ const w=performance.now(), g=w-ckAt; ckAt=w; if(g<500) return; } // one burst of taps is one episode: the next needs a short pause first
+      const a=t.closest('[data-a]'), c=t.closest('.shc'), k=c?+c.dataset.k:-1; if(a){ const v=a.dataset.a;
         if(v==='close') hide(); else if(v==='add') openForm(); else if(v==='edit') openForm(L()[k]); else if(v==='back'){ form=null; draw(); } else if(v==='save') saveForm();
         else if(busy) return;
         else if(v==='out'){ const s=L()[k]; if(s.n>=MAXN) return; noUndo(); s.n++; s.fresh=s.n; allOut(s); save(); play('shOut'); draw(); const c=C(k), g=c.querySelectorAll('.seg2 i')[s.n-1]; c.classList.add('next'); if(g) g.classList.add('out'); }
+        else if(v==='over') over(k);
         else if(v==='unout'){ const s=L()[k]; if(!notOut(s)) return; noUndo(); if(s.fresh===s.n) delete s.fresh; if(okDay(s.dates[s.n])&&dayAt(s.dates[s.n])<=midnightStart()) delete s.dates[s.n]; s.n--; s.more=true; save(); play('shOff'); draw(); C(k).classList.add('next'); }
         else if(v==='ended'){ const s=L()[k], sn=undoSnap(); undoShow(sn,'Ended '+(s.name.length>20?s.name.slice(0,19)+'…':s.name),'sub'); s.more=false; s.tot=0; delete s.fresh; s.win=1; open=-1; save(); draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f) f.classList.add('in'); },2300); } else if(v==='remove') remove(form?form.id:L()[k].id); return; }
       if(form){ if(t.closest('#sfMore')){ form.more=!form.more; modeUi(); play('shOpen'); if(form.more) anim($('sfDays'),[{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'}); return; } const dd=t.closest('[data-d]'); if(dd){ const d=+dd.dataset.d; form.days=form.days.includes(d)?form.days.filter(x=>x!==d):[...form.days,d]; modeUi(); return; }
@@ -2750,9 +2770,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         const x=t.closest('[data-x]'); if(x){ delete form.dates[x.dataset.x]; modeUi(); return; }
         if(t.type==='date'){ try{ t.showPicker(); }catch(e){} return; } // a computer only opens the calendar from its small icon
         if(t.id==='sfSame'||t.id==='sfDiff'){ form.diff=t.id==='sfDiff'; modeUi(); } return; }
-      const q=t.closest('[data-q]'); if(q){ check(k,q.dataset.q); return; } if(t.closest('.ck')){ check(k); return; }
-      const e=t.closest('[data-e]'); if(e){ const i=+e.dataset.e, s=L()[k]; if(s.done[i]) uncheck(k,i); else check(k,'',i); return; }
-      if(t.closest('.i')&&!busy){ open=open===k?-1:k; ask=-1; askEp=0; draw(); const o=C(k); if(o) o.scrollIntoView({block:'nearest'}); } });
+      const pk=t.closest('[data-p]'); if(pk){ const i=pick; pick=0; if(pk.dataset.p==='again') again(k,i); else uncheck(k,i); return; }
+      const q=t.closest('[data-q]'); if(q){ if(askAg) again(k,askEp,q.dataset.q); else check(k,q.dataset.q); return; } if(t.closest('.ck')){ check(k); return; }
+      const e=t.closest('[data-e]'); if(e){ const i=+e.dataset.e, s=L()[k]; if(s.done[i]){ pick=pick===i?0:i; play('shOpen'); draw(); const p=el.querySelector('.pk'); if(p){ anim(p,[{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'}); seeAsk(); const b=el.querySelector('[data-e="'+i+'"]'); b.classList.add('pkd'); } } else { pick=0; check(k,'',i); } return; }
+      if(t.closest('.i')&&!busy){ open=open===k?-1:k; pick=0; ask=-1; askEp=0; askAg=false; draw(); const o=C(k); if(o) o.scrollIntoView({block:'nearest'}); } });
     el.addEventListener('input',ev=>{ if(!form) return; const f=form, id=ev.target.id, r=/^sr(\d+)_/.exec(id), q=/^sd(\d+)$/.exec(id); f.touched=true;
       if(q){ const i=+q[1], v=ev.target.value, to=dtTo(f); if(okDay(v)) f.dates[i]=v; else delete f.dates[i]; const w=ev.target.closest('.rw'); w.classList.toggle('on',!!f.dates[i]); w.querySelector('span').textContent=dtTxt(v); // the row stays as it is: the calendar may still be open
         for(let j=to+1;j<=dtTo(f);j++) $('sfFill').insertAdjacentHTML('beforebegin',dtRow(j)); dtFill(); formOk(); return; }
@@ -2762,7 +2783,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       formOk(); });
     el.addEventListener('keydown',ev=>{ if(ev.key==='Escape'){ if(form){ form=null; draw(); } else hide(); } else if(ev.key==='Enter'&&form&&ev.target.tagName==='INPUT'){ ev.preventDefault(); ev.target.blur(); } });
     if(window.visualViewport) for(const n of ['resize','scroll']) visualViewport.addEventListener(n,()=>{ if(el.hidden) return; size(); if(n==='resize') seeInput(); });
-    undoEl.querySelector('.fu').addEventListener('click',()=>{ if(!el.hidden&&!form){ busy=false; ask=-1; draw(); } });
+    undoEl.querySelector('.fu').addEventListener('click',()=>{ if(!el.hidden&&!form){ busy=false; ask=-1; pick=0; askAg=false; draw(); } });
     addEventListener('resize',()=>{ if(!el.hidden) size(); });
   }
 
