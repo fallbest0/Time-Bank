@@ -587,7 +587,7 @@ main{z-index:1}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.6">v4.6</span>
+<span class="version" aria-label="Version 4.6.1">v4.6.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -2579,7 +2579,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     window.__addSound('shWin',()=>MK(1.9,t=>[659.3,784,987.8,1318.5].reduce((a,f,i)=>a+BELL(t-i*.095,f,.7)*.27,0)+BELL(t-.42,2637,.9)*.1));
     window.__addSound('shOpen',()=>MK(.22,t=>Math.sin(2*Math.PI*(240+520*t)*t)*Math.exp(-t*22)*.3));
     const size=()=>{ const vv=window.visualViewport, H=vv&&vv.scale<1.01?vv.height:innerHeight, kb=innerHeight-H>120, q=$('quote').getBoundingClientRect(); // kb: the keyboard is up
-      el.style.bottom=kb?Math.max(0,innerHeight-H-vv.offsetTop)+'px':''; const want=form?Math.min(innerHeight-60,560):Math.max(330,Math.min(innerHeight*.62,innerHeight-q.bottom-10)); el.style.height=Math.min(want,H-(kb?8:40))+'px'; };
+      el.style.bottom=kb?Math.max(0,innerHeight-H-vv.offsetTop)+'px':''; const want=form?Math.min(innerHeight-60,560):Math.max(330,Math.min(innerHeight*.62,innerHeight-q.bottom-10)); el.style.transition=kb?'none':''; el.style.height=Math.min(want,H-(kb?8:40))+'px'; };
+    // keep the box being typed in clear of the keyboard: called when a box is chosen and once the keyboard has changed the space there is
+    const seeInput=()=>{ const x=document.activeElement, b=el.querySelector('.body'); if(el.hidden||!form||!b||!x||x.tagName!=='INPUT'||!b.contains(x)) return;
+      const r=x.getBoundingClientRect(), q=b.getBoundingClientRect(); if(r.top<q.top+34||r.bottom>q.bottom-64) b.scrollTop+=(r.top+r.bottom)/2-(q.top+q.bottom)/2; };
+    el.addEventListener('focusin',()=>{ for(const t of [0,120,420]) setTimeout(seeInput,t); });
     const line=(s,i)=>(s.n>1?'Episode '+i+' of '+s.n+' · ':'')+fmtSec(lenOf(s,i)/1000);
     const grid=(s,i)=>'<div class="shx">'+(s.n>1||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+'">'+(j+1)+'</button>'; }).join('')+'</div>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button></div>';
     const card=(s,k)=>{ const i=nextOf(s);
@@ -2622,7 +2626,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       else { if(how==='e'){ state.run=state.held||null; state.held=null; save(); render(); if(window.__litWake) window.__litWake(); } pay(s,i,b.querySelector('svg')); }
       ask=-1; askEp=0; const last=!nextOf(s); if(last) s.win=1;
       undoShow(sn,(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(s.n>1?' · Episode '+i:''),'sub');
-      setTimeout(()=>{ busy=false; if(form||el.hidden||!L().includes(s)){ delete s.win; if(!form&&!el.hidden) draw(); return; } if(last&&s.win){ draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(k); if(f) f.classList.add('in'); },2300); } else { draw(); const n=C(k); if(n) n.classList.add('next'); } },how==='t'?700:950); };
+      setTimeout(()=>{ busy=false; if(form||el.hidden||!L().includes(s)){ delete s.win; if(!form&&!el.hidden) draw(); return; } if(last&&s.win){ draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f){ f.classList.add('in'); f.scrollIntoView({block:'nearest',behavior:reduceMotion()?'auto':'smooth'}); } },2300); /* it stays, under Finished */ } else { draw(); const n=C(k); if(n) n.classList.add('next'); } },how==='t'?700:950); };
     const uncheck=(k,i)=>{ const s=L()[k], d=s.done[i]; if(!d||busy) return; checkDay(); if(el.hidden) return; const sn=undoSnap(); delete s.done[i]; if(s.own[i]===s.len) delete s.own[i]; play('shOff');
       const ep=s.n>1?i:0, j=state.log.findIndex(e=>e.sid===s.id&&(e.ep||0)===ep&&(e.k==='enter'||e.k==='timer')), e=state.log[j]; let text='Unchecked '+(ep?'episode '+i:s.name);
       if(e&&e.k==='timer'){ delete e.show; delete e.sid; delete e.ep; } // the timer really ran, so its time stays
@@ -2653,7 +2657,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       else { f.len=rd('sf'); if(f.diff){ const y=el.querySelector('.body').scrollTop; $('sfr').innerHTML=rowsHtml(); el.querySelector('.body').scrollTop=y; } }
       formOk(); });
     el.addEventListener('keydown',ev=>{ if(ev.key==='Escape'){ if(form){ form=null; draw(); } else hide(); } else if(ev.key==='Enter'&&form&&ev.target.tagName==='INPUT'){ ev.preventDefault(); ev.target.blur(); } });
-    if(window.visualViewport) for(const n of ['resize','scroll']) visualViewport.addEventListener(n,()=>{ if(!el.hidden) size(); });
+    if(window.visualViewport) for(const n of ['resize','scroll']) visualViewport.addEventListener(n,()=>{ if(el.hidden) return; size(); if(n==='resize') seeInput(); });
     undoEl.querySelector('.fu').addEventListener('click',()=>{ if(!el.hidden&&!form){ busy=false; ask=-1; draw(); } });
     addEventListener('resize',()=>{ if(!el.hidden) size(); });
   }
