@@ -612,7 +612,7 @@ main{z-index:1}
 .ocw .p{fill:none;stroke:url(#arcg);stroke-width:3.5;stroke-linecap:round}
 .ocw.goal .p{filter:drop-shadow(0 0 6px #f0a868)}
 .ocw .hz{fill:none;stroke:url(#hz);stroke-width:1.2}
-.ocw .sun{fill:#ffb45c;filter:drop-shadow(0 0 7px #ff9e4a);transition:opacity .4s}
+.ocw .sun{transform-box:fill-box;transform-origin:center;fill:#ffb45c;filter:drop-shadow(0 0 7px #ff9e4a);transition:opacity .4s}
 :root[data-theme="dark"] .ocw .sun{fill:#ffeab8;filter:drop-shadow(0 0 7px #ff9e4a) drop-shadow(0 0 16px #ff9e4a)}
 .ocw.set .sun{opacity:0;transition:none}
 .ocd{position:absolute;width:5px;height:12px;border-radius:9px;background:linear-gradient(transparent,#ffdfb0);box-shadow:0 2px 8px #f0a868;pointer-events:none;z-index:5}
@@ -628,7 +628,7 @@ main{z-index:1}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.7.5">v4.7.5</span>
+<span class="version" aria-label="Version 4.7.6">v4.7.6</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1384,8 +1384,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function sky(seg){
     const raw=Math.floor(offMs()/1000+.5), rb=window.__rb; let c=raw, sg=null, amt=0;
     if(seg&&rb&&animating){ if(!ocR||ocR.to!==raw){ ocR={from:ocShown,to:raw,sun:ocSun}; ocHit=false; }
-      const D=ocR.to-ocR.from, b=D&&rb.tb>0?.48*Math.exp(-3.2*rb.tb)*Math.sin(3*Math.PI*rb.tb)*Math.sign(D):0; ocShown=ocR.from+D*rb.e; ocSun=ocR.sun+(ocR.to-ocR.sun)*rb.e; c=ocShown+b; if(D) sg={A0:ocR.from,A1:ocR.to};
-      if(D&&rb.acc){ const y=rb.tb>0&&rb.tb<1?(b*.32).toFixed(3)+'em':''; for(const el of ocn.children) if(el!==O.sO.el) el.style.translate=y?'0 '+y:''; amt=rb.tb>0?Math.exp(-4.5*rb.tb)*(1-rb.tb):Math.min(1,Math.pow(rb.e,.32)*1.1); if(D>0) skyDrops(amt,rb.tb>0);
+      const D=ocR.to-ocR.from, b=D&&!sunny&&rb.tb>0?.48*Math.exp(-3.2*rb.tb)*Math.sin(3*Math.PI*rb.tb)*Math.sign(D):0; ocShown=ocR.from+D*rb.e; ocSun=ocR.sun+(ocR.to-ocR.sun)*rb.e; c=ocShown+b; if(D) sg={A0:ocR.from,A1:ocR.to};
+      if(D&&rb.acc){ const y=rb.tb>0&&rb.tb<1?(b*.32).toFixed(3)+'em':''; for(const el of ocn.children) if(el!==O.sO.el) el.style.translate=y?'0 '+y:''; amt=rb.tb>0?Math.exp(-4.5*rb.tb)*(1-rb.tb):Math.min(1,Math.pow(rb.e,.32)*1.1); if(D>0&&(!sunny||sunPour&&ocStT)) skyDrops(amt,rb.tb>0);
         if(rb.tb>0&&!ocHit){ ocHit=true; ocn.classList.remove('shine'); void ocn.offsetWidth; ocn.classList.add('shine'); setTimeout(()=>ocn.classList.remove('shine'),1400); } } }
     else if(skyKeep!==null){ ocR=null; c=ocShown=ocSun=skyKeep; } // yesterday's time, until the roll starts
     else { ocR=null; ocShown=raw; const r=state.run; ocSun=raw+(r&&r.mode==='other'?runMs(r)/1000:0); } // the sun moves live while Offline runs
@@ -1561,8 +1561,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         give(); }; },350); })(); }
   // The pill with the stored time. It moves on its own during a knock or the sunset, and otherwise follows the data.
   let ocStShown=0, ocStT=0, ocStN=0, ocLightT=0, skyTok=0, skyWait=0; window.__ovf=0;
-  const fmtS=t=>{ t=Math.round(t); const h=Math.floor(t/3600), m=Math.floor(t/60)%60; return h?h+'h '+String(m).padStart(2,'0')+'m':m?m+'m':t+'s'; };
-  function skyPill(v){ ocStShown=v; if(v>=1) skyPillEl.lastElementChild.textContent=fmtS(v)+' stored'; skyPillEl.classList.toggle('on',v>=1); if(v<1) skyPillEl.classList.remove('open'); }
+  function skyPill(v){ ocStShown=v; if(v>=1) skyPillEl.lastElementChild.textContent=fmtSec(Math.round(v))+' stored'; skyPillEl.classList.toggle('on',v>=1); if(v<1) skyPillEl.classList.remove('open'); }
   function skyLight(x,y,tx,ty,stretch,dur){ const d=document.createElement('div'); d.className='ocd'; d.style.left=(x-2.5)+'px'; d.style.top=(y+scrollY)+'px'; const an=-Math.atan2(tx-x,ty-y); document.body.append(d);
     d.animate([{transform:`rotate(${an}rad) scaleY(.4)`,opacity:0},{opacity:1,offset:.2},{transform:`translate(${tx-x}px,${ty-y}px) rotate(${an}rad) scaleY(${stretch})`,opacity:.1}],{duration:dur,easing:'cubic-bezier(.4,0,.8,.7)'}).onfinish=()=>d.remove(); }
   function skyMove(to,dur,ease,dir){ const from=ocStShown, t0=performance.now(), me=ocStT=++ocStN; // dir 1: light rises into the sky, -1: it pours down
@@ -1570,19 +1569,22 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(dir&&!reduceMotion()&&t>.05&&t<.95&&now>ocLightT){ ocLightT=now+(dir<0?38:60); const m=totalEl.getBoundingClientRect(), p=skyPillEl.getBoundingClientRect(), mx=m.left+m.width*(.15+.7*Math.random()), my=m.top+m.height*.35, px=p.left+p.width*(.2+.6*Math.random()), py=p.top+p.height/2; dir>0?skyLight(mx,my,px,py,1.4,480):skyLight(px,py+8,mx,my+20,1.4,480); }
       if(t<1) requestAnimationFrame(f); else ocStT=0; })(); }
   function skySync(){ if(ocStT||skyWait||(skySetting&&ocGoal)) return; const v=state.stored/1000; if(Math.abs(v-ocStShown)<.5) return; if(document.hidden||ocStShown===0&&!opInit||reduceMotion()) skyPill(v); else skyMove(v,500,sm,0); }
-  function skyStop(){ skyTok++; ocStT=0; skyWait=0; skyLine(0,0); } // something else happened: forget any knock still to come
+  function skyStop(){ skyTok++; ocStT=0; skyWait=0; skyLine(0,0); sunRest(); } // something else happened: forget any knock still to come
   function skyAfter(fn,w){ const k=++skyTok; skyWait=1; const go=()=>{ if(k!==skyTok) return; if(animating){ setTimeout(go,50); return; } setTimeout(()=>{ if(k!==skyTok) return; skyWait=0; fn(); },w); }; setTimeout(go,50); }
-  /* Locked at 1h: the number tries to turn past it and is knocked back by the line. Three tries the first time each day, then one. */
-  const TRY3=[[0,430,.24],[800,480,.4],[1650,560,.62]], TRY1=[[0,460,.55]]; let skyTry=TRY3, ocTryN=-1, ocHitN=-1, ocS0=0;
+  /* Locked at 1h: the number tries to turn past it and is knocked back by the line. Five tries the first time each day, each one
+     sooner and harder than the last, then three. */
+  const TRY5=[[0,600,.2],[1150,560,.28],[2200,520,.38],[3150,480,.48],[4000,560,.62]], TRY3=[[0,480,.3],[950,460,.42],[1800,500,.6]], skyHit=j=>skyTry[j][0]+skyTry[j][1]; // each: start, length of the push, how far
+  const skyShare=j=>Math.pow((j+1)/skyTry.length,1.35); let skyTry=TRY5, // how much has gone up by the end of each knock: more with every one
+    ocTryN=-1, ocHitN=-1, ocS0=0;
   function skyKnock(){ skyPillEl.classList.remove('knock'); void skyPillEl.offsetWidth; skyPillEl.classList.add('knock'); }
   function skyLine(b,g){ skyHz.setAttribute('d','M0 120 Q195 '+(120-2*b).toFixed(2)+' 390 120'); skyHz.style.strokeWidth=(1.2+2.6*g).toFixed(2); skyHz.style.filter=g>.02?'brightness('+(1+2*g).toFixed(2)+') drop-shadow(0 0 '+(9*g).toFixed(1)+'px #ffae5c)':''; }
-  function skyStrainStart(){ skyTry=state.capDay===state.day?TRY1:TRY3; if(state.capDay!==state.day){ state.capDay=state.day; save(); } ocTryN=ocHitN=-1; ocS0=ocStShown; return skyTry===TRY3?2700:1050; }
+  function skyStrainStart(){ skyTry=state.capDay===state.day?TRY3:TRY5; if(state.capDay!==state.day){ state.capDay=state.day; save(); } ocTryN=ocHitN=-1; ocS0=ocStShown; return skyTry===TRY5?5150:2850; }
   // How far the last minute digit has turned towards the next one (0 to 1), ms after the start.
-  function skyStrain(ms,dur){ let x=0; if(ms>=dur-10){ skyLine(0,0); return 0; } const n=skyTry.length;
+  function skyStrain(ms,dur){ if(sunny){ sunFrame(ms,dur); return 0; } let x=0; if(ms>=dur-10){ skyLine(0,0); return 0; } const n=skyTry.length;
     skyTry.forEach(([a,up,pk],i)=>{ const u=ms-a; if(u<0||(skyTry[i+1]&&ms>=skyTry[i+1][0])) return;
       if(ocTryN<i){ ocTryN=i; window.__playSound('lkUp'); }
       if(u<up){ const p=u/up; x=pk*(1-Math.pow(1-p,2.2))+.018*Math.sin(u/13)*p; skyLine(x*9,0); }
-      else { const q=(u-up)/1000; if(ocHitN<i){ ocHitN=i; window.__playSound('lkHit'+(n===1?3:i+1)); skyKnock(); const to=state.stored/1000; skyMove(ocS0+(to-ocS0)*(n===1?1:[.3,.6,1][i]),360,t=>1-Math.pow(1-t,3),1); }
+      else { const q=(u-up)/1000; if(ocHitN<i){ ocHitN=i; window.__playSound('lkHit'+(1+Math.round(2*i/(n-1)))); skyKnock(); const to=state.stored/1000; skyMove(ocS0+(to-ocS0)*skyShare(i),i<n-1?(skyHit(i+1)-skyHit(i))*.95:700,t=>1-Math.pow(1-t,3),1); }
         x=pk*Math.exp(-6.5*q)*Math.cos(2*Math.PI*2.6*q); skyLine(pk*9*Math.exp(-7*q)*Math.cos(2*Math.PI*6*q),Math.exp(-6*q)*(.45+.55*pk/.62)); } });
     return x; }
   function skyDrops(amt,hit){ const now=performance.now(); if(hit||now<ocDropT||reduceMotion()) return; ocDropT=now+150-115*amt; // light falls from the sun: the time counts for both
@@ -1612,31 +1614,45 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
      faster. Earned time flies up into the number, spent time drops out of it. Each piece moves the number by exactly its own size.
      Time that can't get past the 1h limit flies on up into the sky, a share with each knock. */
   const SPC=m=>(document.documentElement.dataset.theme==='dark'?{add:'#ff5c86',sub:'#8d70ff',other:'#bfaaff',game:'#3cdcb8'}:{add:'#e0436e',sub:'#6a45e0',other:'#8a6cf0',game:'#1fa487'})[m];
+  /* v4.7.6: Offline time that comes in while the number is locked. All of it flies to the sun, piece by piece, and moves it along;
+     then the sun flares and its light fills the stored time with what was earned. */
+  const SUN_FLY=480; let sunny=0, sunPour=false, sunHit=false, sunN=-1e4; // sunny: the seconds on their way to the sun; sunN: when the last piece got there
+  const sunSpan=()=>Math.min(2700,420*(spCut(sunny,24).length-1)), sunFull=()=>820+sunSpan()+SUN_FLY+150;
+  function sunRest(){ sunny=0; skySun.style.scale=skySun.style.filter=''; }
+  function sunE(x){ if(!sp||!sp.sun) return 1; const at=spTimes(0); let v=0; for(let i=0;i<sp.n;i++){ const u=(x-at[i]-SUN_FLY)/200; if(u<=0) break; v+=sp.sz[i]*(u>=1?1:1-Math.pow(1-u,3)); } return Math.min(1,v/sp.sun); }
+  function sunFrame(ms,dur){ const u=(ms-sunFull())/1250;
+    if(!sunPour&&u>=0){ sunPour=true; window.__playSound('lkUp'); skyMove(state.stored/1000,1250,sm,0); }
+    if(!sunHit&&u>=1){ sunHit=true; skyKnock(); window.__playSound('lkHit1'); }
+    const k=Math.exp(-Math.max(0,ms-sunN)/160), fl=u>-.2&&u<1.1?Math.sin(Math.PI*(u+.2)/1.3):0;
+    if(ms<dur-20){ skySun.style.scale=(1+.45*k+1.1*fl).toFixed(3); skySun.style.filter='brightness('+(1+.5*k+.4*fl).toFixed(2)+') drop-shadow(0 0 '+(8+8*k+16*fl).toFixed(1)+'px #ff9e4a)'; } else skySun.style.scale=skySun.style.filter=''; }
   let sp=null, spC=0, spCol='', spSrc=null; // spSrc: where the change lifts off from
   const spFrom=el=>{ spSrc=null; if(!el||reduceMotion()) return; const r=el.getBoundingClientRect(); if(r.width) spSrc={x:r.left+r.width/2+scrollX,y:r.top+r.height/2+scrollY,fs:parseFloat(getComputedStyle(el).fontSize),t:performance.now()}; };
   const spFmt=v=>{ v=Math.max(0,Math.round(v)); const h=Math.floor(v/3600), m=Math.floor(v%3600/60), p=n=>String(n).padStart(2,'0'), u=(n,x)=>n+'<small>'+x+'</small>'; return (h?u(h,'h')+u(p(m),'m'):m?u(m,'m'):'')+u(h||m?p(v%60):v%60,'s'); };
   const SP_STEPS=[1,5,10,15,30,60,120,300,600,900,1800,3600,7200,10800,21600,36000];
-  const spCut=D=>{ if(D<=0) return []; const st=SP_STEPS.find(x=>D/x<=15)||Math.ceil(D/15), r=D%st, a=Array(Math.floor(D/st)).fill(st); if(r) a.unshift(r); return a; }; // an odd bit goes first, so the rest land on round numbers
+  const spCut=(D,most=15)=>{ if(D<=0) return []; const st=SP_STEPS.find(x=>D/x<=most)||Math.ceil(D/most), r=D%st, a=Array(Math.floor(D/st)).fill(st); if(r) a.unshift(r); return a; }; // an odd bit goes first, so the rest land on round numbers
   const spName=v=>{ const h=Math.floor(v/3600), m=Math.floor(v%3600/60), x=v%60; return [[h,'h'],[m,'m'],[x,'s']].filter(q=>q[0]).map(q=>q[0]+'<small>'+q[1]+'</small>').join(''); };
   const spTrv=i=>300-150*i/Math.max(1,sp.n-1), spSet=i=>190-100*i/Math.max(1,sp.n-1); // how long a piece flies, and how long the number takes to follow
   function spClear(){ for(const o of sp.fl) o.d.remove(); sp.fl=[]; sp.el.remove(); }
   function spStart(from,to,mode,over,strain){
-    if(strain&&sp&&sp.over){ sp.strain=true; sp.src=null; sp.wc=1; spPlan(); return 0; } // the rest of a change that didn't fit under the limit
+    if(strain&&sp&&sp.over&&!over){ sp.strain=true; sp.src=null; sp.wc=1; spPlan(); return 0; } // the rest of a change that didn't fit under the limit
     const src=spSrc&&performance.now()-spSrc.t<400?spSrc:null; spSrc=null; if(src) window.__spFly=Date.now();
-    const wc=sp?spC:0; if(sp) spClear();
-    const el=document.createElement('div'), D=Math.abs(to-from); spCol=SPC(mode); el.className='spd'; el.setAttribute('aria-hidden','true'); el.style.setProperty('--c',spCol);
-    el.innerHTML='<b>'+(to<from||over?'+':'\u2212')+'</b><span>'+spFmt(D+over)+'</span>'; totalEl.parentElement.append(el);
-    sp={el,src,D,over,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false}; spPlan(); window.__playSound('spOpen'); return strain?0:850; }
-  function spPlan(){ sp.sz=spCut(sp.strain?sp.over:sp.D); sp.n=sp.sz.length; sp.at=null; sp.next=0; sp.pop=sp.last=-1e4; }
+    const wc=sp?spC:0; if(sp){ if(strain&&sp.strain&&!sp.sun) over+=sp.left; spClear(); }
+    const el=document.createElement('div'), D=Math.abs(to-from); spCol=sunny?(document.documentElement.dataset.theme==='dark'?'#ffb25e':'#d97f22'):SPC(mode); el.className='spd'; el.setAttribute('aria-hidden','true'); el.style.setProperty('--c',spCol);
+    el.innerHTML='<b>'+(to<from||over?'+':'\u2212')+'</b><span>'+spFmt(sunny||D+over)+'</span>'; totalEl.parentElement.append(el);
+    sp={el,src,D,sun:sunny,over:sunny||over,left:0,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false}; spPlan(); window.__playSound('spOpen'); return strain?0:850; }
+  function spPlan(){ sp.sz=sp.strain?spCut(sp.over,sp.sun?24:skyTry===TRY5?30:15):spCut(sp.D); sp.n=sp.sz.length; sp.at=null; sp.next=0; sp.pop=sp.last=-1e4; }
   // When each piece leaves, ms after the roll starts (while locked: with the knocks, after the start of the push).
   function spTimes(dur){ if(sp.at) return sp.at; const n=sp.n;
-    if(sp.strain){ const K=skyTry.length, all=sp.over; let c=0, j0=-1, k=0; sp.at=sp.sz.map(v=>{ c+=v; let j=0; while(j<K-1&&c/all>[.3,.6,1][j]+.02) j++; if(j!==j0){ j0=j; k=0; } return Math.max(skyTry[j][0]+skyTry[j][1],sp.src?620:300)+35*k++; }); }
+    if(sp.sun) sp.at=sp.sz.map((_,i)=>820+sunSpan()*Math.pow(i/Math.max(1,n-1),.6));
+    else if(sp.strain){ const K=skyTry.length, q=skyTry.map(()=>0); let c=0; // a steady stream: each knock's pieces are spread out until the next one
+      sp.at=sp.sz.map(v=>{ c+=v; let j=0; while(j<K-1&&c/sp.over>skyShare(j)+.001) j++; return [j,q[j]++]; })
+        .map(([j,m])=>{ const h=skyHit(j), last=j===K-1; return last?h+m*Math.min(35,560/q[j]):h+(skyHit(j+1)-h)*.92*m/q[j]; }); }
     else { const T=dur-spTrv(n-1)-spSet(n-1); sp.at=sp.sz.map((_,i)=>n===1?0:T*Math.sqrt(i/(n-1))); }
     return sp.at; }
   // How far the roll has come, 0 to 1: the pieces that have landed (or, for spent time, left).
   function spE(x,dur){ if(!sp||!sp.D) return Math.min(1,Math.max(0,x/dur)); if(x>=dur) return 1; const at=spTimes(dur); let v=0; for(let i=0;i<sp.n;i++){ const u=(x-at[i]-(sp.fall?0:spTrv(i)))/spSet(i); if(u<=0) break; v+=sp.sz[i]*(u>=1?1:1-Math.pow(1-u,3)); } return Math.min(1,v/sp.D); }
   function spFrame(ms,dur,delay){ if(!sp) return;
-    const S=(x,a,b)=>sm(Math.max(0,Math.min(1,(x-a)/(b-a)))), up=sp.strain, end=delay+dur, x=ms-delay, at=spTimes(dur), n=sp.n, trv=up?()=>330:spTrv, done=up?at[n-1]+330:end;
+    const S=(x,a,b)=>sm(Math.max(0,Math.min(1,(x-a)/(b-a)))), up=sp.strain, end=delay+dur, x=ms-delay, at=spTimes(dur), n=sp.n, trv=sp.sun?()=>SUN_FLY:up?()=>330:spTrv, done=up?at[n-1]+trv():end;
     const f=parseFloat(totalEl.style.fontSize)||100, w=totalEl.offsetWidth, box=totalEl.parentElement, dg=sO.el, y0=totalEl.offsetTop+dg.offsetTop+dg.offsetHeight/2+.355*f; // y0: where the digits stand
     const r=box.getBoundingClientRect(), an=-(parseFloat(box.style.rotate)||0)*Math.PI/180, cs=Math.cos(an), sn=Math.sin(an), L=(X,Y)=>{ X-=r.left+r.width/2; Y-=r.top+r.height/2; return [box.offsetWidth/2+X*cs-Y*sn,box.offsetHeight/2+X*sn+Y*cs]; };
     const q=quoteEl.getBoundingClientRect(), [qx,qm]=L(q.left+q.width/2,Math.min(q.top+q.height/2,window.__shTop?window.__shTop()-f*.25-8:Infinity)), qy=qm+4, cx=totalEl.offsetLeft+w/2;
@@ -1645,22 +1661,23 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       const d=document.createElement('div'); d.className='spd pc'; d.setAttribute('aria-hidden','true'); d.style.setProperty('--c',spCol); d.style.fontSize=(f*.36).toFixed(1)+'px'; d.innerHTML='<span>'+spName(sp.sz[i])+'</span>'; box.append(d);
       const a=i*2.399; sp.fl.push({d,i,ox:Math.cos(a)*w*.16,tx:Math.sin(a*1.7)*w*.24}); if(sp.fall) spPop(i,ms); else sp.pop=ms; }
     let left=up?0:sp.over; for(let i=0;i<n;i++) if(sp.fall?x<at[i]+trv(i):i>=sp.next) left+=sp.sz[i];
-    if(left>0){ const h=spFmt(left); if(h!==sp.v){ sp.v=h; sp.el.lastChild.innerHTML=h; } }
+    sp.left=left; if(left>0){ const h=spFmt(left); if(h!==sp.v){ sp.v=h; sp.el.lastChild.innerHTML=h; } }
     sp.el.style.fontSize=(f*.5).toFixed(2)+'px'; const u=S(ms,0,460), g=up&&!sp.src?0:1-u, kick=.07*Math.exp(-Math.max(0,ms-sp.pop)/70); let px=qx, py=qy, z=(sp.src?1:1-.5*g)*(1-kick);
     if(sp.src&&g>0){ const [sx,sy]=L(sp.src.x-scrollX,sp.src.y-scrollY); px+=(sx-qx)*g*g; py+=(sy-qy)*g; z+=(sp.src.fs/(f*.5)-1)*g; } // off the button, curving up to its place
     sp.el.style.transform=`translate(${(px-sp.el.offsetWidth/2).toFixed(2)}px,${(py-sp.el.offsetHeight/2).toFixed(2)}px) scale(${z.toFixed(4)})`; sp.el.style.opacity=left>0?(sp.src||g===0?1:Math.min(1,ms/70)).toFixed(2):0;
-    let sky=null; if(up){ const p=skyPillEl.getBoundingClientRect(); sky=L(p.left+p.width/2,p.top+p.height/2); }
+    let sky=null; if(up){ const p=(sp.sun?skySun:skyPillEl).getBoundingClientRect(); sky=L(p.left+p.width/2,p.top+p.height/2); }
     const yT=qy-.33*f, yN=y0-.3*f;
     sp.fl=sp.fl.filter(o=>{ const v=(x-at[o.i])/trv(o.i); let X, Y, k, op, rot=0;
-      if(v>=1){ o.d.remove(); if(sp.fall) sp.pop=ms; else if(v<2.5) spPop(o.i,ms); return false; }
+      if(v>=1){ o.d.remove(); if(sp.fall) sp.pop=ms; else if(v<2.5){ spPop(o.i,ms); if(sp.sun) sunN=ms; } return false; }
       if(sp.fall){ const e=v*v, a=cx+o.tx; X=a+(qx-a)*e+o.ox*Math.sin(Math.PI*v)*.4; Y=yN+.28*f+(yT+.03*f-yN-.28*f)*e; k=1.1-.35*e; op=S(v,0,.12)*(1-S(v,.82,1)); rot=o.ox/w*70*v; }
-      else if(up){ const e=v*v*(1.6-.6*v); X=qx+(sky[0]-qx)*e+o.ox*2*Math.sin(Math.PI*v); Y=yT+(sky[1]-yT)*e; k=1-.5*e; op=S(v,0,.16)*(1-S(v,.85,1)); }
+      else if(up){ const e=v*v*(1.6-.6*v); X=qx+(sky[0]-qx)*e+(sp.sun?(sky[0]<cx?-1:1)*w*(.2+.12*Math.sin(o.i*1.9)):o.ox*2)*Math.sin(Math.PI*v); Y=yT+(sky[1]-yT)*e; k=1-.5*e; op=S(v,0,.16)*(1-S(v,.85,1)); }
       else { const e=v*v*(1.6-.6*v); X=qx+(cx+o.tx-qx)*e+o.ox*Math.sin(Math.PI*v)*.6; Y=yT+(yN-yT)*e; k=(.7+.5*Math.sin(Math.PI*Math.min(1,v*1.2)))*(1-.35*v*v); op=S(v,0,.16)*(1-S(v,.8,1)); }
       o.d.style.transform=`translate(${(X-o.d.offsetWidth/2).toFixed(1)}px,${(Y-o.d.offsetHeight/2).toFixed(1)}px) scale(${k.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`; o.d.style.opacity=op.toFixed(2); return true; });
     const h=ms-end, sc=1+(up?0:.035*Math.exp(-Math.max(0,ms-sp.last)/90)+(h>=0&&h<420?.07*Math.exp(-h/110)*Math.cos(h/55):0)); // a nudge with each piece, a bump as the last one lands
     window.__spT={x:w/2,y:y0-totalEl.offsetTop,k:sc,mx:0}; // the glitch copies of the digits follow
     totalEl.style.transformOrigin='50% '+(y0-totalEl.offsetTop)+'px'; totalEl.style.scale=sc.toFixed(4);
     if(!sp.joined&&(up||!sp.over)&&ms>=done-20){ sp.joined=true; window.__playSound('spJoin',up?1.5:1); }
+    if(sp.sun){ spC=0; return; } // the number itself doesn't change
     spC=(sp.wc+(1-sp.wc)*S(ms,delay+240,delay+540))*(!up&&sp.over?1:1-S(ms,done+60,done+640)); } // the number wears the type's color until it has landed
   function spPop(i,ms){ sp.last=ms; window.__playSound('spPop',Math.pow(2,(sp.fall?-.5:1)*i/sp.n)); }
   function spEnd(){ if(!sp) return; spClear(); sp=null; spC=0; window.__spT=null; quoteEl.style.opacity=''; totalEl.style.scale=totalEl.style.translate=totalEl.style.transformOrigin=''; }
@@ -2188,12 +2205,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(mode!=='newday') endShareGhost(); // another change mid new-day roll: show the real bar again
     const reduce=reduceMotion();
     // If a roll is already running, the new one takes over from where the number is now.
-    if(animating) from=Math.round(shown);
+    if(animating){ from=Math.round(shown); ocR=null; } // the Offline counter too
     // Time went into the sky: the number strains against the limit, right away if it is already there, or once it lands on it.
     window.__ovf=0;
     if(!reduce&&over>=1000){ if(from===to) strain=true; else skyAfter(()=>{ if(state.total===-SKY_CAP&&state.stored) animate(to,to,mode,0,true); else { spEnd(); skySync(); } },40); }
     else if(!reduce&&mode==='add'&&to>from&&state.stored>=1000) skyAfter(()=>{ skyKnock(); window.__playSound('lkHit1'); },120); // spending while locked: the lock rattles, the stored time stays put
-    let strainDur=0; if(strain){ window.__ovf=1; strainDur=skyStrainStart(); }
+    let strainDur=0; if(strain){ window.__ovf=1; const off=mode==='other'&&from===to&&over>=1000?Math.floor(offMs()/1000+.5)-Math.round(ocShown):0; if(off>0){ sunny=off; sunPour=sunHit=false; sunN=-1e4; strainDur=sunFull()+1750; } else strainDur=skyStrainStart(); }
     const id=++rollId;
     animating=true;
     coverEl.classList.add('anim');
@@ -2221,7 +2238,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
     function frame(now){
       if(id!==rollId) return; // a newer roll took over
-      const t=Math.min(1,Math.max(0,(now-t0)/dur)), e=mode==='newday'&&!reduce?sm(Math.max(0,Math.min(1,(now-t0-ndWin[0])/(ndWin[1]-ndWin[0])))):spOn?(strain?t:spE(now-t0,dur)):ease(t); odo=spOn&&!strain&&t<1; // a frame stamped just before the roll began gave t<0 (and NaN below)
+      const t=Math.min(1,Math.max(0,(now-t0)/dur)), e=mode==='newday'&&!reduce?sm(Math.max(0,Math.min(1,(now-t0-ndWin[0])/(ndWin[1]-ndWin[0])))):spOn?(strain?(sunny?sunE(now-t0):t):spE(now-t0,dur)):ease(t); odo=spOn&&!strain&&t<1; // a frame stamped just before the roll began gave t<0 (and NaN below)
       const acc=ACCEL&&!forceDur&&!reduce&&(to!==from||strain), tb=acc?Math.min(1,Math.max(0,(now-t0-dur)/BOUNCE)):0;
       const base=from+(to-from)*e; shown=base;
       /* Landing bounce: over the last fifth of the roll the digits run a little past their number
