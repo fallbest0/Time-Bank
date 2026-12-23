@@ -493,7 +493,7 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 .shs input:focus{outline:none;border-color:#7b57ea}
 .shx input{background:var(--sh,#1c1928)}
 .shs .hms input{padding:10px 4px}
-.shf .two{display:flex;gap:12px}.shf .two>div{flex:1}
+.shf .two{display:flex;gap:12px}.shf .two>div{flex:1;min-width:0}.shf .two>div[hidden]{display:none}
 .shs .go{display:block;width:100%;margin-top:16px;padding:13px;border-radius:14px;background:#7b57ea;color:#fff;font-weight:700}
 .shs .go:disabled{opacity:.4}
 .shq{padding:0 16px 14px;font-size:.92rem}
@@ -505,7 +505,26 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 .she{color:var(--muted);text-align:center;padding:26px 20px;line-height:1.5}
 .shdn{color:var(--muted);font-size:.86rem;font-weight:700;margin:16px 6px 8px}
 .shc .seg2.many{gap:0;border-radius:3px;overflow:hidden}.shc .seg2.many i,.shc .seg2.many i::after{border-radius:0}
-.shx .ed{margin-top:13px}.shs .shx .del{margin-left:8px;background:rgba(239,109,143,.14);color:#ef6d8f}:root:not([data-theme="dark"]) .shs .shx .del{color:#b3264f}
+.shc .seg2 i.soon{background:none;border:1px dashed color-mix(in srgb,var(--muted) 65%,transparent);height:3px;animation:shsoon 2.4s ease-in-out infinite}
+@keyframes shsoon{50%{opacity:.35}}
+.shc .seg2 i.out{animation:shout .6s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes shout{from{transform:scaleX(.1) scaleY(2);background:#a48cf7}}
+.shc .ck.pl{border-style:dashed!important;border-color:var(--muted)!important;color:var(--muted)!important}
+.shc .ck.pl path{animation:none!important;stroke-dasharray:none}
+.shc.calm{animation:shcalm 1.6s ease-out both}
+@keyframes shcalm{0%{box-shadow:inset 0 0 0 0 #a48cf7}30%{box-shadow:inset 0 0 0 2px #a48cf7,0 0 30px rgba(143,115,240,.45)}100%{box-shadow:inset 0 0 0 0 transparent}}
+.shc .new{display:inline-block;margin-left:7px;padding:1px 8px;border-radius:999px;background:#7b57ea;color:#fff;font-size:.72rem;font-weight:700;vertical-align:1px}
+#sToggle{position:relative}#sToggle.dot::after{content:'';position:absolute;right:4px;top:8px;width:7px;height:7px;border-radius:50%;background:#a48cf7;box-shadow:0 0 8px #7b57ea}
+.shf .sw{display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:14px;padding:12px 14px!important;border-radius:14px;background:var(--bg)!important;text-align:left;font-weight:600}
+.shf .sw small{display:block;color:var(--muted);font-weight:400;font-size:.84rem;margin-top:2px}
+.shf .sw i{flex:none;width:46px;height:28px;border-radius:99px;background:var(--line);position:relative;transition:background .25s}
+.shf .sw i::after{content:'';position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.4,.5,1)}
+.shf .sw[aria-checked="true"] i{background:#7b57ea}.shf .sw[aria-checked="true"] i::after{transform:translateX(18px)}
+.shf .wk{display:flex;gap:6px}.shf .wk button{flex:1;aspect-ratio:1;max-height:44px;border-radius:12px;padding:0;background:var(--bg);color:var(--muted);font-weight:600;font-size:.9rem}
+.shf .wk button[aria-pressed="true"]{background:#7b57ea;color:#fff}
+.shx .g .un{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-weight:600;font-size:.88rem;color:var(--muted);opacity:.55;border:1.5px dashed var(--muted)}
+.shf .rw.nr b{opacity:.6}.shf .rw.nr input{border-style:dashed}
+.shx .ed{margin:13px 8px 0 0}.shs .shx .del{background:rgba(239,109,143,.14);color:#ef6d8f}:root:not([data-theme="dark"]) .shs .shx .del{color:#b3264f}
 .shs .sv:disabled{opacity:.4}.shs .top .sv{background:#7b57ea;color:#fff!important}
 .shs:focus{outline:none}.shs .body{overscroll-behavior:contain}
 .shf .seg{margin:14px 0 0}.shf .seg[hidden]{display:none}.shf .seg button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
@@ -587,7 +606,7 @@ main{z-index:1}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.6.1">v4.6.1</span>
+<span class="version" aria-label="Version 4.7">v4.7</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -2568,13 +2587,15 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const el=document.createElement('section'); el.className='shs'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Shows'); el.tabIndex=-1; document.body.append(el);
     let askEp=0, open=-1, ask=-1, form=null, busy=false; // form = the show being added or edited
     const num=(v,a,z)=>Math.max(a,Math.min(z,Math.floor(+v)||0)), DAY=864e5, MAXN=300;
-    const L=()=>{ if(!L.ok||L.ok!==state.shows){ state.shows=(Array.isArray(state.shows)?state.shows:[]).filter(s=>s&&typeof s.name==='string'&&s.n>=1); for(const s of state.shows){ s.id=num(s.id,1,1e15); s.n=num(s.n,1,MAXN); s.len=num(s.len,0,DAY); if(!s.own||typeof s.own!=='object') s.own={}; if(!s.done||typeof s.done!=='object') s.done={}; delete s.win; } L.ok=state.shows; } return state.shows; };
+    const L=()=>{ if(!L.ok||L.ok!==state.shows){ state.shows=(Array.isArray(state.shows)?state.shows:[]).filter(s=>s&&typeof s.name==='string'&&s.n>=1); for(const s of state.shows){ s.id=num(s.id,1,1e15); s.n=num(s.n,1,MAXN); s.len=num(s.len,0,DAY); s.more=!!s.more; s.tot=num(s.tot,0,MAXN); s.days=Array.isArray(s.days)?s.days.filter(d=>d>=0&&d<=6):[]; if(!s.own||typeof s.own!=='object') s.own={}; if(!s.done||typeof s.done!=='object') s.done={}; delete s.win; } L.ok=state.shows; } return state.shows; };
     const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
     const nextOf=s=>{ for(let i=1;i<=s.n;i++) if(!s.done[i]) return i; return 0; };
     const lenOf=(s,i)=>s.own[i]||s.len, sumOf=s=>Array.from({length:s.n},(_,j)=>lenOf(s,j+1)).reduce((a,b)=>a+b,0), epName=(s,i)=>s.n===1?'':'Episode '+i;
     const rd=p=>Math.min(DAY,['h','m','s'].reduce((a,u)=>a*60+num($(p+u).value,0,9999),0)*1000);
     const anim=(x,k,o)=>{ if(!reduceMotion()) return x.animate(k,o); };
     window.__addSound('shCheck',()=>MK(.5,t=>BELL(t,880,.16)*.4+BELL(t-.07,1318.5,.3)*.45+NOISE()*Math.exp(-t*160)*.18));
+    window.__addSound('shCalm',()=>MK(1.3,t=>[523.3,659.3].reduce((a,f,i)=>a+BELL(t-i*.16,f,.6)*.3,0)));
+    window.__addSound('shOut',()=>MK(.6,t=>BELL(t,659.3,.2)*.34+BELL(t-.09,987.8,.34)*.36));
     window.__addSound('shOff',()=>MK(.35,t=>BELL(t,784,.12)*.35+BELL(t-.07,523.3,.2)*.38));
     window.__addSound('shWin',()=>MK(1.9,t=>[659.3,784,987.8,1318.5].reduce((a,f,i)=>a+BELL(t-i*.095,f,.7)*.27,0)+BELL(t-.42,2637,.9)*.1));
     window.__addSound('shOpen',()=>MK(.22,t=>Math.sin(2*Math.PI*(240+520*t)*t)*Math.exp(-t*22)*.3));
@@ -2584,51 +2605,64 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const seeInput=()=>{ const x=document.activeElement, b=el.querySelector('.body'); if(el.hidden||!form||!b||!x||x.tagName!=='INPUT'||!b.contains(x)) return;
       const r=x.getBoundingClientRect(), q=b.getBoundingClientRect(); if(r.top<q.top+34||r.bottom>q.bottom-64) b.scrollTop+=(r.top+r.bottom)/2-(q.top+q.bottom)/2; };
     el.addEventListener('focusin',()=>{ for(const t of [0,120,420]) setTimeout(seeInput,t); });
-    const line=(s,i)=>(s.n>1?'Episode '+i+' of '+s.n+' · ':'')+fmtSec(lenOf(s,i)/1000);
-    const grid=(s,i)=>'<div class="shx">'+(s.n>1||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+'">'+(j+1)+'</button>'; }).join('')+'</div>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button><button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
+    const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    const nextDay=s=>{ const t=new Date().getDay(); for(let j=1;j<=7;j++) if(s.days.includes((t+j)%7)) return j===1?'tomorrow':WD[(t+j)%7]; return ''; };
+    // a show still coming out: on each of its days, one more episode is out
+    const allOut=s=>{ if(s.tot&&s.n>=s.tot) s.more=false; }; // the last one is out: from here it is a normal show
+    const notOut=s=>s.n>1&&!s.done[s.n]&&(s.more||s.tot===s.n); // the newest episode can be taken back until it is checked off
+    const multi=s=>s.n>1||s.more||s.tot>1; // not a single movie
+    const release=()=>{ let any=false; const t=midnightStart(); for(const s of L()){ if(!s.more||!s.days.length) continue; if(!(s.at>0)) s.at=t;
+        const d=new Date(s.at); for(let g=0;g<3700&&s.more;g++){ d.setDate(d.getDate()+1); if(d.getTime()>t) break; if(s.days.includes(d.getDay())&&s.n<MAXN){ s.n++; allOut(s); s.fresh=s.n; any=true; } }
+        if(t>s.at){ s.at=t; if(!any) save(); } }
+      if(any){ state.shNew=true; save(); } btn.classList.toggle('dot',!!state.shNew); };
+    const line=(s,i)=>(s.more?'Episode '+i+(s.tot?' of '+s.tot:'')+' · ':multi(s)?'Episode '+i+' of '+s.n+' · ':'')+fmtSec(lenOf(s,i)/1000)+(s.fresh===i?'<span class="new">New</span>':'');
+    const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    const grid=(s,i)=>'<div class="shx">'+(multi(s)||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+'">'+(j+1)+'</button>'; }).join('')+(s.more?Array.from({length:s.tot?s.tot-s.n:1},(_,j)=>'<span class="un" title="Not out yet">'+(s.n+j+1)+'</span>').join(''):'')+'</div>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button>'+(s.more&&!nextOf(s)?'<button type="button" class="pill ed" data-a="ended">Show ended</button>':'')+(notOut(s)?'<button type="button" class="pill ed" data-a="unout" aria-label="Episode '+s.n+' isn’t out yet">'+s.n+' isn’t out</button>':'')+'<button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
     const card=(s,k)=>{ const i=nextOf(s);
-      if(!i&&!s.win) return '<div class="shc fin" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(s.n>1?s.n+' episodes · ':'')+fmtSec(sumOf(s)/1000)+'</span></button><span class="bd">'+TICK+'</span></div>'+(open===k?grid(s,0):'')+'</div>';
-      let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(i?line(s,i):'Finished!')+'</span><span class="seg2'+(s.n>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':'')+'></i>').join('')+'</span></button><button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>';
+      if(!i&&!s.win&&!s.more) return '<div class="shc fin" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(s.n>1?s.n+' episodes · ':'')+fmtSec(sumOf(s)/1000)+'</span></button><span class="bd">'+TICK+'</span></div>'+(open===k?grid(s,0):'')+'</div>';
+      let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(i?line(s,i):s.more?'Caught up · '+(s.tot?s.n+' of '+s.tot+(nextDay(s)?' · next one '+nextDay(s):' are out'):nextDay(s)?'next one '+nextDay(s):'waiting for episode '+(s.n+1)):'Finished!')+'</span><span class="seg2'+(Math.max(s.n,s.tot)>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':'')+'></i>').join('')+(s.more?'<i class="soon"></i>'.repeat(s.tot?s.tot-s.n:1):'')+'</span></button>'+(!i&&s.more?'<button class="ck pl" type="button" data-a="out" aria-label="Episode '+(s.n+1)+' is out">'+PLUS+'</button></div>':'<button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>');
       if(ask===k&&state.run) h+='<div class="shq"><p>A Long form timer is running. Which time should count for this episode?</p><div><button type="button" class="m" data-q="t">The timer<small>'+fmtSec(runMs(state.run)/1000)+'</small></button><button type="button" data-q="e">The episode<small>'+fmtSec(lenOf(s,askEp||i)/1000)+'</small></button></div></div>';
-      if(open===k&&i) h+=grid(s,i);
+      if(open===k&&(i||s.more)) h+=grid(s,i);
       return h+'</div>'; };
     const topOf=i=>Math.max(0,...Object.keys(i).map(Number));
     const boxes=(p,ms,ph)=>{ const f=x=>{ const t=Math.round(x/1000); return [Math.floor(t/3600),Math.floor(t/60)%60,t%60]; }, v=f(ms), q=f(ph||0); return ['h','m','s'].map((u,i)=>'<div><input id="'+p+u+'" type="number" inputmode="numeric" min="0" placeholder="'+q[i]+'" aria-label="'+['Hours','Minutes','Seconds'][i]+'" value="'+(ms&&(v[i]||i)?v[i]:'')+'"><span aria-hidden="true">'+u+'</span></div>').join(''); };
-    const rowsHtml=()=>{ const f=form, n=f.n||1, dn=i=>i<=f.w||f.done[i]; if(!f.diff) return ''; let h='';
-      for(let i=1;i<=n;i++){ if(dn(i)){ const a=i; while(i<n&&dn(i+1)) i++; h+='<p class="wd">'+(a===i?'Episode '+a:'Episodes '+a+' to '+i)+' already checked off</p>'; } else h+='<div class="rw"><b>'+i+'</b><div class="hm hms">'+boxes('sr'+i+'_',f.own[i]||0,f.own[i]?0:f.len)+'</div></div>'; } return h; };
+    const rowsTo=f=>f.more?Math.max(f.n||1,f.tot||(f.n||1)+1):f.n||1; // with more coming: up to the total, or just the next one
+    const rowsHtml=()=>{ const f=form, n=rowsTo(f), dn=i=>i<=f.w||f.done[i]; if(!f.diff) return ''; let h='';
+      for(let i=1;i<=n;i++){ if(dn(i)){ const a=i; while(i<n&&dn(i+1)&&i+1<=(f.n||1)) i++; h+='<p class="wd">'+(a===i?'Episode '+a:'Episodes '+a+' to '+i)+' already checked off</p>'; } else h+=(f.more&&i===(f.n||1)+1?'<p class="wd">Not out yet</p>':'')+'<div class="rw'+(f.more&&i>(f.n||1)?' nr':'')+'"><b>'+i+'</b><div class="hm hms">'+boxes('sr'+i+'_',f.own[i]||0,f.own[i]?0:f.len)+'</div></div>'; } return h; };
     const formOk=()=>{ const f=form, n=f.n||1, top=topOf(f.done); let bad='';
       if(!f.name.trim()) bad='Give it a name.'; else if(n<top) bad='Episode '+top+' is checked off, so there have to be at least '+top+'.';
+      else if(f.more&&f.tot&&f.tot<n) bad='The total can’t be less than the '+n+' already out.';
       else if(!f.diff){ if(!f.len) bad='Enter how long an episode is.'; } else { for(let i=1;i<=n;i++) if(i>f.w&&!f.done[i]&&!f.own[i]&&!f.len){ bad='Enter the length of episode '+i+', or a usual length for the rest.'; break; } }
       const go=el.querySelector('[data-a=save]'), no=$('sfno'); go.disabled=!!bad; no.textContent=f.touched||n<top?bad:''; return !bad; };
-    const modeUi=()=>{ $('sfSame').setAttribute('aria-pressed',!form.diff); $('sfDiff').setAttribute('aria-pressed',form.diff); $('sfl').textContent=form.diff?'Usual length (for any left blank)':'Length of each episode'; $('sfr').innerHTML=rowsHtml(); $('sfm1').hidden=!(form.n>1); formOk(); };
-    const openForm=s=>{ form=s?{id:s.id,name:s.name,len:s.len,len0:s.len,n:s.n,w:0,own:{...s.own},done:s.done,diff:Object.keys(s.own).some(i=>!s.done[i]&&s.own[i]!==s.len)}:{name:'',len:0,len0:0,n:0,w:0,own:{},done:{},diff:false}; form.touched=false; draw(); };
-    const draw=()=>{ if(form){ const f=form; el.innerHTML='<div class="top"><h2>'+(f.id?'Edit show':'Add a show')+'</h2><div><button class="x" type="button" data-a="back">Cancel</button><button class="pill sv" type="button" data-a="save">'+(f.id?'Save':'Add')+'</button></div></div><div class="body shf"><label class="ln" for="sfn" style="margin-top:0">Name</label><input id="sfn" placeholder="Show or movie" maxlength="60" autocomplete="off" value="'+esc(f.name)+'"><div class="two"><div><label class="ln" for="sfe">Episodes</label><input id="sfe" type="number" inputmode="numeric" min="1" placeholder="1" value="'+(f.n||'')+'"></div>'+(f.id?'':'<div><label class="ln" for="sfw">Already watched</label><input id="sfw" type="number" inputmode="numeric" min="0" placeholder="0"></div>')+'</div><div id="sfm1" class="seg" role="group" aria-label="Episode lengths"><button type="button" id="sfSame">Same length</button><button type="button" id="sfDiff">Different lengths</button></div><span class="ln" id="sfl"></span><div class="hm hms">'+boxes('sf',f.len)+'</div><div id="sfr"></div><p class="mnote" id="sfno" role="status"></p>'+(f.id?'<button type="button" class="rmv" data-a="remove">Remove show</button>':'')+'</div>'; modeUi(); }
-      else { const l=L(), sc=el.querySelector('.body'), y=sc?sc.scrollTop:0, a=l.map((s,k)=>[s,k]), f=a.filter(([s])=>!nextOf(s)&&!s.win), w=a.filter(([s])=>nextOf(s)||s.win);
+    const modeUi=()=>{ $('sfMore').setAttribute('aria-checked',form.more); $('sfDays').hidden=!form.more; $('sfel').textContent=form.more?'Out so far':'Episodes'; $('sftw').hidden=!form.more; { const w=el.querySelector('[for=sfw]'); if(w) w.textContent=form.more?'Watched':'Already watched'; } for(const b of el.querySelectorAll('[data-d]')) b.setAttribute('aria-pressed',form.days.includes(+b.dataset.d)); $('sfSame').setAttribute('aria-pressed',!form.diff); $('sfDiff').setAttribute('aria-pressed',form.diff); $('sfl').textContent=form.diff?'Usual length (for any left blank)':'Length of each episode'; $('sfr').innerHTML=rowsHtml(); $('sfm1').hidden=!(form.n>1||form.more); formOk(); };
+    const openForm=s=>{ form=s?{id:s.id,name:s.name,len:s.len,len0:s.len,n:s.n,w:0,own:{...s.own},done:s.done,more:s.more,tot:s.tot,days:[...s.days],diff:Object.keys(s.own).some(i=>!s.done[i]&&s.own[i]!==s.len)}:{name:'',len:0,len0:0,n:0,w:0,own:{},done:{},more:false,tot:0,days:[],diff:false}; form.touched=false; draw(); };
+    const draw=()=>{ if(form){ const f=form; el.innerHTML='<div class="top"><h2>'+(f.id?'Edit show':'Add a show')+'</h2><div><button class="x" type="button" data-a="back">Cancel</button><button class="pill sv" type="button" data-a="save">'+(f.id?'Save':'Add')+'</button></div></div><div class="body shf"><label class="ln" for="sfn" style="margin-top:0">Name</label><input id="sfn" placeholder="Show or movie" maxlength="60" autocomplete="off" value="'+esc(f.name)+'"><div class="two"><div><label class="ln" for="sfe" id="sfel">Episodes</label><input id="sfe" type="number" inputmode="numeric" min="1" placeholder="1" value="'+(f.n||'')+'"></div>'+(f.id?'':'<div><label class="ln" for="sfw">Already watched</label><input id="sfw" type="number" inputmode="numeric" min="0" placeholder="0"></div>')+'<div id="sftw"><label class="ln" for="sft">Total, if known</label><input id="sft" type="number" inputmode="numeric" min="1" placeholder="?" value="'+(f.tot||'')+'"></div></div><button type="button" class="sw" id="sfMore" role="switch"><span>More episodes are coming<small>For a show that is still being released</small></span><i></i></button><div id="sfDays"><span class="ln">New episodes come out on</span><div class="wk">'+WD.map((d,i)=>'<button type="button" data-d="'+i+'" aria-label="'+d+'">'+d.slice(0,2)+'</button>').join('')+'</div></div><div id="sfm1" class="seg" role="group" aria-label="Episode lengths"><button type="button" id="sfSame">Same length</button><button type="button" id="sfDiff">Different lengths</button></div><span class="ln" id="sfl"></span><div class="hm hms">'+boxes('sf',f.len)+'</div><div id="sfr"></div><p class="mnote" id="sfno" role="status"></p>'+(f.id?'<button type="button" class="rmv" data-a="remove">Remove show</button>':'')+'</div>'; modeUi(); }
+      else { const l=L(), sc=el.querySelector('.body'), y=sc?sc.scrollTop:0, a=l.map((s,k)=>[s,k]), f=a.filter(([s])=>!nextOf(s)&&!s.win&&!s.more), w=a.filter(([s])=>nextOf(s)||s.win||s.more);
         el.innerHTML='<div class="top"><h2>Shows</h2><div><button class="pill" type="button" data-a="add">Add a show</button><button class="x" type="button" data-a="close">Done</button></div></div><div class="body">'+(l.length?'':'<p class="she">Add a show and check off each episode as you watch. It counts as Long form.</p>')+w.map(([s,k])=>card(s,k)).join('')+(f.length?'<p class="shdn">Finished</p>'+f.map(([s,k])=>card(s,k)).join(''):'')+'</div>'; el.querySelector('.body').scrollTop=y; }
       size(); };
     const C=k=>el.querySelector('.shc[data-k="'+k+'"]');
     const show=()=>{ checkDay(); scrollTo({top:0}); form=null; open=ask=-1; el.hidden=false; draw(); play('shOpen'); btn.setAttribute('aria-expanded',true); el.focus({preventScroll:true}); anim(el,[{transform:'translateY(100%)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.95,.3,1)'}); };
     const hide=now=>{ if(el.hidden) return; form=null; btn.setAttribute('aria-expanded',false); if(el.contains(document.activeElement)) document.activeElement.blur(); const a=now?null:anim(el,[{transform:'none'},{transform:'translateY(100%)'}],{duration:260,easing:'ease-in'}); if(a) a.onfinish=()=>{ el.hidden=true; }; else el.hidden=true; };
-    window.__shHide=()=>{ hide(true); }; // a new day starts on the main screen
+    window.__shHide=()=>{ hide(true); setTimeout(release,0); }; // a new day starts on the main screen
     // the change starts on the sheet but lives in the counter behind it: a copy shows it until it clears the sheet's edge
     const lift=()=>{ if(reduceMotion()) return; const g=document.createElement('div'); g.setAttribute('aria-hidden','true'); document.body.append(g); const t0=performance.now();
       (function f(){ const o=document.querySelector('.shelf .spd'), top=el.getBoundingClientRect().top, t=performance.now()-t0; if(el.hidden||t>900||(!o&&t>200)){ g.remove(); return; }
         if(o){ const r=o.getBoundingClientRect(), c=getComputedStyle(o), k=o.offsetWidth?r.width/o.offsetWidth:1; if(r.bottom<top&&t>150){ g.remove(); return; } g.className=o.className; g.innerHTML=o.innerHTML; g.style.cssText=o.style.cssText+';position:fixed;margin:0;right:auto;bottom:auto;translate:none;rotate:none;scale:none;z-index:45;pointer-events:none;color:'+c.color+';left:'+r.left+'px;top:'+r.top+'px;transform-origin:0 0;transform:scale('+k+');font-size:'+c.fontSize+';font-weight:'+c.fontWeight+';font-family:'+c.fontFamily+';line-height:'+c.lineHeight+';clip-path:inset('+Math.max(0,(top-r.top)/k)+'px -20px -20px -20px)'; }
         requestAnimationFrame(f); })(); };
     const pay=(s,i,src)=>{ const ms=lenOf(s,i), old=state.total; spFrom(src); state.total-=ms; state.base-=ms; holdUsed(); state.used.sub+=ms; toSky();
-      logAdd({k:'enter',m:'sub',a:Date.now(),d:-ms,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:s.n>1?i:0}); s.done[i]={ms,a:Date.now()}; s.own[i]=ms; save(); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
+      logAdd({k:'enter',m:'sub',a:Date.now(),d:-ms,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0}); s.done[i]={ms,a:Date.now()}; s.own[i]=ms; save(); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
     const party=c=>{ if(reduceMotion()) return; const r=c.getBoundingClientRect(); for(let j=0;j<34;j++){ const d=document.createElement('i'); d.className='shd'; d.style.cssText='left:'+(r.left+r.width*(j+.5)/34)+'px;top:'+(r.top+r.height*.6)+'px;background:'+['#ffcf6b','#a48cf7','#7b57ea','#fff1cf'][j%4]; document.body.append(d);
         const x=(Math.random()-.5)*90, y=-50-Math.random()*110; d.animate([{transform:'none',opacity:1},{transform:`translate(${x*.7}px,${y}px)`,opacity:1,offset:.45,easing:'ease-in'},{transform:`translate(${x}px,${y+130}px) scale(.3)`,opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.1,.8,.4,1)'}).onfinish=()=>d.remove(); } };
     const check=(k,how,at)=>{ const s=L()[k], i=at||(how&&askEp)||nextOf(s); if(!i||busy||s.done[i]) return; checkDay(); if(el.hidden) return;
       if(!how&&state.run&&state.run.mode==='sub'){ ask=k; askEp=i; open=-1; draw(); return; }
       const sn=undoSnap(), c=C(k), b=c.querySelector('.ck'); busy=true; b.classList.add('ok'); const sg=c.querySelectorAll('.seg2 i')[i-1]; sg.classList.add('on','new'); play('shCheck');
-      if(how==='t'){ s.done[i]={ms:0,a:Date.now()}; stop(); lift(); setTimeout(size,60); const e=state.log[state.log.length-1]; s.own[i]=lenOf(s,i); if(e){ e.show=s.name; e.sid=s.id; e.ep=s.n>1?i:0; } save(); }
+      if(how==='t'){ s.done[i]={ms:0,a:Date.now()}; stop(); lift(); setTimeout(size,60); const e=state.log[state.log.length-1]; s.own[i]=lenOf(s,i); if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; } save(); }
       else { if(how==='e'){ state.run=state.held||null; state.held=null; save(); render(); if(window.__litWake) window.__litWake(); } pay(s,i,b.querySelector('svg')); }
-      ask=-1; askEp=0; const last=!nextOf(s); if(last) s.win=1;
-      undoShow(sn,(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(s.n>1?' · Episode '+i:''),'sub');
-      setTimeout(()=>{ busy=false; if(form||el.hidden||!L().includes(s)){ delete s.win; if(!form&&!el.hidden) draw(); return; } if(last&&s.win){ draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f){ f.classList.add('in'); f.scrollIntoView({block:'nearest',behavior:reduceMotion()?'auto':'smooth'}); } },2300); /* it stays, under Finished */ } else { draw(); const n=C(k); if(n) n.classList.add('next'); } },how==='t'?700:950); };
+      ask=-1; askEp=0; const last=!nextOf(s)&&!s.more, calm=!nextOf(s)&&s.more; if(last) s.win=1; if(s.fresh===i) delete s.fresh;
+      undoShow(sn,(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(multi(s)?' · Episode '+i:''),'sub');
+      setTimeout(()=>{ busy=false; if(form||el.hidden||!L().includes(s)){ delete s.win; if(!form&&!el.hidden) draw(); return; } if(last&&s.win){ draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f){ f.classList.add('in'); f.scrollIntoView({block:'nearest',behavior:reduceMotion()?'auto':'smooth'}); } },2300); /* it stays, under Finished */ } else { draw(); const n=C(k); if(n) n.classList.add('next',...(calm?['calm']:[])); if(calm) play('shCalm'); } },how==='t'?700:950); };
     const uncheck=(k,i)=>{ const s=L()[k], d=s.done[i]; if(!d||busy) return; checkDay(); if(el.hidden) return; const sn=undoSnap(); delete s.done[i]; if(s.own[i]===s.len) delete s.own[i]; play('shOff');
-      const ep=s.n>1?i:0, j=state.log.findIndex(e=>e.sid===s.id&&(e.ep||0)===ep&&(e.k==='enter'||e.k==='timer')), e=state.log[j]; let text='Unchecked '+(ep?'episode '+i:s.name);
+      const ep=multi(s)?i:0, j=state.log.findIndex(e=>e.sid===s.id&&(e.ep||1)===i&&(e.k==='enter'||e.k==='timer')), e=state.log[j]; let text='Unchecked '+(ep?'episode '+i:s.name);
       if(e&&e.k==='timer'){ delete e.show; delete e.sid; delete e.ep; } // the timer really ran, so its time stays
       else if(e){ const ms=-e.d, old=state.total; let later=true; // only an episode checked today gives its time back
         for(const x of state.log.slice(j+1)){ if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=ms; }
@@ -2637,23 +2671,29 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       save(); undoShow(sn,text,'sub'); draw(); };
     const noUndo=()=>{ undoSt=null; clearTimeout(undoT); undoHide(); }; // an older Undo would also undo the edit
     const saveForm=()=>{ const f=form; f.touched=true; if(!formOk()) return; const n=f.n||1, keep={}; let k=0;
-      for(let i=1;i<=n;i++){ if(f.done[i]) keep[i]=f.own[i]||f.len0; else if(f.diff&&f.own[i]) keep[i]=f.own[i]; } // episodes already checked keep their length
+      for(let i=1;i<=n;i++){ if(f.done[i]) keep[i]=f.own[i]||f.len0; else if(f.diff&&f.own[i]) keep[i]=f.own[i]; } if(f.more&&f.diff) for(let i=n+1;i<=rowsTo(f);i++) if(f.own[i]) keep[i]=f.own[i]; // episodes already checked keep their length
       let len=f.len; if(!len) len=Math.max(...Object.values(keep),1000);
-      if(f.id){ const s=L().find(x=>x.id===f.id); if(s){ k=L().indexOf(s); s.name=f.name.trim(); s.n=n; s.len=len; s.own=keep; for(const e of state.log) if(e.sid===s.id) e.show=s.name; } noUndo(); }
-      else { const done={}; for(let i=1;i<=Math.min(n,f.w);i++) done[i]={pre:1}; L().unshift({id:Date.now(),name:f.name.trim(),len,n,own:keep,done}); noUndo(); }
+      if(f.id){ const s=L().find(x=>x.id===f.id); if(s){ k=L().indexOf(s); s.name=f.name.trim(); s.n=n; s.len=len; s.own=keep; s.more=f.more; s.tot=f.more?f.tot:0; s.days=f.days; s.at=midnightStart(); allOut(s); for(const e of state.log) if(e.sid===s.id) e.show=s.name; } noUndo(); }
+      else { const done={}; for(let i=1;i<=Math.min(n,f.w);i++) done[i]={pre:1}; L().unshift({id:Date.now(),name:f.name.trim(),len,n,own:keep,done,more:f.more,tot:f.more?f.tot:0,days:f.days,at:midnightStart()}); allOut(L()[0]); noUndo(); }
       save(); form=null; open=ask=-1; draw(); play('shCheck'); const c=C(k); if(c){ c.classList.add('in'); c.scrollIntoView({block:'nearest'}); } };
     const remove=id=>{ const s=L().find(x=>x.id===id); form=null; open=ask=-1; if(s){ const sn=undoSnap(); state.shows.splice(state.shows.indexOf(s),1); save(); play('fDel'); undoShow(sn,'Removed '+(s.name.length>20?s.name.slice(0,19)+'…':s.name),'sub'); } draw(); };
     window.__shDrop=e=>{ if(!e||!e.sid) return; const s=L().find(x=>x.id===e.sid); if(s) delete s.done[e.ep||1]; }; // its log entry was deleted
-    btn.onclick=show;
+    btn.onclick=()=>{ checkDay(); release(); if(state.shNew){ delete state.shNew; save(); btn.classList.remove('dot'); } show(); };
+    release();
     el.addEventListener('click',ev=>{ const t=ev.target, a=t.closest('[data-a]'), c=t.closest('.shc'), k=c?+c.dataset.k:-1; if(a){ const v=a.dataset.a;
-        if(v==='close') hide(); else if(v==='add') openForm(); else if(v==='edit') openForm(L()[k]); else if(v==='back'){ form=null; draw(); } else if(v==='save') saveForm(); else if(v==='remove') remove(form?form.id:L()[k].id); return; }
-      if(form){ if(t.id==='sfSame'||t.id==='sfDiff'){ form.diff=t.id==='sfDiff'; modeUi(); } return; }
+        if(v==='close') hide(); else if(v==='add') openForm(); else if(v==='edit') openForm(L()[k]); else if(v==='back'){ form=null; draw(); } else if(v==='save') saveForm();
+        else if(busy) return;
+        else if(v==='out'){ const s=L()[k]; if(s.n>=MAXN) return; noUndo(); s.n++; s.fresh=s.n; allOut(s); save(); play('shOut'); draw(); const c=C(k), g=c.querySelectorAll('.seg2 i')[s.n-1]; c.classList.add('next'); if(g) g.classList.add('out'); }
+        else if(v==='unout'){ const s=L()[k]; if(!notOut(s)) return; noUndo(); if(s.fresh===s.n) delete s.fresh; s.n--; s.more=true; save(); play('shOff'); draw(); C(k).classList.add('next'); }
+        else if(v==='ended'){ const s=L()[k], sn=undoSnap(); undoShow(sn,'Ended '+(s.name.length>20?s.name.slice(0,19)+'…':s.name),'sub'); s.more=false; s.tot=0; delete s.fresh; s.win=1; open=-1; save(); draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f) f.classList.add('in'); },2300); } else if(v==='remove') remove(form?form.id:L()[k].id); return; }
+      if(form){ if(t.closest('#sfMore')){ form.more=!form.more; modeUi(); play('shOpen'); if(form.more) anim($('sfDays'),[{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'}); return; } const dd=t.closest('[data-d]'); if(dd){ const d=+dd.dataset.d; form.days=form.days.includes(d)?form.days.filter(x=>x!==d):[...form.days,d]; modeUi(); return; }
+        if(t.id==='sfSame'||t.id==='sfDiff'){ form.diff=t.id==='sfDiff'; modeUi(); } return; }
       const q=t.closest('[data-q]'); if(q){ check(k,q.dataset.q); return; } if(t.closest('.ck')){ check(k); return; }
       const e=t.closest('[data-e]'); if(e){ const i=+e.dataset.e, s=L()[k]; if(s.done[i]) uncheck(k,i); else check(k,'',i); return; }
       if(t.closest('.i')&&!busy){ open=open===k?-1:k; ask=-1; askEp=0; draw(); const o=C(k); if(o) o.scrollIntoView({block:'nearest'}); } });
     el.addEventListener('input',ev=>{ if(!form) return; const f=form, id=ev.target.id, r=/^sr(\d+)_/.exec(id); f.touched=true;
       if(id==='sfn') f.name=ev.target.value; else if(r){ const i=+r[1], ms=rd('sr'+i+'_'); if(ms) f.own[i]=ms; else delete f.own[i]; const t=Math.round((ms?0:f.len)/1000), q=[Math.floor(t/3600),Math.floor(t/60)%60,t%60]; ['h','m','s'].forEach((u,x)=>{ $('sr'+i+'_'+u).placeholder=q[x]; }); } // blanks beside a typed number count as 0
-      else if(id==='sfe'||id==='sfw'){ f.n=num($('sfe').value,0,MAXN); f.w=$('sfw')?num($('sfw').value,0,f.n||1):0; modeUi(); return; }
+      else if(id==='sft'){ f.tot=num(ev.target.value,0,MAXN); modeUi(); return; } else if(id==='sfe'||id==='sfw'){ f.n=num($('sfe').value,0,MAXN); f.w=$('sfw')?num($('sfw').value,0,f.n||1):0; modeUi(); return; }
       else { f.len=rd('sf'); if(f.diff){ const y=el.querySelector('.body').scrollTop; $('sfr').innerHTML=rowsHtml(); el.querySelector('.body').scrollTop=y; } }
       formOk(); });
     el.addEventListener('keydown',ev=>{ if(ev.key==='Escape'){ if(form){ form=null; draw(); } else hide(); } else if(ev.key==='Enter'&&form&&ev.target.tagName==='INPUT'){ ev.preventDefault(); ev.target.blur(); } });
