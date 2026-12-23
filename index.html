@@ -310,7 +310,18 @@ h1,#status,.version{display:none!important}
 #idle button.act::before{content:'';display:block;width:10px;height:10px;border-radius:50%;background:var(--c);margin:0 auto 8px}
 #add{--c:#e0436e}#sub{--c:#6a45e0}#other{--c:#a48cf7}#game{--c:#2ec4a6}
 .used{color:var(--muted);opacity:1!important}
-.share{height:3px!important;gap:2px!important;margin:10px 24px 0!important;background:none!important}.share span{font-size:0!important}
+.share{height:3px!important;gap:2px!important;margin:10px 24px 0!important;background:none!important}.share span{font-size:0!important;min-width:3px!important}
+.share.goal{margin-top:22px!important}
+.shl{position:relative;height:30px;margin:0 24px -14px;transition:opacity .25s;pointer-events:none}.shl.off{opacity:0}#idle[hidden] + .share + .shl{display:none}
+.shl b{position:absolute;left:0;top:5px;line-height:1.1;font-weight:700;white-space:nowrap}.shl [hidden]{display:none}
+.p-shAdd{color:#cf3560}.p-shSub{color:#6a45e0}.p-shOther{color:#7f62dc}.p-shGame{color:#188a73}
+html[data-theme=dark] .p-shAdd{color:#ff5c86}html[data-theme=dark] .p-shSub{color:#9775fa}html[data-theme=dark] .p-shOther{color:#bfaaff}html[data-theme=dark] .p-shGame{color:#3cdcb8}
+html[data-theme=dark] body.rbtext .shl{text-shadow:0 1px 1px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8)}
+.notch{position:absolute;top:-9px;width:2px;height:12px;margin-left:-1px;border-radius:2px;background:var(--text);box-shadow:0 0 0 2px var(--bg);transition:background-color .4s,box-shadow .4s,left .4s}
+.notch i{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-style:normal;font-weight:600;font-size:.66rem;line-height:1;color:var(--muted);transition:color .4s}
+.shl.ok .notch{background:#e0a020;box-shadow:0 0 0 2px var(--bg),0 0 9px 2px rgba(224,160,32,.55)}.shl.ok .notch i{color:#96650a}
+html[data-theme=dark] .shl.ok .notch{background:#ffcf6b;box-shadow:0 0 0 2px var(--bg),0 0 10px 2px rgba(255,207,107,.6)}html[data-theme=dark] .shl.ok .notch i{color:#ffcf6b}
+.quote.hint{font-style:normal;color:var(--text)}.quote.hint::before{display:none}.quote.hint em{font-style:normal;font-weight:700;color:#6a45e0}html[data-theme=dark] .quote.hint em{color:#bfaaff}
 .mtoggle{border:none!important;background:none!important;color:var(--muted)!important;font-weight:500!important;font-size:.9rem!important}
 .links .reset{text-decoration:none!important;font-size:.85rem}
 
@@ -607,7 +618,7 @@ main{z-index:1}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.7.1">v4.7.1</span>
+<span class="version" aria-label="Version 4.7.2">v4.7.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -715,6 +726,13 @@ main{z-index:1}
       <div><input id="maxM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
     </div>
     <p>Short form spends time. Long form earns it, and Offline earns 3/4 of its time. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray. Above zero it turns violet, and rainbow from +1h. The counter goes back to zero every day at midnight; the day is saved in History.</p>
+
+    <label class="sep" for="shGoal">Short form goal</label>
+    <div class="hm">
+      <div><input id="shGoal" type="number" min="1" max="99" step="1" inputmode="numeric"><span>%</span></div>
+    </div>
+    <label class="chk" style="font-weight:400"><input type="checkbox" id="shGoalOn"> Show the goal</label>
+    <p>Keep Short form at or under this share of the time you log today. A mark on the bar shows where it is, and turns gold while you're there. When you're over, the line above the buttons says how much Offline time brings it down.</p>
 
     <label class="sep" for="goalH">Offline goal per day</label>
     <div class="hm">
@@ -968,7 +986,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function getBuf(name){
     if(!RAW[name]) RAW[name]=SOUNDS[name]();
     if(!bufs) bufs={};
-    if(!bufs[name]){ const a=RAW[name], b=actx.createBuffer(1,a.length,SR); b.copyToChannel(a,0); bufs[name]=b; }
+    if(!bufs[name]){ const a=RAW[name], b=actx.createBuffer(1,a.length,SR), n=Math.min(Math.round(.04*SR),a.length>>2); for(let i=0;i<n;i++) a[a.length-1-i]*=i/n; // every sound fades out: one that just stops makes a click
+      b.copyToChannel(a,0); bufs[name]=b; }
     return bufs[name];
   }
   // Build the rest in the background, one sound per idle moment, most-used first.
@@ -1061,6 +1080,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     }
     // v4.5: today's Offline time carries over into the sky (it is worked out from used.other), and time above the limit is stored.
     if(!(state.goalMin>=1)) state.goalMin=60;
+    state.shGoal=Math.round(+state.shGoal); if(!(state.shGoal>=1&&state.shGoal<=99)) state.shGoal=20;
+    state.shGoalOn=state.shGoalOn!==false;
     state.limitOn=state.limitOn!==false; state.stored=Math.max(0,+state.stored||0);
     if(state.day===today()){ if(toSky()) migrated=true; else if(state.stored&&!locked()){ outOfSky(); migrated=true; } } // goal reached, but closed before it came back
     skyOver=0;
@@ -1756,7 +1777,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   // Call before changing state.used for a change that rolls the counter.
   function holdUsed(){ shareFrom={...(shownUsed||state.used)}; }
-  // Split bar: each button's share of today's time, with the percent written inside when it fits.
+  // Split bar: each button's share of today's time.
   // Percents that always add up to exactly 100: round down (to whole points when per=1, to
   // tenths when per=10), then give the leftover to the parts that were closest to rounding up.
   function sharePcts(vals,tot,per=1){
@@ -1813,7 +1834,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     bar.classList.toggle('empty',!tot); $('shEmpty').hidden=!!tot;
     const parts=[['shAdd',u.add,'Short form'],['shSub',u.sub,'Long form'],['shOther',u.other,'Offline'],['shGame',u.game||0,'Game']];
     const vals=parts.map(([,v])=>v);
-    const pcts=sharePcts(vals,tot,10), whole=sharePcts(vals,tot,1);
+    const pcts=tenths(vals,tot).map(x=>x/10), whole=sharePcts(vals,tot,1);
     // While the bar moves, it clicks each time a whole percentage changes, with a tiny flash.
     const key=tot?whole.join(','):'';
     if(animating&&tot&&shareKey&&key!==shareKey&&!ndGhost){ barMoved=true; play(spendSnd('barTick',rollMode)); bar.classList.add('tick'); clearTimeout(tickOff); tickOff=setTimeout(()=>bar.classList.remove('tick'),70); }
@@ -1822,60 +1843,62 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       const [id,v]=parts[i], el=$(id), hide=!tot||!v;
       if(el.hidden!==hide) el.hidden=hide;
       setSt(el,'flexGrow',String(tot?v/tot:0)); setSt(el,'flexBasis','0px');
-      el._frac=tot?v/tot:0; el._whole=whole[i]+'%'; el._dec=pcts[i].toFixed(1)+'%';
+      el._frac=tot?v/tot:0; el._dec=pcts[i].toFixed(1)+'%';
     }
     const aria=tot?'Share of time used today: '+parts.map(([,,n],i)=>n+' '+pcts[i].toFixed(1)+'%').join(', '):'No time used yet today';
     if(bar._aria!==aria){ bar._aria=aria; bar.setAttribute('aria-label',aria); }
-    // hide numbers that don't fit their part
-    fitShare();
+    fitShare(); paintGoal(u);
     blurShare(u,tot);
-    growShare();
   }
-  // Growing percentage: the part for what you just did has its percentage grow with the roll's speed.
-  let growId='', growAmt=0;
-  function growShare(){
-    for(const id of ['shAdd','shSub','shOther','shGame']){ const el=$(id), a=id===growId?growAmt:0;
-      setSt(el,'fontSize',a&&shBase?(shBase*(1+.6*a)).toFixed(1)+'px':''); }
+  /* The percentages (v4.7.2) sit under the thin bar, each in its part's colour: one decimal, always adding up to exactly 100.0,
+     and larger the larger the share. No number is left out: beside a sliver, the neighbours move over. Their widths are worked
+     out without measuring the page, because this runs every frame of a roll. */
+  const SH=['shAdd','shSub','shOther','shGame'], shLab=document.createElement('div'), shL={}, digW=new Map(), mctx=document.createElement('canvas').getContext('2d'); let barW=0;
+  shLab.className='shl'; shLab.setAttribute('aria-hidden','true'); $('share').after(shLab);
+  for(const id of SH){ const e=document.createElement('b'); e.className='p-'+id; e.hidden=true; shLab.append(e); shL[id]=e; }
+  const notch=document.createElement('span'), notchT=document.createElement('i'); notch.className='notch'; notch.append(notchT); shLab.append(notch);
+  // Tenths of a percent that add up to exactly 1000; a part with any time in it shows at least 0.1.
+  function tenths(vals,tot){
+    const o=sharePcts(vals,tot,10).map(x=>Math.round(x*10));
+    o.forEach((x,i)=>{ if(vals[i]>0&&!x){ o[i]=1; o[o.indexOf(Math.max(...o))]--; } });
+    return o;
   }
-  /* Which numbers fit is worked out without measuring the page (measuring forces a full layout,
-     and this runs every frame of a roll): the part widths follow from the bar's width the same
-     way the browser shares it out, and each text's width is measured once and remembered. */
-  let shFont='', shBase=0, barW=0; const textW=new Map(), mctx=document.createElement('canvas').getContext('2d');
-  function shareMetrics(){
-    const el=$('shAdd'), cs=getComputedStyle(el);
-    const fs=el.style.fontSize; if(fs) el.style.fontSize='';
-    shBase=parseFloat(getComputedStyle(el).fontSize); shFont=cs.fontWeight+' '+shBase+'px '+cs.fontFamily;
-    if(fs) el.style.fontSize=fs;
-    textW.clear(); barW=0;
-  }
-  const wOf=t=>{ let w=textW.get(t); if(w===undefined){ mctx.font=shFont; w=mctx.measureText(t).width; textW.set(t,w); } return w; };
-  function partWidths(els){
-    if(!barW) barW=$('share').clientWidth; // read once; again only after a resize
-    const MIN=38, GAP=2; let avail=barW-GAP*(els.length-1), free=els.slice(), w=new Map();
-    for(let pass=0;pass<3;pass++){ // parts below the minimum width get the minimum; the rest share what's left
-      const g=free.reduce((a,el)=>a+el._frac,0); let moved=false;
-      for(const el of free.slice()){ const x=g?avail*el._frac/g:0; if(x<MIN){ w.set(el,MIN); avail-=MIN; free.splice(free.indexOf(el),1); moved=true; } }
-      if(!moved) break;
-    }
-    const g=free.reduce((a,el)=>a+el._frac,0); for(const el of free) w.set(el,g?avail*el._frac/g:0);
-    return w;
-  }
+  const chW=c=>{ let w=digW.get(c); if(w===undefined){ mctx.font='700 100px Figtree, system-ui, sans-serif'; w=mctx.measureText(c).width/100; digW.set(c,w); } return w; };
   function fitShare(){
-    if(!shFont) shareMetrics();
-    // One decimal on every part if they all fit; otherwise whole numbers on every part, so the
-    // numbers shown always add up to 100. A part too narrow even for that shows no number.
-    const els=['shAdd','shSub','shOther','shGame'].map(id=>$(id)).filter(el=>!el.hidden&&el._dec);
-    if(!els.length) return;
-    const W=partWidths(els), fits=(el,t)=>wOf(t)+4<=W.get(el);
-    // Switch to whole numbers only if that lets a part show its number (a sliver too thin for
-    // any number doesn't count).
-    const dec=els.every(el=>fits(el,el._dec)||!fits(el,el._whole));
-    for(const el of els){ const t=dec?el._dec:el._whole; setT(el,t); setSt(el,'color',fits(el,t)?'':'transparent'); }
+    const on=SH.filter(id=>!$(id).hidden);
+    shLab.classList.toggle('off',!on.length||!!ndGhost);
+    if(!on.length) return;
+    if(!barW) barW=$('share').clientWidth; // read once; again only after a resize
+    if(!barW) return; // hidden while a timer runs
+    const W=barW, gap=6; let x=0;
+    const P=on.map(id=>{ const f=$(id)._frac, t=$(id)._dec, sz=Math.round((11+14*Math.pow(f,.9))*4)/4; let w=0; for(const c of t) w+=chW(c)*sz; const p={id,t,sz,w,x:(x+f/2)*W}; x+=f; return p; });
+    for(const p of P) p.x=Math.min(W+8-p.w/2,Math.max(p.w/2-8,p.x));
+    for(let i=1;i<P.length;i++) P[i].x=Math.max(P[i].x,P[i-1].x+(P[i-1].w+P[i].w)/2+gap);
+    for(let i=P.length-1,m=W+8;i>=0;i--){ P[i].x=Math.min(P[i].x,m-P[i].w/2); m=P[i].x-P[i].w/2-gap; }
+    for(const id of SH){ const p=P.find(q=>q.id===id), e=shL[id]; if(e.hidden!==!p) e.hidden=!p; if(!p) continue;
+      setT(e,p.t); setSt(e,'fontSize',p.sz+'px'); setSt(e,'transform','translateX('+(p.x-p.w/2).toFixed(1)+'px)'); }
   }
-  $('share').addEventListener('transitionend',fitShare);
-  addEventListener('resize',()=>{ shFont=''; fitShare(); });
+  /* The Short form goal: a mark on the bar, gold while Short form's share is at or under it, and while it is over,
+     the line where the quote goes says how much Offline time brings it down. */
+  const shVals=(u=state.used)=>[u.add,u.sub,u.other,u.game||0], shTot=u=>u.add+u.sub+u.other+(u.game||0);
+  const shOver=(u=state.used)=>state.shGoalOn&&u.add>0&&tenths(shVals(u),shTot(u))[0]>state.shGoal*10;
+  function paintGoal(u){
+    if(notch.hidden!==!state.shGoalOn) notch.hidden=!state.shGoalOn;
+    $('share').classList.toggle('goal',state.shGoalOn);
+    setSt(notch,'left',state.shGoal+'%'); setT(notchT,state.shGoal+'%'); shLab.classList.toggle('ok',!shOver(u));
+  }
+  function shHint(){
+    if(state.run||!shOver()) return '';
+    const u=state.used, tot=shTot(u), mid=new Date(); mid.setHours(24,0,0,0); const left=Math.floor((mid-Date.now())/60000), say=m=>(m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+'m');
+    let m=Math.max(1,Math.ceil((u.add*100/state.shGoal-tot)/OTHER_RATE/60000-1e-6)), to=state.shGoal;
+    if(m>Math.min(120,left)){ // too far for one go, or for what's left of today: a smaller step instead
+      m=[60,30,15].find(x=>x<=left); if(!m) return '';
+      to=Math.round(u.add/(tot+m*60000*OTHER_RATE)*100); if(to>=Math.round(u.add/tot*100)) return ''; }
+    return '<em>'+say(m)+' Offline</em> brings Short form down to '+to+'%.';
+  }
+  addEventListener('resize',()=>{ barW=0; fitShare(); });
   if(document.fonts&&document.fonts.load) document.fonts.load("700 20px FigtreeNum").catch(()=>{}); // effects draw the digits with it; nothing on the page uses it, so ask for it
-  if(document.fonts) document.fonts.ready.then(()=>{ shFont=''; fitShare(); fitTotal(); }); // re-check once the font has loaded
+  if(document.fonts) document.fonts.ready.then(()=>{ digW.clear(); barW=0; fitShare(); fitTotal(); }); // re-check once the font has loaded
 
   /* Impossible-total check: timers move the counter by at most the time they ran, so the counter
      can't be further from its base than the time since then (plus a minute's slack). If it is, for
@@ -1908,7 +1931,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const edEase=x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;
   function edRun(A){ edAnim=A; const t0=performance.now(), D=Math.max(500,(A.from!==A.to&&!reduceMotion()?window.__rollDur:0)||700), grow=A.b1>A.b0; let clicks=0;
     const step=now=>{ if(edAnim!==A) return; let p; const k=Math.min(1,(now-t0)/D); A.pb=edEase(k);
-      if(A.b1&&!reduceMotion()){ const n=Math.min(12,Math.floor(A.pb*12)); while(clicks<n){ clicks++; window.__playSound('logTick',Math.pow(2,(grow?clicks:12-clicks)/12*.9)); } if(k>=1&&clicks<13){ clicks=13; window.__playSound('logSettle'); } }
+      if(A.b1&&!reduceMotion()){ const n=Math.min(12,Math.floor(A.pb*12)), r=$('logTl').getBoundingClientRect(), mid=r.top+r.height/2, q=totalEl.getBoundingClientRect(), seen=mid>0&&mid<innerHeight&&(A.from===A.to||q.bottom<40); /* while the big number is on the screen, it does the ticking */ while(clicks<n){ clicks++; if(seen) window.__playSound('logTick',Math.pow(2,(A.diff<0?clicks:12-clicks)/12*.9)); } if(k>=1&&clicks<13){ clicks=13; if(seen) window.__playSound('logSettle'); } }
       if(A.from!==A.to&&animating){ const d=window.__disp||0; p=Math.max(0,Math.min(1,(d-A.from)/(A.to-A.from))); }
       else { const k=Math.min(1,(now-t0)/700); p=animating?0:k<1?1-Math.pow(1-k,3):1; if(A.from!==A.to&&!animating&&now-t0<120) p=0; }
       A.p=p; renderLog(true);
@@ -1940,7 +1963,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       e.d=nd; if(e.k==='timer'){ e.ran=ms; e.b=e.a+ms; } e.ed=true; e.tot+=diff;
       let later=true, j=i+1; for(;j<state.log.length;j++){ const x=state.log[j]; if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=diff; }
       A.last=j-1;
-      save(); renderUsed(); play(spendSnd('enter',e.m));
+      save(); renderUsed(); play(spendSnd('enter',(diff>0)===(e.m==='add')?e.m:'back'));
       { const old=state.total; if(later) changeTotal(e.m,diff); else toSky(); save(); if(later||old!==state.total){ A.from=-Math.trunc(old/1000); A.to=-Math.trunc(state.total/1000); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),e.m); }
         else shareFrom=null, renderUsed(); }
       edRun(A); return; }
@@ -2122,7 +2145,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     clearTimeout(shineOff); shineOff=setTimeout(()=>totalEl.classList.remove('shine'),1800); }
   function animate(from,to,mode,forceDur,strain){
     const over=skyOver; skyOver=0; if(mode!=='newday') skyStop(); window.__rb=null;
-    rollMode=mode; wakeFx();
+    /* An Undo, a Delete or an edit can move the number the opposite way from its type (Short form giving time back). Then it keeps
+       the type's colour, but not its sounds and effects, which say the time is being spent or earned: it gets the plain ones. */
+    const back=mode==='add'?to<from:(mode==='sub'||mode==='other'||mode==='game')&&to>from, sMode=back?'back':mode;
+    rollMode=sMode; wakeFx();
     if(mode!=='newday') endShareGhost(); // another change mid new-day roll: show the real bar again
     const reduce=reduceMotion();
     // If a roll is already running, the new one takes over from where the number is now.
@@ -2152,7 +2178,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const spOn=!reduce&&!forceDur&&ACCEL&&!!SPC(mode)&&(D>0||over>=1000||!!(strain&&sp&&sp.over)); if(!spOn) spEnd();
     const spD=spOn?spStart(from,to,mode,over>=1000?Math.round(over/1000):0,!!strain):0, sp0=t0; t0+=spD;
     // Ticks go with the last digit that can be seen: the seconds, or the minutes while the seconds are hidden (from 1h).
-    const secHidden=()=>target.hO===1&&secShow<.5, tickStep=(c,hid)=>hid?Math.floor((Math.abs(c)+1e-6)/60):Math.floor(c);
+    const secHidden=()=>target.hO===1&&secShow<.5, few=spOn&&D>0&&D<60, tickStep=(c,hid)=>hid&&!few? /* (a change under a minute counts its own seconds beside the number, so they tick) */Math.floor((Math.abs(c)+1e-6)/60):Math.floor(c);
     let tickHid=secHidden(), tickAt=tickStep(from,tickHid), hit=false;
     for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
     function frame(now){
@@ -2184,17 +2210,15 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       { const hid=secHidden(); if(hid!==tickHid){ tickHid=hid; tickAt=tickStep(cur,hid); }
         const step=tickStep(hid?base:cur,hid); if(step!==tickAt){ tickAt=step; const pr=Math.max(0,Math.min(1,e));
         // The ticks change pitch with the roll's progress: Long form and Offline climb an octave, Short form sinks a little, so each lands at the same place whatever the amount.
-        play(spendSnd('tick',mode),false,mode==='game'?Math.pow(2,1.5*pr):mode==='add'?Math.pow(2,-.6*pr):mode==='sub'||mode==='other'?Math.pow(2,pr):1); } }
-      // Growing percentage: follow the same speed as the color lean, strongest at impact, easing back in the bounce
-      window.__fx={mode,amt:acc?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0,hit:tb>0,tb,p:Math.max(0,Math.min(1,e))}; wakeFx(); // the effects wake on the roll's frames, once there is something to follow
-      growId=acc&&mode!=='newday'?{add:'shAdd',sub:'shSub',other:'shOther',game:'shGame'}[mode]||'':'';
-      growAmt=growId?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0;
+        play(spendSnd('tick',sMode),false,back?Math.pow(2,to<from?pr:-.6*pr):mode==='game'?Math.pow(2,1.5*pr):mode==='add'?Math.pow(2,-.6*pr):mode==='sub'||mode==='other'?Math.pow(2,pr):1); } }
+      // How strongly the effects show: the same speed as the color lean, strongest at impact, easing back in the bounce
+      window.__fx={mode:sMode,amt:acc?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0,hit:tb>0,tb,p:Math.max(0,Math.min(1,e))}; wakeFx(); // the effects wake on the roll's frames, once there is something to follow
       if(shareFrom){
         const k=to===from?(strain||mode==='newday'?e:1):Math.min(1,Math.max(0,(cur-from)/(to-from))), v=state.used;
         renderUsed({add:shareFrom.add+(v.add-shareFrom.add)*k, sub:shareFrom.sub+(v.sub-shareFrom.sub)*k, other:shareFrom.other+(v.other-shareFrom.other)*k, game:(shareFrom.game||0)+((v.game||0)-(shareFrom.game||0))*k});
       }
       // The landing thunk and the share bar's snap go with the impact, not the end of the bounce.
-      if(acc&&t>=1&&!hit){ hit=true; if(!strain){ ((window.__landSnd&&window.__landSnd(mode))||play(spendSnd('land',mode))); shineDigits(mode); } if(barMoved){ barMoved=false; snapShare(); } }
+      if(acc&&t>=1&&!hit){ hit=true; if(!strain){ ((window.__landSnd&&window.__landSnd(sMode))||play(spendSnd('land',sMode))); shineDigits(sMode); } if(barMoved){ barMoved=false; snapShare(); } }
       if(t<1||(acc&&tb<1)) requestAnimationFrame(frame);
       else{
         if(spOn){ if(sp&&sp.over&&!sp.strain){ const k=sp; setTimeout(()=>{ if(sp===k&&!sp.strain) spEnd(); },500); } else spEnd(); } // a change that is over the limit waits for its turn at the sky
@@ -2202,7 +2226,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         coverEl.classList.remove('anim');
         endShareGhost();
         render();
-        if(to!==from&&!hit) ((window.__landSnd&&window.__landSnd(mode))||play(spendSnd('land',mode)));
+        if(to!==from&&!hit) ((window.__landSnd&&window.__landSnd(sMode))||play(spendSnd('land',sMode)));
         if(barMoved){ barMoved=false; snapShare(); }
         if(!reduce&&to!==from) pulseTotal();
       }
@@ -2392,7 +2416,16 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   let quoteKey='', quoteMem={k:'',q:'',seen:{}};
   try{ const m=JSON.parse(localStorage.getItem('timebank:quotes')); if(m&&m.seen&&Object.values(m.seen).every(Array.isArray)) quoteMem=m; }catch(e){}
   const dayPart=()=>{ const h=new Date().getHours(); return h<5||h>=22?'night':h<12?'morning':h<17?'afternoon':'evening'; };
+  let hintWas='', overWas=null, cheerTill=0;
   function renderQuote(){
+    if(animating&&quoteEl.classList.contains('hint')&&state.used.add) return; // the line changes when the number has landed
+    if(!animating){ const over=shOver(), add=state.used.add;
+      if(overWas&&overWas.over&&!over&&state.shGoalOn&&overWas.goal===state.shGoal&&add>=overWas.add&&add>0&&(rollMode==='sub'||rollMode==='other')){ cheerTill=Date.now()+45000; play('shGoal'); }
+      overWas={over,add,goal:state.shGoal}; }
+    const h=state.run||!state.shGoalOn||!state.used.add?'':Date.now()<cheerTill&&!shOver()?'<em>Short form is down to '+state.shGoal+'%.</em> Nice work.':shHint();
+    if(h){ if(h!==hintWas||!quoteEl.classList.contains('hint')){ hintWas=h; quoteKey=''; quoteEl.classList.add('hint'); quoteEl.innerHTML='<span>'+h+'</span>';
+        if(!reduceMotion()) quoteEl.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'}); } return; }
+    if(quoteEl.classList.contains('hint')){ quoteEl.classList.remove('hint'); quoteKey=''; }
     const t=state.total, lim=state.maxMin*60000, run=state.run&&state.run.mode, part=dayPart(), last=state.hist[state.hist.length-1];
     const base=t>=lim?'over':t>=3600e3?'screws':t>0?'red':t<=-3600e3?'rainbow':t<0?'earn':'start';
     // Most specific first: a timer running, nearly at the limit, a streak milestone, a Day pass, a fresh start after a day below zero.
@@ -2593,6 +2626,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const rd=p=>Math.min(DAY,['h','m','s'].reduce((a,u)=>a*60+num($(p+u).value,0,9999),0)*1000);
     const anim=(x,k,o)=>{ if(!reduceMotion()) return x.animate(k,o); };
     window.__addSound('shCheck',()=>MK(.5,t=>BELL(t,880,.16)*.4+BELL(t-.07,1318.5,.3)*.45+NOISE()*Math.exp(-t*160)*.18));
+    window.__addSound('shGoal',()=>MK(1.1,t=>[659.3,830.6,987.8].reduce((a,f,i)=>a+BELL(t-i*.09,f,.5)*.28,0)));
     window.__addSound('shCalm',()=>MK(1.3,t=>[523.3,659.3].reduce((a,f,i)=>a+BELL(t-i*.16,f,.6)*.3,0)));
     window.__addSound('shOut',()=>MK(.6,t=>BELL(t,659.3,.2)*.34+BELL(t-.09,987.8,.34)*.36));
     window.__addSound('shOff',()=>MK(.35,t=>BELL(t,784,.12)*.35+BELL(t-.07,523.3,.2)*.38));
@@ -2818,7 +2852,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   maxH.oninput=onMax; maxM.oninput=onMax;
   const goalH=$('goalH'), goalM=$('goalM'), limOn=$('limOn');
-  const fillGoal=()=>{ goalH.value=Math.floor(state.goalMin/60); goalM.value=state.goalMin%60; limOn.checked=state.limitOn; };
+  const fillGoal=()=>{ goalH.value=Math.floor(state.goalMin/60); goalM.value=state.goalMin%60; limOn.checked=state.limitOn; $('shGoal').value=state.shGoal; $('shGoalOn').checked=state.shGoalOn; };
   fillGoal();
   // Changing the goal or the switch can lock the counter or free the stored time, so the number follows.
   function onGoal(){
@@ -2830,6 +2864,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     save();
     if(old!==state.total) animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'release'); else render();
   }
+  $('shGoal').onchange=$('shGoalOn').onchange=()=>{ const v=Math.round(+$('shGoal').value); if(v>=1&&v<=99) state.shGoal=v; else $('shGoal').value=state.shGoal;
+    state.shGoalOn=$('shGoalOn').checked; cheerTill=0; save(); if(!animating) renderUsed(); renderQuote(); };
   goalH.onchange=goalM.onchange=limOn.onchange=onGoal; // when done typing, so 15 isn't taken as 1 first
 
   // Another open tab changed the data: pick it up so this tab never saves over it with old values.
