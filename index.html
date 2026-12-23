@@ -505,7 +505,7 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 .she{color:var(--muted);text-align:center;padding:26px 20px;line-height:1.5}
 .shdn{color:var(--muted);font-size:.86rem;font-weight:700;margin:16px 6px 8px}
 .shc .seg2.many{gap:0;border-radius:3px;overflow:hidden}.shc .seg2.many i,.shc .seg2.many i::after{border-radius:0}
-.shx .ed{margin-top:13px}
+.shx .ed{margin-top:13px}.shs .shx .del{margin-left:8px;background:rgba(239,109,143,.14);color:#ef6d8f}:root:not([data-theme="dark"]) .shs .shx .del{color:#b3264f}
 .shs .sv:disabled{opacity:.4}.shs .top .sv{background:#7b57ea;color:#fff!important}
 .shs:focus{outline:none}.shs .body{overscroll-behavior:contain}
 .shf .seg{margin:14px 0 0}.shf .seg[hidden]{display:none}.shf .seg button[aria-pressed="true"]{background:var(--text);color:var(--bg)}
@@ -2585,7 +2585,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       const r=x.getBoundingClientRect(), q=b.getBoundingClientRect(); if(r.top<q.top+34||r.bottom>q.bottom-64) b.scrollTop+=(r.top+r.bottom)/2-(q.top+q.bottom)/2; };
     el.addEventListener('focusin',()=>{ for(const t of [0,120,420]) setTimeout(seeInput,t); });
     const line=(s,i)=>(s.n>1?'Episode '+i+' of '+s.n+' · ':'')+fmtSec(lenOf(s,i)/1000);
-    const grid=(s,i)=>'<div class="shx">'+(s.n>1||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+'">'+(j+1)+'</button>'; }).join('')+'</div>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button></div>';
+    const grid=(s,i)=>'<div class="shx">'+(s.n>1||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+'">'+(j+1)+'</button>'; }).join('')+'</div>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button><button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
     const card=(s,k)=>{ const i=nextOf(s);
       if(!i&&!s.win) return '<div class="shc fin" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(s.n>1?s.n+' episodes · ':'')+fmtSec(sumOf(s)/1000)+'</span></button><span class="bd">'+TICK+'</span></div>'+(open===k?grid(s,0):'')+'</div>';
       let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(i?line(s,i):'Finished!')+'</span><span class="seg2'+(s.n>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':'')+'></i>').join('')+'</span></button><button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>';
@@ -2642,11 +2642,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(f.id){ const s=L().find(x=>x.id===f.id); if(s){ k=L().indexOf(s); s.name=f.name.trim(); s.n=n; s.len=len; s.own=keep; for(const e of state.log) if(e.sid===s.id) e.show=s.name; } noUndo(); }
       else { const done={}; for(let i=1;i<=Math.min(n,f.w);i++) done[i]={pre:1}; L().unshift({id:Date.now(),name:f.name.trim(),len,n,own:keep,done}); noUndo(); }
       save(); form=null; open=ask=-1; draw(); play('shCheck'); const c=C(k); if(c){ c.classList.add('in'); c.scrollIntoView({block:'nearest'}); } };
-    const remove=()=>{ const s=L().find(x=>x.id===form.id); form=null; open=ask=-1; if(s){ const sn=undoSnap(); state.shows.splice(state.shows.indexOf(s),1); save(); play('fDel'); undoShow(sn,'Removed '+(s.name.length>20?s.name.slice(0,19)+'…':s.name),'sub'); } draw(); };
+    const remove=id=>{ const s=L().find(x=>x.id===id); form=null; open=ask=-1; if(s){ const sn=undoSnap(); state.shows.splice(state.shows.indexOf(s),1); save(); play('fDel'); undoShow(sn,'Removed '+(s.name.length>20?s.name.slice(0,19)+'…':s.name),'sub'); } draw(); };
     window.__shDrop=e=>{ if(!e||!e.sid) return; const s=L().find(x=>x.id===e.sid); if(s) delete s.done[e.ep||1]; }; // its log entry was deleted
     btn.onclick=show;
     el.addEventListener('click',ev=>{ const t=ev.target, a=t.closest('[data-a]'), c=t.closest('.shc'), k=c?+c.dataset.k:-1; if(a){ const v=a.dataset.a;
-        if(v==='close') hide(); else if(v==='add') openForm(); else if(v==='edit') openForm(L()[k]); else if(v==='back'){ form=null; draw(); } else if(v==='save') saveForm(); else if(v==='remove') remove(); return; }
+        if(v==='close') hide(); else if(v==='add') openForm(); else if(v==='edit') openForm(L()[k]); else if(v==='back'){ form=null; draw(); } else if(v==='save') saveForm(); else if(v==='remove') remove(form?form.id:L()[k].id); return; }
       if(form){ if(t.id==='sfSame'||t.id==='sfDiff'){ form.diff=t.id==='sfDiff'; modeUi(); } return; }
       const q=t.closest('[data-q]'); if(q){ check(k,q.dataset.q); return; } if(t.closest('.ck')){ check(k); return; }
       const e=t.closest('[data-e]'); if(e){ const i=+e.dataset.e, s=L()[k]; if(s.done[i]) uncheck(k,i); else check(k,'',i); return; }
