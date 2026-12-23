@@ -628,7 +628,7 @@ main{z-index:1}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.7.3">v4.7.3</span>
+<span class="version" aria-label="Version 4.7.4">v4.7.4</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1318,6 +1318,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   // Leading digits follow the number as it rolls: one rolls out as soon as the number drops
   // below what needs it (under 10s, 1m, 10m, 1h or 10h) and rolls back in as soon as it climbs past.
   // Place value and number of faces of each digit, ones of seconds first.
+  let odo=false; // the pieces of a change are landing: the digits carry like a counter, each turning with the one after it
   const PLACES=[[1,10],[10,6],[60,10],[600,6],[3600,10],[36000,10]];
   // seg (during a roll only) = the size the number starts and ends this stretch at, {A0, A1}.
   function setOdo(c,seg,pc=c){ sky(seg);
@@ -1329,6 +1330,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const [P0,P1,P2,P3,P4,P5]=PLACES.map(([pl,n])=>{
       /* A roll that passes 1h (where the hours appear or go) is counted in two stretches, up to 59m 59s and from 1h, with one
          second between them. In one stretch the minutes glided as if the hour still showed: "00m" and "09m" on the way from 1h to 50m. */
+      if(odo&&pl>1){ const u=Math.floor(a/pl)+Math.max(0,a%pl-pl+1); return ((u%n)+n)%n; }
       if(f!==null&&seg.A0<3599&&seg.A1>=3600||f!==null&&seg.A0>=3600&&seg.A1<3599){
         const F=x=>Math.floor(x/pl), L=(p,q,k)=>p+(q-p)*k, lo=Math.min(seg.A0,seg.A1), hi=Math.max(seg.A0,seg.A1);
         const w=a<=3599?L(F(lo),F(3599),(a-lo)/(3599-lo)):a<=3600?L(F(3599),F(3600),a-3599):hi>3600?L(F(3600),F(hi),(a-3600)/(hi-3600)):F(3600)+(pl===1?a-3600:0);
@@ -1606,40 +1608,62 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
      The h/m/s letters stay gray so they stay easy to read. */
   const RAINBOW_AT=-3600, RB_SPEED=60, RB_SPAN=300, RB_FADE=600; // speed: degrees of hue per second
   const rbParts=[signD,hT.el,hO.el,mT.el,mO.el,sT.el,sO.el];
-  /* v4.5.1: the change stands beside the number in its type's color and pours into it while the number rolls; they join as it lands.
-     Time that can't get past the 1h limit drains into the sky instead, a share with each knock. */
+  /* v4.7.4: the change waits under the number, where the quote is, and hands its time over in up to 15 pieces that leave faster and
+     faster. Earned time flies up into the number, spent time drops out of it. Each piece moves the number by exactly its own size.
+     Time that can't get past the 1h limit flies on up into the sky, a share with each knock. */
   const SPC=m=>(document.documentElement.dataset.theme==='dark'?{add:'#ff5c86',sub:'#8d70ff',other:'#bfaaff',game:'#3cdcb8'}:{add:'#e0436e',sub:'#6a45e0',other:'#8a6cf0',game:'#1fa487'})[m];
   let sp=null, spC=0, spCol='', spSrc=null; // spSrc: where the change lifts off from
   const spFrom=el=>{ spSrc=null; if(!el||reduceMotion()) return; const r=el.getBoundingClientRect(); if(r.width) spSrc={x:r.left+r.width/2+scrollX,y:r.top+r.height/2+scrollY,fs:parseFloat(getComputedStyle(el).fontSize),t:performance.now()}; };
   const spFmt=v=>{ v=Math.max(0,Math.round(v)); const h=Math.floor(v/3600), m=Math.floor(v%3600/60), p=n=>String(n).padStart(2,'0'), u=(n,x)=>n+'<small>'+x+'</small>'; return (h?u(h,'h')+u(p(m),'m'):m?u(m,'m'):'')+u(h||m?p(v%60):v%60,'s'); };
+  const SP_STEPS=[1,5,10,15,30,60,120,300,600,900,1800,3600,7200,10800,21600,36000];
+  const spCut=D=>{ if(D<=0) return []; const st=SP_STEPS.find(x=>D/x<=15)||Math.ceil(D/15), r=D%st, a=Array(Math.floor(D/st)).fill(st); if(r) a.unshift(r); return a; }; // an odd bit goes first, so the rest land on round numbers
+  const spName=v=>{ const h=Math.floor(v/3600), m=Math.floor(v%3600/60), x=v%60; return [[h,'h'],[m,'m'],[x,'s']].filter(q=>q[0]).map(q=>q[0]+'<small>'+q[1]+'</small>').join(''); };
+  const spTrv=i=>300-150*i/Math.max(1,sp.n-1), spSet=i=>190-100*i/Math.max(1,sp.n-1); // how long a piece flies, and how long the number takes to follow
+  function spClear(){ for(const o of sp.fl) o.d.remove(); sp.fl=[]; sp.el.remove(); }
   function spStart(from,to,mode,over,strain){
-    if(strain&&sp&&sp.over){ sp.strain=true; sp.src=null; sp.was=1; sp.wc=1; return 0; } // the rest of a change that didn't fit under the limit
+    if(strain&&sp&&sp.over){ sp.strain=true; sp.src=null; sp.wc=1; spPlan(); return 0; } // the rest of a change that didn't fit under the limit
     const src=spSrc&&performance.now()-spSrc.t<400?spSrc:null; spSrc=null; if(src) window.__spFly=Date.now();
-    const was=sp?sp.amt:0, k=sp?sp.k:null; if(sp) sp.el.remove();
-    const el=document.createElement('div'), D=Math.abs(to-from)+over; spCol=SPC(mode); el.className='spd'; el.setAttribute('aria-hidden','true'); el.style.setProperty('--c',spCol);
-    el.innerHTML='<b>'+(to<from||over?'+':'\u2212')+'</b><span>'+spFmt(D)+'</span>'; totalEl.parentElement.append(el);
-    sp={el,src,D,over,strain,k,was,wc:was>.05?spC:0,amt:was,q:0,v:'',joined:false}; window.__playSound('spOpen'); return strain?0:src?400:150; }
-  function spFrame(ms,dur,delay,left){ if(!sp) return;
-    const S=(x,a,b)=>sm(Math.max(0,Math.min(1,(x-a)/(b-a)))), end=delay+dur, up=sp.strain, [a,b]=up?skyTry[skyTry.length-1]:[0,0], hit=up?a+b:end;
-    const op=sp.was+(1-sp.was)*S(ms,0,300), pu=Math.max(0,Math.min(1,(ms-20)/300)), fl=sp.src?S(ms,0,560):1, pop=sp.src||sp.was===1&&up?1:1+2.2*Math.pow(pu-1,3)+1.2*Math.pow(pu-1,2);
-    if(!up) sp.q=Math.pow(Math.max(0,Math.min(1,(ms-delay+30)/(end-delay))),1.25)*(1-sp.over/sp.D);
-    const q=sp.q, cl=up?S(ms,hit,hit+430):sp.over?0:S(ms,end-300,end), amt=sp.amt=op*(1-(up?S(ms,hit+120,hit+620):cl));
-    if(up){ const all=state.stored/1000-ocS0; left=all>0?sp.over*(1-Math.min(1,Math.max(0,(ocStShown-ocS0)/all))):0; }
-    if(ms>=delay){ const h=spFmt(left); if(h!==sp.v){ sp.v=h; sp.el.lastChild.innerHTML=h; } }
-    const f=parseFloat(totalEl.style.fontSize)||100, w=totalEl.offsetWidth, box=totalEl.parentElement, W=box.clientWidth, dg=sO.el, y0=totalEl.offsetTop+dg.offsetTop+dg.offsetHeight/2+.355*f; // y0: where the digits stand
-    sp.el.style.fontSize=(f*(.76-.4*q)).toFixed(2)+'px'; const dw=sp.el.offsetWidth, gap=16-6*q, want=Math.min(.84+.12*q,(W-gap)/(w+dw)); sp.k=sp.k===null?want:sp.k+(want-sp.k)*.16;
-    const k=sp.k, L=(W-(k*(w+dw)+gap))/2, mx=(L+k*w/2-(totalEl.offsetLeft+w/2))*amt, h=ms-end, sc=(1+(k-1)*amt)*(!up&&h>=0&&h<420?1+.09*Math.exp(-h/110)*Math.cos(h/55):1);
-    window.__spT={x:w/2,y:y0-totalEl.offsetTop,k:sc,mx}; // the glitch copies of the digits follow
-    totalEl.style.transformOrigin='50% '+(y0-totalEl.offsetTop)+'px'; totalEl.style.scale=sc.toFixed(4); totalEl.style.translate=mx.toFixed(2)+'px 0';
-    let tx=totalEl.offsetLeft+w*.72, ty=y0-.355*f*sc; const x0=L+k*w+gap+k*dw/2; // beside the number, level with its middle
-    if(up){ const p=skyPillEl.getBoundingClientRect(), r=box.getBoundingClientRect(); tx=p.left+p.width/2-r.left; ty=ty+(p.top+p.height/2-r.top-ty)*cl; }
-    let px=x0+(tx-x0)*cl, z=k*(.35+.65*pop)*(1-(up?.65:.35)*cl);
-    if(fl<1){ const r=box.getBoundingClientRect(), g=1-fl, an=-(parseFloat(box.style.rotate)||0)*Math.PI/180, X=sp.src.x-scrollX-r.left-r.width/2, Y=sp.src.y-scrollY-r.top-r.height/2, sx=box.offsetWidth/2+X*Math.cos(an)-Y*Math.sin(an), sy=box.offsetHeight/2+X*Math.sin(an)+Y*Math.cos(an); px+=(sx-px)*g*g; ty+=(sy-ty)*g; z+=(sp.src.fs/(f*.76)-z)*g; } // out of the timer's pill, curving up beside the number
-    sp.el.style.transform=`translate(${(px-dw/2).toFixed(2)}px,${(ty-sp.el.offsetHeight/2).toFixed(2)}px) scale(${z.toFixed(4)})`;
-    sp.el.style.opacity=((sp.src||up&&sp.was===1?1:Math.min(1,Math.max(0,(ms-20)/110)))*(1-S(cl,.6,1))).toFixed(3);
-    if(!sp.joined&&(up?ms>=hit+400:!sp.over&&ms>=end-20)){ sp.joined=true; window.__playSound('spJoin',false,up?1.5:1); }
-    spC=(sp.wc+(1-sp.wc)*S(ms,60,520))*(!up&&sp.over?1:1-S(ms,hit+60,hit+640)); } // the number wears the type's color until it has landed
-  function spEnd(){ if(!sp) return; sp.el.remove(); sp=null; spC=0; window.__spT=null; totalEl.style.scale=totalEl.style.translate=totalEl.style.transformOrigin=''; }
+    const wc=sp?spC:0; if(sp) spClear();
+    const el=document.createElement('div'), D=Math.abs(to-from); spCol=SPC(mode); el.className='spd'; el.setAttribute('aria-hidden','true'); el.style.setProperty('--c',spCol);
+    el.innerHTML='<b>'+(to<from||over?'+':'\u2212')+'</b><span>'+spFmt(D+over)+'</span>'; totalEl.parentElement.append(el);
+    sp={el,src,D,over,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false}; spPlan(); window.__playSound('spOpen'); return strain?0:850; }
+  function spPlan(){ sp.sz=spCut(sp.strain?sp.over:sp.D); sp.n=sp.sz.length; sp.at=null; sp.next=0; sp.pop=sp.last=-1e4; }
+  // When each piece leaves, ms after the roll starts (while locked: with the knocks, after the start of the push).
+  function spTimes(dur){ if(sp.at) return sp.at; const n=sp.n;
+    if(sp.strain){ const K=skyTry.length, all=sp.over; let c=0, j0=-1, k=0; sp.at=sp.sz.map(v=>{ c+=v; let j=0; while(j<K-1&&c/all>[.3,.6,1][j]+.02) j++; if(j!==j0){ j0=j; k=0; } return Math.max(skyTry[j][0]+skyTry[j][1],sp.src?620:300)+35*k++; }); }
+    else { const T=dur-spTrv(n-1)-spSet(n-1); sp.at=sp.sz.map((_,i)=>n===1?0:T*Math.sqrt(i/(n-1))); }
+    return sp.at; }
+  // How far the roll has come, 0 to 1: the pieces that have landed (or, for spent time, left).
+  function spE(x,dur){ if(!sp||!sp.D) return Math.min(1,Math.max(0,x/dur)); if(x>=dur) return 1; const at=spTimes(dur); let v=0; for(let i=0;i<sp.n;i++){ const u=(x-at[i]-(sp.fall?0:spTrv(i)))/spSet(i); if(u<=0) break; v+=sp.sz[i]*(u>=1?1:1-Math.pow(1-u,3)); } return Math.min(1,v/sp.D); }
+  function spFrame(ms,dur,delay){ if(!sp) return;
+    const S=(x,a,b)=>sm(Math.max(0,Math.min(1,(x-a)/(b-a)))), up=sp.strain, end=delay+dur, x=ms-delay, at=spTimes(dur), n=sp.n, trv=up?()=>330:spTrv, done=up?at[n-1]+330:end;
+    const f=parseFloat(totalEl.style.fontSize)||100, w=totalEl.offsetWidth, box=totalEl.parentElement, dg=sO.el, y0=totalEl.offsetTop+dg.offsetTop+dg.offsetHeight/2+.355*f; // y0: where the digits stand
+    const r=box.getBoundingClientRect(), an=-(parseFloat(box.style.rotate)||0)*Math.PI/180, cs=Math.cos(an), sn=Math.sin(an), L=(X,Y)=>{ X-=r.left+r.width/2; Y-=r.top+r.height/2; return [box.offsetWidth/2+X*cs-Y*sn,box.offsetHeight/2+X*sn+Y*cs]; };
+    const q=quoteEl.getBoundingClientRect(), [qx,qm]=L(q.left+q.width/2,q.top+q.height/2), qy=qm+4, cx=totalEl.offsetLeft+w/2;
+    quoteEl.style.transition='opacity .25s'; quoteEl.style.opacity=(up||!sp.over)&&ms>=done-150?'':0; // the change stands in the quote's place
+    while(sp.next<n&&x>=at[sp.next]){ const i=sp.next++; if(x>=at[i]+trv(i)) continue; // (the app was in the background: these have landed already)
+      const d=document.createElement('div'); d.className='spd pc'; d.setAttribute('aria-hidden','true'); d.style.setProperty('--c',spCol); d.style.fontSize=(f*.36).toFixed(1)+'px'; d.innerHTML='<span>'+spName(sp.sz[i])+'</span>'; box.append(d);
+      const a=i*2.399; sp.fl.push({d,i,ox:Math.cos(a)*w*.16,tx:Math.sin(a*1.7)*w*.24}); if(sp.fall) spPop(i,ms); else sp.pop=ms; }
+    let left=up?0:sp.over; for(let i=0;i<n;i++) if(sp.fall?x<at[i]+trv(i):i>=sp.next) left+=sp.sz[i];
+    if(left>0){ const h=spFmt(left); if(h!==sp.v){ sp.v=h; sp.el.lastChild.innerHTML=h; } }
+    sp.el.style.fontSize=(f*.5).toFixed(2)+'px'; const u=S(ms,0,460), g=up&&!sp.src?0:1-u, kick=.07*Math.exp(-Math.max(0,ms-sp.pop)/70); let px=qx, py=qy, z=(sp.src?1:1-.5*g)*(1-kick);
+    if(sp.src&&g>0){ const [sx,sy]=L(sp.src.x-scrollX,sp.src.y-scrollY); px+=(sx-qx)*g*g; py+=(sy-qy)*g; z+=(sp.src.fs/(f*.5)-1)*g; } // off the button, curving up to its place
+    sp.el.style.transform=`translate(${(px-sp.el.offsetWidth/2).toFixed(2)}px,${(py-sp.el.offsetHeight/2).toFixed(2)}px) scale(${z.toFixed(4)})`; sp.el.style.opacity=left>0?(sp.src||g===0?1:Math.min(1,ms/70)).toFixed(2):0;
+    let sky=null; if(up){ const p=skyPillEl.getBoundingClientRect(); sky=L(p.left+p.width/2,p.top+p.height/2); }
+    const yT=qy-.33*f, yN=y0-.3*f;
+    sp.fl=sp.fl.filter(o=>{ const v=(x-at[o.i])/trv(o.i); let X, Y, k, op, rot=0;
+      if(v>=1){ o.d.remove(); if(sp.fall) sp.pop=ms; else if(v<2.5) spPop(o.i,ms); return false; }
+      if(sp.fall){ const e=v*v, a=cx+o.tx; X=a+(qx-a)*e+o.ox*Math.sin(Math.PI*v)*.4; Y=yN+.28*f+(yT+.03*f-yN-.28*f)*e; k=1.1-.35*e; op=S(v,0,.12)*(1-S(v,.82,1)); rot=o.ox/w*70*v; }
+      else if(up){ const e=v*v*(1.6-.6*v); X=qx+(sky[0]-qx)*e+o.ox*2*Math.sin(Math.PI*v); Y=yT+(sky[1]-yT)*e; k=1-.5*e; op=S(v,0,.16)*(1-S(v,.85,1)); }
+      else { const e=v*v*(1.6-.6*v); X=qx+(cx+o.tx-qx)*e+o.ox*Math.sin(Math.PI*v)*.6; Y=yT+(yN-yT)*e; k=(.7+.5*Math.sin(Math.PI*Math.min(1,v*1.2)))*(1-.35*v*v); op=S(v,0,.16)*(1-S(v,.8,1)); }
+      o.d.style.transform=`translate(${(X-o.d.offsetWidth/2).toFixed(1)}px,${(Y-o.d.offsetHeight/2).toFixed(1)}px) scale(${k.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`; o.d.style.opacity=op.toFixed(2); return true; });
+    const h=ms-end, sc=1+(up?0:.035*Math.exp(-Math.max(0,ms-sp.last)/90)+(h>=0&&h<420?.07*Math.exp(-h/110)*Math.cos(h/55):0)); // a nudge with each piece, a bump as the last one lands
+    window.__spT={x:w/2,y:y0-totalEl.offsetTop,k:sc,mx:0}; // the glitch copies of the digits follow
+    totalEl.style.transformOrigin='50% '+(y0-totalEl.offsetTop)+'px'; totalEl.style.scale=sc.toFixed(4);
+    if(!sp.joined&&(up||!sp.over)&&ms>=done-20){ sp.joined=true; window.__playSound('spJoin',up?1.5:1); }
+    spC=(sp.wc+(1-sp.wc)*S(ms,delay+240,delay+540))*(!up&&sp.over?1:1-S(ms,done+60,done+640)); } // the number wears the type's color until it has landed
+  function spPop(i,ms){ sp.last=ms; window.__playSound('spPop',Math.pow(2,(sp.fall?-.5:1)*i/sp.n)); }
+  function spEnd(){ if(!sp) return; spClear(); sp=null; spC=0; window.__spT=null; quoteEl.style.opacity=''; totalEl.style.scale=totalEl.style.translate=totalEl.style.transformOrigin=''; }
   let rbOn=false, rbMix=0, rbRaf=0, rbLast=0, rbHue=0;
   function setRainbow(on){
     if(on&&!rbOn&&animating){ if(!(window.__rbStart&&window.__rbStart())) play('lv1'); if(!reduceMotion()) rbBurst(); }
@@ -2181,13 +2205,15 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const D=Math.abs(to-from), SETTLE=900;
     let dur=reduce?300:(forceDur||(strain?strainDur:D===0?500:ACCEL?clamp(2000+500*Math.log10(D+1),2000,4000):clamp(2000+700*Math.log10(D+1),2000,5000))), t0=performance.now();
     const SLOWF=1; // v4.4: rolls run at the same speed at any depth (they used to slow down below -30m)
+    const spOn=!reduce&&!forceDur&&ACCEL&&!!SPC(mode)&&(D>0||over>=1000||!!(strain&&sp&&sp.over));
+    { const n=spOn&&D?spCut(D).length:9; if(n<4) dur=Math.min(dur,700+400*n); } // one or two pieces don't need the whole roll
     dur*=SLOWF; tickGap=60*SLOWF; window.__rollDur=dur;
     const pw=clamp(Math.log(Math.max(D,2))/Math.log(dur/SETTLE),2,6);
     const ease=forceDur?(t=>t-Math.sin(2*Math.PI*t)/(2*Math.PI)):ACCEL?(t=>Math.pow(t,5)):(t=>1-Math.pow(1-t,pw)); // new day: steady, gentle at both ends
     /* Speed-up roll: start slow, speed up all the way to the target, hit it at full speed,
        then bounce: the digits fly past, swing back, and settle in a couple of shrinking bounces. */
     const BOUNCE=650*Math.sqrt(SLOWF);
-    const spOn=!reduce&&!forceDur&&ACCEL&&!!SPC(mode)&&(D>0||over>=1000||!!(strain&&sp&&sp.over)); if(!spOn) spEnd();
+    if(!spOn) spEnd();
     const spD=spOn?spStart(from,to,mode,over>=1000?Math.round(over/1000):0,!!strain):0, sp0=t0; t0+=spD;
     // Ticks go with the last digit that can be seen: the seconds, or the minutes while the seconds are hidden (from 1h).
     const secHidden=()=>target.hO===1&&secShow<.5, few=spOn&&D>0&&D<60, tickStep=(c,hid)=>hid&&!few? /* (a change under a minute counts its own seconds beside the number, so they tick) */Math.floor((Math.abs(c)+1e-6)/60):Math.floor(c);
@@ -2195,7 +2221,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
     function frame(now){
       if(id!==rollId) return; // a newer roll took over
-      const t=Math.min(1,Math.max(0,(now-t0)/dur)), e=mode==='newday'&&!reduce?sm(Math.max(0,Math.min(1,(now-t0-ndWin[0])/(ndWin[1]-ndWin[0])))):spOn?Math.pow(t,2.4):ease(t); // a frame stamped just before the roll began gave t<0 (and NaN below)
+      const t=Math.min(1,Math.max(0,(now-t0)/dur)), e=mode==='newday'&&!reduce?sm(Math.max(0,Math.min(1,(now-t0-ndWin[0])/(ndWin[1]-ndWin[0])))):spOn?(strain?t:spE(now-t0,dur)):ease(t); odo=spOn&&!strain&&t<1; // a frame stamped just before the roll began gave t<0 (and NaN below)
       const acc=ACCEL&&!forceDur&&!reduce&&(to!==from||strain), tb=acc?Math.min(1,Math.max(0,(now-t0-dur)/BOUNCE)):0;
       const base=from+(to-from)*e; shown=base;
       /* Landing bounce: over the last fifth of the roll the digits run a little past their number
@@ -2215,14 +2241,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(acc&&!rbOn){ const amt=tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25);
         if(!spOn){ const tint=mode==='game'?'var(--c-game)':to>from?'var(--c-spend)':'var(--c-earn)';
         totalEl.style.color='color-mix(in oklch, '+totalEl.style.color+', '+tint+' '+Math.round(amt*100)+'%)'; } }
-      if(spOn){ spFrame(now-sp0,dur,spD,Math.abs(to-base)+(sp?sp.over:0)); if(!rbOn&&spC>.004) totalEl.style.color='color-mix(in oklab, '+spCol+' '+(spC*100).toFixed(1)+'%, '+totalEl.style.color+')'; }
+      if(spOn){ spFrame(now-sp0,dur,spD); if(!rbOn&&spC>.004) totalEl.style.color='color-mix(in oklab, '+spCol+' '+(spC*100).toFixed(1)+'%, '+totalEl.style.color+')'; }
       // On impact the whole row jolts with the bounce (the last digit already rolls with it).
       if(acc){ const y=strain?(t<1?(-lx*.17).toFixed(3)+'em':''):tb>0&&tb<1?(-bump*0.32).toFixed(3)+'em':''; for(const el of totalEl.children) if(el!==sO.el||strain) el.style.translate=y?('0 '+y):''; }
       // One small click each time the last visible digit moves on; spaced out (at most ~16 a second) so fast stretches don't buzz.
       { const hid=secHidden(); if(hid!==tickHid){ tickHid=hid; tickAt=tickStep(cur,hid); }
         const step=tickStep(hid?base:cur,hid); if(step!==tickAt){ tickAt=step; const pr=Math.max(0,Math.min(1,e));
         // The ticks change pitch with the roll's progress: Long form and Offline climb an octave, Short form sinks a little, so each lands at the same place whatever the amount.
-        play(spendSnd('tick',sMode),false,back?Math.pow(2,to<from?pr:-.6*pr):mode==='game'?Math.pow(2,1.5*pr):mode==='add'?Math.pow(2,-.6*pr):mode==='sub'||mode==='other'?Math.pow(2,pr):1); } }
+        if(!spOn||strain) play(spendSnd('tick',sMode),false,back?Math.pow(2,to<from?pr:-.6*pr):mode==='game'?Math.pow(2,1.5*pr):mode==='add'?Math.pow(2,-.6*pr):mode==='sub'||mode==='other'?Math.pow(2,pr):1); } }
       // How strongly the effects show: the same speed as the color lean, strongest at impact, easing back in the bounce
       window.__fx={mode:sMode,amt:acc?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0,hit:tb>0,tb,p:Math.max(0,Math.min(1,e))}; wakeFx(); // the effects wake on the roll's frames, once there is something to follow
       if(shareFrom){
@@ -2234,7 +2260,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(t<1||(acc&&tb<1)) requestAnimationFrame(frame);
       else{
         if(spOn){ if(sp&&sp.over&&!sp.strain){ const k=sp; setTimeout(()=>{ if(sp===k&&!sp.strain) spEnd(); },500); } else spEnd(); } // a change that is over the limit waits for its turn at the sky
-        animating=false; shareFrom=null; newDayWaiting=false; window.__fx=null;
+        animating=odo=false; shareFrom=null; newDayWaiting=false; window.__fx=null;
         coverEl.classList.remove('anim');
         endShareGhost();
         render();
@@ -2436,7 +2462,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       overWas={over,add,goal:state.shGoal}; }
     const h=state.run||!state.shGoalOn||!state.used.add?'':Date.now()<cheerTill&&!shOver()?'<em>Short form is down to '+state.shGoal+'%.</em> Nice work.':shHint();
     if(h){ if(h!==hintWas||!quoteEl.classList.contains('hint')){ hintWas=h; quoteKey=''; quoteEl.classList.add('hint'); quoteEl.innerHTML='<span>'+h+'</span>';
-        if(!reduceMotion()) quoteEl.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'}); } return; }
+        if(!reduceMotion()&&!sp) quoteEl.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'}); } return; }
     if(quoteEl.classList.contains('hint')){ quoteEl.classList.remove('hint'); quoteKey=''; }
     const t=state.total, lim=state.maxMin*60000, run=state.run&&state.run.mode, part=dayPart(), last=state.hist[state.hist.length-1];
     const base=t>=lim?'over':t>=3600e3?'screws':t>0?'red':t<=-3600e3?'rainbow':t<0?'earn':'start';
@@ -2458,7 +2484,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       try{ localStorage.setItem('timebank:quotes',JSON.stringify(quoteMem)); }catch(e){}
     }
     quoteEl.textContent=q;
-    if(!reduceMotion()) quoteEl.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'});
+    if(!reduceMotion()&&!sp) quoteEl.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'});
   }
   setInterval(renderQuote,60000); // the part of the day can change while nothing else happens
   const FLAME='<svg class="fl" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><defs><linearGradient id="flg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e0436e"/><stop offset=".55" stop-color="#ff922b"/><stop offset="1" stop-color="#ffd43b"/></linearGradient></defs><path d="M7 .5c.6 2.6 3 4 4.6 6.4 1.9 2.9.9 7.6-4.6 8.6-5.5-1-6.5-5.7-4.6-8.6.8-1.2 1.7-1.8 2.2-3 .5 1.3.2 2.4.9 3C6.7 5.6 6.2 3 7 .5z" fill="url(#flg)"/></svg>';
@@ -2596,6 +2622,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       [[.75,2700],[.9,3100],[1.35,2900],[1.47,3300],[1.6,3000]].forEach(([a,f])=>{ const u=t-a; if(u>0&&u<.09) v+=Math.sin(W*(f*u+5200*u*u))*Math.sin(Math.PI*u/.09)*.05; }); return v; })); },0);
   setTimeout(()=>{ const W=6.283; let l=0; // the change popping out beside the number, and joining it
     window.__addSound('spOpen',()=>MK(.45,t=>{ l+=.16*(NOISE()-l); return l*.5*Math.sin(Math.PI*Math.min(1,t/.3))*(t<.3?1:0)+Math.sin(W*(360*t+620*t*t))*Math.exp(-Math.pow((t-.14)/.07,2))*.22; }));
+    window.__addSound('spPop',()=>MK(.12,t=>Math.sin(W*(520+260*Math.exp(-t*60))*t)*Math.exp(-t*48)*.3+NOISE()*Math.exp(-t*420)*.05));
     window.__addSound('spJoin',()=>MK(.6,t=>Math.sin(W*(150+130*Math.exp(-t*40))*t)*Math.exp(-t*17)*.55+NOISE()*Math.exp(-t*140)*.22+BELL(t-.01,987.8,.22)*.13)); },0);
   setTimeout(()=>{ window.__addSound('fHold',()=>MK(.6,t=>BELL(t,659.3,.12)*.22+BELL(t-.08,493.9,.2)*.2));
     window.__addSound('fBack',()=>MK(1,t=>BELL(t,493.9,.18)*.3+BELL(t-.12,659.3,.35)*.32)); },0);
@@ -2707,7 +2734,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     window.__shHide=()=>{ hide(true); setTimeout(release,0); }; // a new day starts on the main screen
     // the change starts on the sheet but lives in the counter behind it: a copy shows it until it clears the sheet's edge
     const lift=()=>{ if(reduceMotion()) return; const g=document.createElement('div'); g.setAttribute('aria-hidden','true'); document.body.append(g); const t0=performance.now();
-      (function f(){ const o=document.querySelector('.shelf .spd'), top=el.getBoundingClientRect().top, t=performance.now()-t0; if(el.hidden||t>900||(!o&&t>200)){ g.remove(); return; }
+      (function f(){ const o=document.querySelector('.shelf .spd:not(.pc)'), top=el.getBoundingClientRect().top, t=performance.now()-t0; if(el.hidden||t>900||(!o&&t>200)){ g.remove(); return; }
         if(o){ const r=o.getBoundingClientRect(), c=getComputedStyle(o), k=o.offsetWidth?r.width/o.offsetWidth:1; if(r.bottom<top&&t>150){ g.remove(); return; } g.className=o.className; g.innerHTML=o.innerHTML; g.style.cssText=o.style.cssText+';position:fixed;margin:0;right:auto;bottom:auto;translate:none;rotate:none;scale:none;z-index:45;pointer-events:none;color:'+c.color+';left:'+r.left+'px;top:'+r.top+'px;transform-origin:0 0;transform:scale('+k+');font-size:'+c.fontSize+';font-weight:'+c.fontWeight+';font-family:'+c.fontFamily+';line-height:'+c.lineHeight+';clip-path:inset('+Math.max(0,(top-r.top)/k)+'px -20px -20px -20px)'; }
         requestAnimationFrame(f); })(); };
     const pay=(s,i,src)=>{ const ms=lenOf(s,i), old=state.total; spFrom(src); state.total-=ms; state.base-=ms; holdUsed(); state.used.sub+=ms; toSky();
