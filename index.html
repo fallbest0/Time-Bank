@@ -598,13 +598,14 @@ body.lit #idle button.act.held::before{transform:scale(.8);opacity:.6}
 
 main{z-index:1}
 .spd{position:absolute;left:0;top:0;z-index:3;white-space:nowrap;font-weight:700;line-height:1;pointer-events:none;font-family:FigtreeNum,Figtree,sans-serif;font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 .18em color-mix(in srgb,var(--c) 40%,transparent))}
-.spx{position:absolute;left:0;top:0;z-index:3;pointer-events:none}
-.spb{position:absolute;left:0;top:0;height:3px;margin-top:-1.5px;z-index:4;border-radius:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff 25%,#fff 75%,transparent);box-shadow:0 0 10px 1px var(--c),0 0 3px #fff}
+/* The rainbow and the other lines are drawn on layers up to 7: the trails (8) and the pieces (9) pass in front of them. */
+.spx{position:absolute;left:0;top:0;z-index:8;pointer-events:none}
+.spb{position:absolute;left:0;top:0;height:3px;margin-top:-1.5px;z-index:8;border-radius:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff 25%,#fff 75%,transparent);box-shadow:0 0 10px 1px var(--c),0 0 3px #fff}
 html:not([data-theme=dark]) .spb{background:linear-gradient(90deg,transparent,var(--c) 25%,var(--c) 75%,transparent)}
-.spk{position:absolute;left:0;top:0;width:4px;height:4px;margin:-2px;border-radius:50%;z-index:4;pointer-events:none;background:color-mix(in srgb,var(--c) 30%,#fff);box-shadow:0 0 6px 1px var(--c)}
+.spk{position:absolute;left:0;top:0;width:4px;height:4px;margin:-2px;border-radius:50%;z-index:8;pointer-events:none;background:color-mix(in srgb,var(--c) 30%,#fff);box-shadow:0 0 6px 1px var(--c)}
 .spd b,.spd span{background:linear-gradient(color-mix(in srgb,var(--c) 62%,#fff) 14%,var(--c) 52%,color-mix(in srgb,var(--c) 74%,#000) 88%);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
 /* v4.7.9: the flying pieces are easy to read: nearly white, outlined, and in front of their trails */
-.spd.pc{z-index:4;filter:none}.spd.pc span,.spd.pc small{background:none;color:color-mix(in srgb,var(--c) 14%,#fff);text-shadow:0 0 2px #13111c,0 0 3px #13111c,0 0 5px #13111c,0 0 16px var(--c)}.spd.pc small{font-size:.5em;font-weight:700}
+.spd.pc{z-index:9;filter:none}.spd.pc span,.spd.pc small{background:none;color:color-mix(in srgb,var(--c) 14%,#fff);text-shadow:0 0 2px #13111c,0 0 3px #13111c,0 0 5px #13111c,0 0 16px var(--c)}.spd.pc small{font-size:.5em;font-weight:700}
 html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc small{color:color-mix(in srgb,var(--c) 70%,#000);text-shadow:0 0 2px #f3f1f8,0 0 3px #f3f1f8,0 0 5px #f3f1f8}
 .spd b{margin-right:.04em}.spd small{font:500 .36em Figtree,sans-serif;margin:0 .22em 0 .1em;color:color-mix(in srgb,var(--c) 55%,var(--muted))}.spd small:last-child{margin-right:0}
 /* v4.5: the Offline sky above the number */
@@ -635,7 +636,7 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.7.9">v4.7.9</span>
+<span class="version" aria-label="Version 4.7.10">v4.7.10</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1623,7 +1624,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(strain&&sp&&sp.over&&!over){ sp.strain=true; sp.src=null; sp.wc=1; spPlan(); return 0; } // the rest of a change that didn't fit under the limit
     const src=spSrc&&performance.now()-spSrc.t<400?spSrc:null; spSrc=null; if(src) window.__spFly=Date.now();
     const wc=sp?spC:0; if(sp){ if(strain&&sp.strain&&!sp.sun) over+=sp.left; spClear(); }
-    const el=document.createElement('div'), D=Math.abs(to-from); spCol=sunny?(document.documentElement.dataset.theme==='dark'?'#ffb25e':'#d97f22'):SPC(to>from&&!over?'add':mode); el.className='spd'; el.setAttribute('aria-hidden','true'); el.style.setProperty('--c',spCol);
+    const el=document.createElement('div'), D=Math.abs(to-from); spCol=sunny?(document.documentElement.dataset.theme==='dark'?'#ffb25e':'#d97f22'):SPC(to>from&&!over?'add':mode==='add'?'sub':mode); el.className='spd'; el.setAttribute('aria-hidden','true'); el.style.setProperty('--c',spCol);
     el.innerHTML='<b>'+(to<from||over?'+':'\u2212')+'</b><span>'+spFmt(sunny||D+over)+'</span>'; totalEl.parentElement.append(el);
     sp={el,src,D,sun:sunny,over:sunny||over,left:0,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false}; spPlan(); window.__playSound('spOpen');
     if(mode==='sub'&&off3>=1&&!sp.fall){ sp.cut=off3; sp.el.lastChild.innerHTML=spFmt(D+over+off3); return strain?1500:1650; } // room for the blade
@@ -2239,7 +2240,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(ndOn&&mode!=='newday'){ ndHeld=mode; render(); return; } // a change made while the new day plays rolls in once it is over
     const over=skyOver, off3=Math.round(spOff/1000); skyOver=spOff=0; if(mode!=='newday') skyStop(); window.__rb=null;
     /* An Undo, a Delete or an edit can move the number the opposite way from its type (Short form giving time back). Then it keeps
-       the type's colour (v4.7.9: unless it takes time away, which is always red), but not its sounds and effects, which say the time is being spent or earned: it gets the plain ones. */
+       the type's colour (except that time taken away is always red, and Short form giving time back is violet, like earned time), but not its sounds and effects, which say the time is being spent or earned: it gets the plain ones. */
     const back=mode==='add'?to<from:(mode==='sub'||mode==='other'||mode==='game')&&to>from, sMode=back?'back':mode;
     rollMode=sMode; wakeFx();
     if(mode!=='newday') endShareGhost(); // another change mid new-day roll: show the real bar again
