@@ -409,7 +409,7 @@ body.lit.paused #idle button.act.on{filter:saturate(.35)}
 body.lit #idle button.act.on .gain{display:flex;justify-content:center;align-items:center;position:absolute;left:0;top:0;margin:0;font-size:.8rem;white-space:nowrap;font-weight:700;z-index:3;pointer-events:none;letter-spacing:.01em;color:color-mix(in srgb,var(--text) 72%,transparent);font-variant-numeric:tabular-nums;animation:gainin .5s .3s both}
 :root[data-theme="dark"] body.lit #idle button.act.on .gain{text-shadow:0 1px 1px rgba(0,0,0,.7)}
 #idle button.act .gain .sg{font-weight:800;line-height:1;margin-right:.1em;transform:translateY(-.32em)}
-body.lit #idle #add.on .gain,body.lit #idle #sub.on .gain{display:none}
+body.lit #idle #add.on .gain,body.lit #idle #other.on .gain{display:none}
 #idle button.act .gain .gd{display:inline-block}
 @keyframes gainin{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 body.settling #idle button.act .gain{display:none}
@@ -591,11 +591,7 @@ body.lit #idle button.act.held .hold{display:flex;align-items:center;gap:4px;fon
 body.lit #idle button.act.held .used{display:none}
 body.lit #idle button.act.held::before{transform:scale(.8);opacity:.6}
 #total,#bar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.mring{display:inline-block;position:relative}
-.mring b{display:inline-block;font-weight:inherit;transform-origin:50% 60%}
-.mring svg{position:absolute;left:50%;top:59%;width:1.07em;height:1.07em;margin:-.535em;overflow:visible;opacity:0;pointer-events:none}
-.mring circle{fill:none;stroke:var(--text);stroke-width:2.6;stroke-linecap:round}
-.mring circle:first-child{opacity:.2}
+
 main{z-index:1}
 .spd{position:absolute;left:0;top:0;z-index:3;white-space:nowrap;font-weight:700;line-height:1;pointer-events:none;font-family:FigtreeNum,Figtree,sans-serif;font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 .18em color-mix(in srgb,var(--c) 40%,transparent))}
 .spd b,.spd span{background:linear-gradient(color-mix(in srgb,var(--c) 62%,#fff) 14%,var(--c) 52%,color-mix(in srgb,var(--c) 74%,#000) 88%);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
@@ -735,7 +731,7 @@ main{z-index:1}
       <div><input id="maxH" type="number" min="0" max="99" step="1" inputmode="numeric"><span>hours</span></div>
       <div><input id="maxM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
     </div>
-    <p>Short form spends time. Long form earns it, and Offline earns 3/4 of its time. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray. Above zero it turns violet, and rainbow from +1h. The counter goes back to zero every day at midnight; the day is saved in History.</p>
+    <p>Short form spends time. Offline earns it, and Long form earns 3/4 of its time. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray. Above zero it turns violet, and rainbow from +1h. The counter goes back to zero every day at midnight; the day is saved in History.</p>
 
     <label class="sep" for="shGoal">Short form goal</label>
     <div class="hm">
@@ -1053,7 +1049,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
      toSky(), so the two always add up to what was earned, whatever happens to the animation. base moves along with the
      total, so the impossible-total check sees no difference. */
   const SKY_CAP=3600e3;
-  const offMs=()=>state.used.other/(state.offRate||.75); // used.other is what Offline earned; this is how long it ran
+  const offMs=()=>state.used.other; // state.used is how long each type really ran (v4.7.7)
   const goalMet=()=>offMs()>=state.goalMin*60000-500, locked=()=>state.limitOn&&!goalMet();
   let skyOver=0; // ms moved into the sky by the latest change, for the animation
   function toSky(){ if(!locked()) return 0; const o=-SKY_CAP-state.total; if(o<=0) return 0; state.total+=o; state.base+=o; state.stored+=o; skyOver+=o; return o; }
@@ -1075,7 +1071,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     state.passes=Math.min(3,Math.max(0,+state.passes||0)); if(typeof state.passDay!=='string') state.passDay='';
     // v4.0.4: Offline earns 3/4 of its time instead of 2/5. Today's Offline time is counted again at the new
     // rate: the counter, Offline's time and the Log all move up to match. Past days stay in History as they were.
-    if(state.offRate!==.75){
+    if(state.offRate!==.75&&state.longRate!==.75){
       if(!(state.offRate>0)&&state.day===today()){
         const k=.75/.4; let shift=0, baseShift=0; // how much more today's Offline earns, from each entry on
         for(const e of state.log){
@@ -1088,6 +1084,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       }
       state.offRate=.75; migrated=true;
     }
+    // v4.7.7: Offline earns its full time and Long form 3/4. state.used holds real time from here on (Offline's was what it had
+    // earned), and whatever is already in the Log keeps what it earned: r is the rate it was counted at.
+    if(state.longRate!==.75){ state.used.other/=.75;
+      for(const e of state.log) if((e.k==='timer'||e.k==='enter')&&!e.r){ if(e.m==='sub') e.r=1; else if(e.m==='other') e.r=.75; }
+      state.longRate=.75; migrated=true; }
     // v4.5: today's Offline time carries over into the sky (it is worked out from used.other), and time above the limit is stored.
     if(!(state.goalMin>=1)) state.goalMin=60;
     state.shGoal=Math.round(+state.shGoal); if(!(state.shGoal>=1&&state.shGoal<=99)) state.shGoal=20;
@@ -1169,17 +1170,6 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   signD.appendChild(signStrip);
   const hT=mkDigit(10,true), hO=mkDigit(10,true), mT=mkDigit(6,true), mO=mkDigit(10,true), sT=mkDigit(6,true), sO=mkDigit(10);
   const hUnit=mkUnit('h'), mUnit=mkUnit('m'), sUnit=mkUnit('s');
-  // The ring round the "m": how far into the minute, while the seconds are hidden. It lives inside the letter's own box, so it moves with it.
-  const mSpan=mUnit.firstElementChild; mSpan.classList.add('mring');
-  mSpan.innerHTML='<b>m</b><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5"/><circle cx="16" cy="16" r="13.5" pathLength="100" transform="rotate(-90 16 16)"/></svg>';
-  const mLetter=mSpan.firstElementChild, mRing=mSpan.lastElementChild, mArc=mRing.lastElementChild;
-  let ringG=0;
-  function ringShow(g){ if(g===ringG) return; ringG=g; mRing.style.opacity=g; mLetter.style.scale=1-.42*g; mSpan.style.translate=(.115*g)+'em 0'; mUnit.style.overflow=g>0?'visible':''; ringPaint(); }
-  function ringPaint(){ // always the exact seconds: empty at 0, full at 60
-    if(ringG<=0) return;
-    const v=(Math.abs(window.__disp||0)%60)/60;
-    mArc.style.strokeDasharray=(v*100).toFixed(2)+' 200'; mArc.style.opacity=v<.004?0:1;
-  }
   totalEl.append(signD,hT.el,hO.el,hUnit,mT.el,mO.el,mUnit,sT.el,sO.el,sUnit);
 
   /* Leading digits come and go smoothly: a digit that is no longer needed rolls on past its 0
@@ -1190,21 +1180,6 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const pres={hT:0,hO:0,mT:0,mO:0,sT:0}, target={hT:0,hO:0,mT:0,mO:0,sT:0};
   let presReady=false, presRaf=0, presLast=0, rollSg=1;
   let lastQ=null, widthChanged=true;
-  let secShow=0, secWant=0, secRaf=0, secLast=0;
-  function secStep(now){ const dt=secLast?now-secLast:16; secLast=now; const d=secWant-secShow, r=dt/(reduceMotion()?1:380);
-    secShow=Math.abs(d)<=r?secWant:secShow+Math.sign(d)*r; applyPres(); if(secShow!==secWant) secRaf=requestAnimationFrame(secStep); else { secRaf=0; secLast=0; } }
-  function secSet(on){ if(secWant===(on?1:0)) return; secWant=on?1:0; window.__playSound(on?'secIn':'secOut'); if(!secRaf) secRaf=requestAnimationFrame(secStep); }
-  // Hold the number or its line to see the seconds; let go and they fold away. The short wait keeps taps and scrolls from opening them.
-  let holdId=null, holdT=0;
-  const holdEnd=ev=>{ if(holdId===null||(ev&&ev.pointerId!==undefined&&ev.pointerId!==holdId)) return; holdId=null; clearTimeout(holdT); secSet(false); };
-  document.addEventListener('pointerdown',ev=>{ if(holdId!==null||!target.hO||ev.button||ev.target.closest('button,input,a,label,.frecap')) return;
-    const t=totalEl.getBoundingClientRect(), b=$('bar').getBoundingClientRect();
-    if(ev.clientX<Math.min(t.left,b.left)-12||ev.clientX>Math.max(t.right,b.right)+12||ev.clientY<t.top-10||ev.clientY>b.bottom+12) return;
-    holdId=ev.pointerId; holdT=setTimeout(()=>secSet(true),130); });
-  for(const n of ['pointerup','pointercancel']) document.addEventListener(n,holdEnd);
-  addEventListener('blur',()=>holdEnd()); document.addEventListener('visibilitychange',()=>{ if(document.hidden) holdEnd(); });
-  // no text selection or long-press menu while holding
-  for(const n of ['selectstart','contextmenu']) document.addEventListener(n,ev=>{ if(holdId!==null) ev.preventDefault(); });
   function applyPres(){
     for(const [k,dg] of leads){
       const v=pres[k], e=v*v*(3-2*v); // smoothstep
@@ -1218,12 +1193,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       u.style.opacity=e; u.style.maxWidth=(e*.6)+'em';
       u.style.marginLeft=(.026*e)+'em'; u.style.marginRight=(.117*e)+'em';
     }
-    // From 1h the seconds are hidden, so the hours and minutes can be bigger; holding the number slides them in at 60% size, centred.
-    { const v=pres.hO, e=v*v*(3-2*v), fs=1-.4*e, w=secShow*secShow*(3-2*secShow), q=1-e*(1-w), vT=pres.sT, eT=vT*vT*(3-2*vT);
+    // From 1h the hours and minutes are the big part: the seconds stay, at 60% size and centred.
+    { const v=pres.hO, e=v*v*(3-2*v), fs=1-.4*e, vT=pres.sT, eT=vT*vT*(3-2*vT);
       for(const el of [sT.el,sO.el,sUnit]){ el.style.fontSize=fs+'em'; el.style.lineHeight='var(--u)'; el.style.alignSelf='center'; }
-      sT.el.style.width='calc(var(--dw) * '+eT*q+')'; sO.el.style.width='calc(var(--dw) * '+q+')'; sT.el.style.opacity=sO.el.style.opacity=q*q;
-      mUnit.style.marginRight=(parseFloat(mUnit.style.marginRight)*q)+'em';
-      ringShow(e*(1-w));
+      sT.el.style.width='calc(var(--dw) * '+eT+')';
       sUnit.style.opacity=1-e; sUnit.style.maxWidth=((1-e)*.6)+'em'; sUnit.style.marginLeft=sUnit.style.marginRight=((1-e)*.05)+'em'; }
     fitTotal();
   }
@@ -1780,7 +1753,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
      data, colors, the limit and the rainbow work as before; only what is shown is flipped. */
   // Colors, the rainbow and its levels follow the roll itself (pc), not the landing bounce, so landing exactly
   // on +1h or a level doesn't switch it off and on again (and play its chime twice) as the digits bounce.
-  const paint=(c,seg,pc=c)=>{ window.__disp=-pc; setOdo(-c,seg,-pc); setColor(pc); setBar(c); ringPaint(); };
+  const paint=(c,seg,pc=c)=>{ window.__disp=-pc; setOdo(-c,seg,-pc); setColor(pc); setBar(c); };
 
   // Time left until the maximum. While a timer runs, it counts live.
   let wasOver=null; // first call only records where we are, so opening the app already over is quiet
@@ -1794,14 +1767,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     setT($('remaining'),over>=60000?fmt(over)+' over':fmt(left)+' remaining');
   }
   // How much a timer changes the total (inside, before the display flip): Short form adds it all,
-  // Inside, Long form takes it all off the total and Offline three quarters (4m running = 3m earned).
-  const OTHER_RATE=0.75;
+  // Inside, Offline takes it all off the total and Long form three quarters (4m running = 3m earned).
+  const LONG_RATE=0.75;
   const GAME_RATE=1/8; // Game earns an eighth of the time it runs: an hour of games adds 7m 30s
-  const delta=(mode,e)=>mode==='add'?e:mode==='game'?-e*GAME_RATE:mode==='other'?-e*OTHER_RATE:-e;
+  const delta=(mode,e)=>mode==='add'?e:mode==='game'?-e*GAME_RATE:mode==='sub'?-e*LONG_RATE:-e;
   const MODE_TEXT={
     add:['Short form running','Spending time. Keeps counting while you are away.','Spending...'],
-    sub:['Long form running','Earning time. Keeps counting while you are away.','Earning...'],
-    other:['Offline running','Earning three quarters of this time. Keeps counting while you are away.','Earning...'],
+    sub:['Long form running','Earning three quarters of this time. Keeps counting while you are away.','Earning...'],
+    other:['Offline running','Earning time. Keeps counting while you are away.','Earning...'],
     game:['Game running','Earning an eighth of this time. Keeps counting while you are away.','Earning...'],
     newday:['','','Resetting...']
   };
@@ -1941,10 +1914,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function shHint(){
     if(state.run||!shOver()) return '';
     const u=state.used, tot=shTot(u), mid=new Date(); mid.setHours(24,0,0,0); const left=Math.floor((mid-Date.now())/60000), say=m=>(m>=60?Math.floor(m/60)+'h'+(m%60?' '+m%60+'m':''):m+'m');
-    let m=Math.max(1,Math.ceil((u.add*100/state.shGoal-tot)/OTHER_RATE/60000-1e-6)), to=state.shGoal;
+    let m=Math.max(1,Math.ceil((u.add*100/state.shGoal-tot)/60000-1e-6)), to=state.shGoal;
     if(m>Math.min(120,left)){ // too far for one go, or for what's left of today: a smaller step instead
       m=[60,30,15].find(x=>x<=left); if(!m) return '';
-      to=Math.round(u.add/(tot+m*60000*OTHER_RATE)*100); if(to>=Math.round(u.add/tot*100)) return ''; }
+      to=Math.round(u.add/(tot+m*60000)*100); if(to>=Math.round(u.add/tot*100)) return ''; }
     return '<em>'+say(m)+' Offline</em> brings Short form down to '+to+'%.';
   }
   addEventListener('resize',()=>{ barW=0; fitShare(); });
@@ -1993,7 +1966,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     window.__addSound('logTick',()=>{ const o=new Float32Array(Math.round(.09*SR)); for(let i=0;i<o.length;i++){ const t=i/SR; o[i]=(Math.sin(6.283*1320*t)*.5+Math.sin(6.283*2650*t)*.18)*Math.exp(-t*70)*Math.min(1,t/.0015)*.32; } return o; });
     window.__addSound('logSettle',()=>{ const o=new Float32Array(Math.round(.5*SR)); for(let i=0;i<o.length;i++){ const t=i/SR; o[i]=Math.sin(6.283*(170-40*t)*t)*Math.exp(-t*16)*.4*Math.min(1,t/.003)+Math.sin(6.283*1760*t)*Math.exp(-t*9)*.06; } return o; }); },0);
   const rateOf=m=>Math.abs(delta(m,3600000))/3600000;
-  const edMs=e=>e.k==='timer'?(e.ran!=null?e.ran:e.b-e.a):Math.round(Math.abs(e.d)/rateOf(e.m)/1000)*1000;
+  const eRate=e=>e.r||rateOf(e.m), eDelta=(e,ms)=>(e.m==='add'?1:-1)*ms*eRate(e), eUsed=(e,d=e.d)=>Math.abs(d)/(e.m==='game'?1:eRate(e)); // an entry keeps the rate it was counted at
+  const edMs=e=>e.k==='timer'?(e.ran!=null?e.ran:e.b-e.a):Math.round(Math.abs(e.d)/eRate(e)/1000)*1000;
   function editHtml(e){ const t=Math.round(edMs(e)/1000), v=n=>n?String(n):'';
     return '<div class="mpanel ledit" data-i="'+e.i+'" style="--c:'+({add:'#e0436e',sub:'#6a45e0',other:'#a48cf7',game:'#2ec4a6'}[e.m])+';--ct:'+({other:'#1d1440',game:'#062a24'}[e.m]||'#fff')+'"><p class="mtitle">'+(e.k==='timer'?'How long it ran':'Amount entered')+'</p>'+
       '<div class="hm hms"><div><input class="leH" type="number" min="0" max="23" inputmode="numeric" placeholder="0" aria-label="Hours" value="'+v(Math.floor(t/3600))+'"><span aria-hidden="true">h</span></div>'+
@@ -2004,13 +1978,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!(h>=0&&h<=23&&m>=0&&m<=59&&sec>=0&&sec<=59)) return null; return (h*3600+m*60+sec)*1000; }
   function edPreview(box){ const e=state.log[+box.dataset.i], ms=edRead(box), note=box.querySelector('.lenote'); if(!e) return;
     if(ms===null){ note.textContent='Enter 0 to 23 hours, 0 to 59 minutes and 0 to 59 seconds.'; return; }
-    const nd=delta(e.m,ms); note.textContent=(e.d===nd?'No change.':'Changes it from '+signed(e.d)+' to '+signed(nd)+'.'); }
+    const nd=eDelta(e,ms); note.textContent=(e.d===nd?'No change.':'Changes it from '+signed(e.d)+' to '+signed(nd)+'.'); }
   function edSave(box){ const i=+box.dataset.i, e=state.log[i], ms=edRead(box), note=box.querySelector('.lenote'); if(!e) return;
     if(ms===null){ edPreview(box); return; }
     if(e.k==='timer'&&e.a+ms>Date.now()){ note.textContent='It can’t have run past now: at most '+fmtSec(Math.floor((Date.now()-e.a)/1000))+'.'; return; }
-    const nd=delta(e.m,ms), diff=nd-e.d;
+    const nd=eDelta(e,ms), diff=nd-e.d;
     editI=-1;
-    if(diff){ holdUsed(); state.used[e.m]=Math.max(0,state.used[e.m]+Math.abs(nd)-Math.abs(e.d));
+    if(diff){ holdUsed(); state.used[e.m]=Math.max(0,state.used[e.m]+eUsed(e,nd)-eUsed(e));
       const A={i,diff,d0:e.d,d1:nd,b0:e.b,b1:e.k==='timer'?e.a+ms:0,r0:e.k==='timer'?(e.ran!=null?e.ran:e.b-e.a):null,r1:e.k==='timer'?ms:null,last:i,from:0,to:0};
       e.d=nd; if(e.k==='timer'){ e.ran=ms; e.b=e.a+ms; } e.ed=true; e.tot+=diff;
       let later=true, j=i+1; for(;j<state.log.length;j++){ const x=state.log[j]; if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=diff; }
@@ -2033,7 +2007,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(e.k==='timer'||e.k==='live'){
       bar='c-'+e.m; tcls='t-'+e.m; what=e.show?logShow(e):LNAME[e.m]+' timer';
       when=e.k==='live'?'since '+tOf(e.a):tOf(e.a)+' – '+tOf(e.b);
-      if(e.m==='other'&&e.k==='timer') notes.push('ran '+fmtSec(e.ran/1000));
+      if(e.k==='timer'&&eRate(e)!==1) notes.push('ran '+fmtSec(e.ran/1000));
       if(e.early) notes.push('started earlier');
       if(e.ed) notes.push('edited');
       amt=signed(e.d); tot=e.k==='live'?'so far':totStr(e.tot);
@@ -2122,7 +2096,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(r){
       $('pause').hidden=!!state.held; $('elapsed').textContent=fmtSec(runMs(r)/1000); $('running').classList.toggle('paused',!!r.pausedAt); $('pause').innerHTML=r.pausedAt?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 1.8v8.4a.8.8 0 0 0 1.2.7l6.6-4.2a.8.8 0 0 0 0-1.4L4.4 1.1a.8.8 0 0 0-1.2.7z"/></svg>Resume':'<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.8" height="9" rx="1"/><rect x="7.2" y="1.5" width="2.8" height="9" rx="1"/></svg>Pause';
       const mt=MODE_TEXT[r.mode]||MODE_TEXT.sub;
-      $('mode').textContent=r.pausedAt?'Paused. Nothing counts until you resume.':mt[1]+(r.mode==='other'?' Earned '+fmtSec(runMs(r)*OTHER_RATE/1000)+' so far.':r.mode==='game'?' Earned '+fmtSec(runMs(r)*GAME_RATE/1000)+' so far.':'');
+      $('mode').textContent=r.pausedAt?'Paused. Nothing counts until you resume.':mt[1]+(r.mode==='sub'?' Earned '+fmtSec(runMs(r)*LONG_RATE/1000)+' so far.':r.mode==='game'?' Earned '+fmtSec(runMs(r)*GAME_RATE/1000)+' so far.':'');
       statusEl.textContent=r.pausedAt?'Paused':mt[0];
     }else if(!state.total){ statusEl.textContent='Choose what you are doing to start.'; }
     else statusEl.textContent='Stopped';
@@ -2153,13 +2127,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function stop(){
     checkDay();
     const r=state.run; if(!r) return;
-    const elapsed=runMs(r); { const b=document.querySelector('#idle button.act.on'); spFrom(b&&((r.mode==='other'||r.mode==='game')&&b.querySelector('.gain .gd')||b.querySelector('.live .sp'))); }
+    const elapsed=runMs(r); { const b=document.querySelector('#idle button.act.on'); spFrom(b&&((r.mode==='sub'||r.mode==='game')&&b.querySelector('.gain .gd')||b.querySelector('.live .sp'))); }
     const old=state.total;
     const d=delta(r.mode,elapsed);
     const next=old+d;
     const k=r.mode==='add'||r.mode==='other'||r.mode==='game'?r.mode:'sub';
     holdUsed();
-    state.used[k]+=Math.abs(d); // Offline counts what it earned, not how long it ran
+    state.used[k]+=k==='game'?Math.abs(d):elapsed; // how long it ran, not what it earned
     state.total=next; state.run=null;
     if(state.held){ state.run=state.held; state.held=null; if(!heldResume) setTimeout(()=>{ if(state.run&&state.run.pausedAt) play('fBack'); },650); }
     const back=!!state.run;
@@ -2233,8 +2207,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!spOn) spEnd();
     const spD=spOn?spStart(from,to,mode,over>=1000?Math.round(over/1000):0,!!strain):0, sp0=t0; t0+=spD;
     // Ticks go with the last digit that can be seen: the seconds, or the minutes while the seconds are hidden (from 1h).
-    const secHidden=()=>target.hO===1&&secShow<.5, few=spOn&&D>0&&D<60, tickStep=(c,hid)=>hid&&!few? /* (a change under a minute counts its own seconds beside the number, so they tick) */Math.floor((Math.abs(c)+1e-6)/60):Math.floor(c);
-    let tickHid=secHidden(), tickAt=tickStep(from,tickHid), hit=false;
+        let tickAt=Math.floor(from), hit=false;
     for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
     function frame(now){
       if(id!==rollId) return; // a newer roll took over
@@ -2263,10 +2236,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       // On impact the whole row jolts with the bounce (the last digit already rolls with it).
       if(acc){ const y=strain?(t<1?(-lx*.17).toFixed(3)+'em':''):tb>0&&tb<1?(-bump*0.32).toFixed(3)+'em':''; for(const el of totalEl.children) if(el!==sO.el||strain) el.style.translate=y?('0 '+y):''; }
       // One small click each time the last visible digit moves on; spaced out (at most ~16 a second) so fast stretches don't buzz.
-      { const hid=secHidden(); if(hid!==tickHid){ tickHid=hid; tickAt=tickStep(cur,hid); }
-        const step=tickStep(hid?base:cur,hid); if(step!==tickAt){ tickAt=step; const pr=Math.max(0,Math.min(1,e));
+      { const step=Math.floor(cur); if(step!==tickAt){ tickAt=step; const pr=Math.max(0,Math.min(1,e));
         // The ticks change pitch with the roll's progress: Long form and Offline climb an octave, Short form sinks a little, so each lands at the same place whatever the amount.
-        if(!spOn||strain) play(spendSnd('tick',sMode),false,back?Math.pow(2,to<from?pr:-.6*pr):mode==='game'?Math.pow(2,1.5*pr):mode==='add'?Math.pow(2,-.6*pr):mode==='sub'||mode==='other'?Math.pow(2,pr):1); } }
+        if(!spOn&&!strain) play(spendSnd('tick',sMode),false,back?Math.pow(2,to<from?pr:-.6*pr):mode==='game'?Math.pow(2,1.5*pr):mode==='add'?Math.pow(2,-.6*pr):mode==='sub'||mode==='other'?Math.pow(2,pr):1); } }
       // How strongly the effects show: the same speed as the color lean, strongest at impact, easing back in the bounce
       window.__fx={mode:sMode,amt:acc?(tb>0?Math.exp(-4.5*tb)*(1-tb):Math.min(1,Math.pow(t,1.6)*1.25)):0,hit:tb>0,tb,p:Math.max(0,Math.min(1,e))}; wakeFx(); // the effects wake on the roll's frames, once there is something to follow
       if(shareFrom){
@@ -2291,7 +2263,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
 
   /* Enter time: add or take off a typed amount right away. It counts toward "time used today"
-     the same way the timers do (for Offline, the three quarters it earns). */
+     the same way the timers do (for Long form, the three quarters it earns). */
   const mH=$('mH'), mM=$('mM'), mS=$('mS'), mNote=$('mNote'), mToggle=$('mToggle'), mPanel=$('mPanel');
   const mVal=el=>el.value===''?0:parseInt(el.value,10);
   function mAmount(){
@@ -2303,7 +2275,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const ms=mAmount();
     if(ms===null){ mNote.textContent='Enter 0 to 99 hours, 0 to 59 minutes and 0 to 59 seconds.'; return; }
     if(!ms){ mNote.textContent='Type an amount, then choose Short form, Long form or Offline.'; return; }
-    mNote.textContent='Short form takes off '+fmtSec(ms/1000)+', Long form adds '+fmtSec(ms/1000)+' and Offline adds '+fmtSec(ms*OTHER_RATE/1000)+'.';
+    mNote.textContent='Short form takes off '+fmtSec(ms/1000)+', Long form adds '+fmtSec(ms*LONG_RATE/1000)+' and Offline adds '+fmtSec(ms/1000)+'.';
   }
   function mApply(mode){
     const ms=mAmount();
@@ -2313,7 +2285,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const old=state.total;
     state.total=old+d; state.base+=d; // typed in by hand, so no timer had to run for it
     holdUsed();
-    state.used[mode]+=Math.abs(d);
+    state.used[mode]+=ms;
     toSky();
     logAdd({k:'enter',m:mode,a:Date.now(),d,tot:fullTotal(),sky:state.stored>0});
     save(); renderUsed(); play(spendSnd('enter',mode));
@@ -2665,7 +2637,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(Math.trunc(cur/1000)!==Math.trunc(state.total/1000)) animate(Math.trunc(cur/1000),Math.trunc(state.total/1000),u.mode); else render();
     if(window.__litWake) window.__litWake(); };
   { const _stop=stop; stop=function(){ const r=state.run; if(!r) return _stop(); const sn=undoSnap(), m=r.mode, ran=runMs(r); _stop(); undoShow(sn,'Stopped '+NAMES[m]+' · '+fmtSec(ran/1000),m); }; }
-  { const _ap=mApply; mApply=function(mode){ const sn=undoSnap(), n=state.log.length; _ap(mode); if(state.log.length>n) undoShow(sn,'Entered '+NAMES[mode]+' · '+fmtSec(Math.abs(state.log[state.log.length-1].d)/(mode==='other'?OTHER_RATE:mode==='game'?GAME_RATE:1)/1000),mode); }; }
+  { const _ap=mApply; mApply=function(mode){ const sn=undoSnap(), n=state.log.length; _ap(mode); if(state.log.length>n) undoShow(sn,'Entered '+NAMES[mode]+' · '+fmtSec(edMs(state.log[state.log.length-1])/1000),mode); }; }
   { const _es=edSave; edSave=function(box){ const sn=undoSnap(), e=state.log[+box.dataset.i], d0=e&&e.d; _es(box); if(e&&e.d!==d0) undoShow(sn,'Edited '+NAMES[e.m],e.m); }; }
 
   /* ---------- Shows ----------
@@ -2714,7 +2686,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(any){ state.shNew=true; save(); } btn.classList.toggle('dot',!!state.shNew); };
     const line=(s,i)=>(s.more?'Episode '+i+(s.tot?' of '+s.tot:'')+' · ':multi(s)?'Episode '+i+' of '+s.n+' · ':'')+fmtSec(lenOf(s,i)/1000)+(s.fresh===i?'<span class="new">New</span>':'');
     const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-    const grid=(s,i)=>'<div class="shx">'+(multi(s)||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+(s.again[j+1]?', watched '+(s.again[j+1]+1)+' times':'')+'">'+(j+1)+(s.again[j+1]?'<em>×'+(s.again[j+1]+1)+'</em>':'')+'</button>'; }).join('')+(s.more?Array.from({length:s.tot?s.tot-s.n:1},(_,j)=>(w=>'<span class="un" title="Not out yet'+(w?': '+dayTxt(w):'')+'">'+(s.n+j+1)+(w?'<small>'+dayTxt(w)+'</small>':'')+'</span>')(whenOf(s,s.n+j+1))).join(''):'')+'</div>':'')+(pick&&s.done[pick]?'<div class="shq pk"><p>'+(multi(s)?'Episode '+pick:'This movie')+(s.again[pick]?' watched '+(s.again[pick]+1)+' times':' is checked off')+'.</p><div><button type="button" class="m" data-p="again">Watch again<small>+'+fmtSec(lenOf(s,pick)/1000)+'</small></button><button type="button" data-p="off">'+(s.again[pick]?'Take one off<small>×'+(s.again[pick]+1)+' to ×'+s.again[pick]+'</small>':'Uncheck<small>Not watched</small>')+'</button></div></div>':'')+(!nextOf(s)&&!s.more&&!s.win&&multi(s)?'<button type="button" class="pill ed" data-a="over">Start over</button>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button>'+(s.more&&!nextOf(s)?'<button type="button" class="pill ed" data-a="ended">Show ended</button>':'')+(notOut(s)?'<button type="button" class="pill ed" data-a="unout" aria-label="Episode '+s.n+' isn’t out yet">'+s.n+' isn’t out</button>':'')+'<button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
+    const grid=(s,i)=>'<div class="shx">'+(multi(s)||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+(s.again[j+1]?', watched '+(s.again[j+1]+1)+' times':'')+'">'+(j+1)+(s.again[j+1]?'<em>×'+(s.again[j+1]+1)+'</em>':'')+'</button>'; }).join('')+(s.more?Array.from({length:s.tot?s.tot-s.n:1},(_,j)=>(w=>'<span class="un" title="Not out yet'+(w?': '+dayTxt(w):'')+'">'+(s.n+j+1)+(w?'<small>'+dayTxt(w)+'</small>':'')+'</span>')(whenOf(s,s.n+j+1))).join(''):'')+'</div>':'')+(pick&&s.done[pick]?'<div class="shq pk"><p>'+(multi(s)?'Episode '+pick:'This movie')+(s.again[pick]?' watched '+(s.again[pick]+1)+' times':' is checked off')+'.</p><div><button type="button" class="m" data-p="again">Watch again<small>+'+fmtSec(lenOf(s,pick)*LONG_RATE/1000)+'</small></button><button type="button" data-p="off">'+(s.again[pick]?'Take one off<small>×'+(s.again[pick]+1)+' to ×'+s.again[pick]+'</small>':'Uncheck<small>Not watched</small>')+'</button></div></div>':'')+(!nextOf(s)&&!s.more&&!s.win&&multi(s)?'<button type="button" class="pill ed" data-a="over">Start over</button>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button>'+(s.more&&!nextOf(s)?'<button type="button" class="pill ed" data-a="ended">Show ended</button>':'')+(notOut(s)?'<button type="button" class="pill ed" data-a="unout" aria-label="Episode '+s.n+' isn’t out yet">'+s.n+' isn’t out</button>':'')+'<button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
     const rdTag=s=>s.rd>1?'<span class="new nw">'+nth(s.rd)+' watch</span>':'';
     const card=(s,k)=>{ const i=nextOf(s);
       if(!i&&!s.win&&!s.more) return '<div class="shc fin" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+rdTag(s)+'</span><span class="e">'+(s.n>1?s.n+' episodes · ':'')+fmtSec(sumOf(s)/1000)+'</span></button><span class="bd">'+TICK+'</span></div>'+(open===k?grid(s,0):'')+'</div>';
@@ -2759,8 +2731,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       (function f(){ const o=document.querySelector('.shelf .spd:not(.pc)'), top=el.getBoundingClientRect().top, t=performance.now()-t0; if(el.hidden||t>900||(!o&&t>200)){ g.remove(); return; }
         if(o){ const r=o.getBoundingClientRect(), c=getComputedStyle(o), k=o.offsetWidth?r.width/o.offsetWidth:1; if(r.bottom<top&&t>150){ g.remove(); return; } g.className=o.className; g.innerHTML=o.innerHTML; g.style.cssText=o.style.cssText+';position:fixed;margin:0;right:auto;bottom:auto;translate:none;rotate:none;scale:none;z-index:45;pointer-events:none;color:'+c.color+';left:'+r.left+'px;top:'+r.top+'px;transform-origin:0 0;transform:scale('+k+');font-size:'+c.fontSize+';font-weight:'+c.fontWeight+';font-family:'+c.fontFamily+';line-height:'+c.lineHeight+';clip-path:inset('+Math.max(0,(top-r.top)/k)+'px -20px -20px -20px)'; }
         requestAnimationFrame(f); })(); };
-    const pay=(s,i,src)=>{ const ms=lenOf(s,i), old=state.total; spFrom(src); state.total-=ms; state.base-=ms; holdUsed(); state.used.sub+=ms; toSky();
-      logAdd({k:'enter',m:'sub',a:Date.now(),d:-ms,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd}); s.done[i]={ms,a:Date.now()}; s.own[i]=ms; save(); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
+    const pay=(s,i,src)=>{ const ms=lenOf(s,i), got=ms*LONG_RATE, old=state.total; spFrom(src); state.total-=got; state.base-=got; holdUsed(); state.used.sub+=ms; toSky();
+      logAdd({k:'enter',m:'sub',a:Date.now(),d:-got,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd}); s.done[i]={ms,a:Date.now()}; s.own[i]=ms; save(); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
     const party=c=>{ if(reduceMotion()) return; const r=c.getBoundingClientRect(); for(let j=0;j<34;j++){ const d=document.createElement('i'); d.className='shd'; d.style.cssText='left:'+(r.left+r.width*(j+.5)/34)+'px;top:'+(r.top+r.height*.6)+'px;background:'+['#ffcf6b','#a48cf7','#7b57ea','#fff1cf'][j%4]; document.body.append(d);
         const x=(Math.random()-.5)*90, y=-50-Math.random()*110; d.animate([{transform:'none',opacity:1},{transform:`translate(${x*.7}px,${y}px)`,opacity:1,offset:.45,easing:'ease-in'},{transform:`translate(${x}px,${y+130}px) scale(.3)`,opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.1,.8,.4,1)'}).onfinish=()=>d.remove(); } };
     const check=(k,how,at)=>{ const s=L()[k], i=at||(how&&askEp)||nextOf(s); if(!i||busy||s.done[i]) return; checkDay(); if(el.hidden) return;
@@ -2776,7 +2748,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(e&&e.k==='timer'){ delete e.show; delete e.sid; delete e.ep; delete e.rd; delete e.again; } // the timer really ran, so its time stays
       else if(e){ const ms=-e.d, old=state.total; let later=true; // only an episode checked today gives its time back
         for(const x of state.log.slice(j+1)){ if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=ms; }
-        state.log.splice(j,1); editI=-1; holdUsed(); state.used.sub=Math.max(0,state.used.sub-ms); if(later){ spFrom(el.querySelector('[data-e="'+i+'"]')); changeTotal('sub',ms); } renderUsed();
+        state.log.splice(j,1); editI=-1; holdUsed(); state.used.sub=Math.max(0,state.used.sub-eUsed(e)); if(later){ spFrom(el.querySelector('[data-e="'+i+'"]')); changeTotal('sub',ms); } renderUsed();
         if(old!==state.total||later){ animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); } else { shareFrom=null; renderUsed(); } }
       save(); undoShow(sn,text,'sub'); draw(); };
     const again=(k,i,how)=>{ const s=L()[k]; if(busy||!s||!s.done[i]) return; checkDay(); if(el.hidden) return;
@@ -2784,7 +2756,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       const sn=undoSnap(), ms=lenOf(s,i); ask=-1; askEp=0; askAg=false;
       if(how==='e'){ state.run=state.held||null; state.held=null; save(); render(); if(window.__litWake) window.__litWake(); } const old=state.total;
       if(how==='t'){ stop(); setTimeout(size,60); const e=state.log[state.log.length-1]; if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; e.again=1; } }
-      else { spFrom(el.querySelector('[data-e="'+i+'"]')); state.total-=ms; state.base-=ms; holdUsed(); state.used.sub+=ms; toSky(); logAdd({k:'enter',m:'sub',a:Date.now(),d:-ms,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd,again:1}); }
+      else { const got=ms*LONG_RATE; spFrom(el.querySelector('[data-e="'+i+'"]')); state.total-=got; state.base-=got; holdUsed(); state.used.sub+=ms; toSky(); logAdd({k:'enter',m:'sub',a:Date.now(),d:-got,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd,again:1}); }
       s.again[i]=(s.again[i]||0)+1; pick=0; save(); renderUsed(); play('shCheck'); draw(); const b=el.querySelector('[data-e="'+i+'"]'), x=b&&b.querySelector('em');
       if(b){ b.classList.add('ag'); anim(b,[{transform:'none'},{transform:'scale(1.18) rotate(-6deg)',offset:.35},{transform:'none'}],{duration:460,easing:'cubic-bezier(.3,1.4,.5,1)'}); } if(x) anim(x,[{transform:'scale(0)'},{transform:'scale(1.5)',offset:.6},{transform:'none'}],{duration:480,delay:120,fill:'backwards',easing:'ease-out'});
       undoShow(sn,(s.name.length>14?s.name.slice(0,13)+'…':s.name)+(multi(s)?' · Ep '+i:'')+' (again)','sub'); if(how!=='t') animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); leave(460); };
@@ -2842,12 +2814,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const box=del.closest('.ledit'), i=+box.dataset.i, e=state.log[i]; if(!e) return; const sn=undoSnap();
     const row=$('logList').querySelector('.lrow[data-i="'+i+'"]');
     play('fDel');
-    const go=()=>{ const nd=0, diff=nd-e.d; holdUsed(); state.used[e.m]=Math.max(0,state.used[e.m]-Math.abs(e.d));
+    const go=()=>{ const nd=0, diff=nd-e.d; holdUsed(); state.used[e.m]=Math.max(0,state.used[e.m]-eUsed(e));
       let later=true; for(let j=i+1;j<state.log.length;j++){ const x=state.log[j]; if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=diff; }
       state.log.splice(i,1); editI=-1; if(window.__shDrop) window.__shDrop(e);
       const old=state.total; if(later) changeTotal(e.m,diff); else toSky(); save(); renderLog(true); renderUsed();
       if(later||old!==state.total) animate(Math.trunc(old/1000),Math.trunc(state.total/1000),e.m); else { shareFrom=null; renderUsed(); }
-      undoShow(sn,'Deleted '+NAMES[e.m]+' · '+fmtSec(Math.abs(e.ran!=null?e.ran:e.d)/1000),e.m); };
+      undoShow(sn,'Deleted '+NAMES[e.m]+' · '+fmtSec(edMs(e)/1000),e.m); };
     if(reduceMotion()||!row){ go(); return; }
     const parts=[row,box]; const h=parts.reduce((s,x)=>s+x.offsetHeight,0);
     parts.forEach(x=>x.animate([{opacity:1,transform:'none',filter:'none'},{opacity:0,transform:'translateX(-40px) scale(.96)',filter:'blur(2px)'}],{duration:380,easing:'cubic-bezier(.5,0,.75,0)',fill:'forwards'}));
@@ -3101,8 +3073,8 @@ const ids=['add','sub','other','game'], btn=m=>document.getElementById(m), idle=
 const rm=matchMedia('(prefers-reduced-motion: reduce)');
 for(const m of ids){ const hd=document.createElement('span'); hd.className='hold'; hd.setAttribute('aria-hidden','true'); btn(m).appendChild(hd); const s=document.createElement('span'); s.className='live'; s.setAttribute('aria-hidden','true'); btn(m).appendChild(s);
   const g=document.createElement('span'); g.className='gain'; g.setAttribute('aria-hidden','true'); btn(m).appendChild(g); }
-// Offline and Game: beside the running timer, how much it will add to your total when you stop (Short and Long form are 1:1)
-const RATE=m=>{ let st={}; try{ st=JSON.parse(localStorage.getItem('timebank:v1'))||{}; }catch(e){} return m==='add'?-1:m==='sub'?1:m==='other'?(+st.offRate||.75):1/8; };
+// Long form and Game: beside the running timer, how much it will add to your total when you stop (Short form and Offline are 1:1)
+const RATE=m=>{ let st={}; try{ st=JSON.parse(localStorage.getItem('timebank:v1'))||{}; }catch(e){} return m==='add'?-1:m==='sub'?.75:m==='other'?1:1/8; };
 const fmtG=t=>{ const h=Math.floor(t/3600), m=Math.floor(t/60)%60, s2=String(t%60).padStart(2,'0'); return h?h+'h '+String(m).padStart(2,'0')+'m':m?m+'m '+s2+'s':(t%60)+'s'; };
 
 const runMs=r=>(r.pausedAt||Date.now())-r.start-(r.pausedMs||0);
@@ -3201,7 +3173,7 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
     if(is){ const t=fmt(Math.floor(runMs(H)/1000)), hd=b.querySelector('.hold'); if(hd.dataset.t!==t){ hd.dataset.t=t; hd.innerHTML='<svg viewBox="0 0 12 12" width=".8em" height=".8em" aria-hidden="true"><rect x="2.5" y="2" width="2.6" height="8" rx=".8" fill="currentColor"/><rect x="6.9" y="2" width="2.6" height="8" rx=".8" fill="currentColor"/></svg> '+t; } b.setAttribute('aria-label',NAMES[m]+' timer set aside, paused at '+fmt(Math.floor(runMs(H)/1000))+'. Tap to resume it.'); } }
   idle.classList.toggle('g4',on==='game'||hm==='game');
   let busy=!cols(ids.indexOf(on),now,ids.indexOf(hm));
-  if(on){ const b=btn(on); lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='other'||on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
+  if(on){ const b=btn(on); lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='sub'||on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
       // beside the timer, the two centred together, so the button stays the same size as the others
       const lv=b.querySelector('.live'); lv.style.fontSize=''; let sp=lv.firstElementChild||lv, gw=g.offsetWidth, tw=sp.offsetWidth; const gap=5, room=b.clientWidth-16;
       if(tw+gap+gw>room){ const k=Math.max(.7,(room-gap-gw)/tw); lv.style.fontSize=(1.3*k).toFixed(3)+'rem'; tw=sp.offsetWidth; } // a long time: the timer gets a little smaller so both fit
