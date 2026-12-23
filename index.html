@@ -304,7 +304,8 @@ h1,#status,.version{display:none!important}
 .bar{height:3px!important;margin:4px 24px 10px!important}
 #barLabel{font-size:.85rem;color:var(--muted)}
 .quote{margin-top:22px!important;margin-bottom:26px!important}
-#idle{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important}
+#idle{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important}
+#idle.g4{grid-template-columns:repeat(4,1fr)!important}#idle:not(.g4) #game{display:none!important} /* v4.7.1: Game is gone; its button only shows while a Game timer from before is still running or set aside */
 #idle button.act{background:none!important;border:none!important;color:var(--text)!important;font-size:.95rem!important;font-weight:600!important;padding:12px 2px 10px!important;border-radius:12px!important;position:relative}
 #idle button.act::before{content:'';display:block;width:10px;height:10px;border-radius:50%;background:var(--c);margin:0 auto 8px}
 #add{--c:#e0436e}#sub{--c:#6a45e0}#other{--c:#a48cf7}#game{--c:#2ec4a6}
@@ -332,7 +333,7 @@ main{background:none!important;border:none!important;padding:26px 10px!important
 .mpanel input:focus,.settings input[type=number]:focus{outline:none;border-bottom-color:var(--text)!important}
 .mpanel input::placeholder{color:color-mix(in srgb,var(--muted) 55%,transparent)}
 .hm span,.clk .colon{color:var(--muted);font-size:.95rem}
-.macts{display:grid!important;grid-template-columns:repeat(4,1fr)!important;gap:6px!important;margin-top:16px!important}
+.macts{display:grid!important;grid-template-columns:repeat(3,1fr)!important;gap:6px!important;margin-top:16px!important}
 .macts button{background:none!important;color:var(--text)!important;font-weight:600!important;font-size:.95rem!important;padding:10px 2px!important;border-radius:12px!important;border:none!important}
 .macts button::before{content:'';display:block;width:10px;height:10px;border-radius:50%;background:var(--c);margin:0 auto 7px}
 .macts button:active{background:color-mix(in srgb,var(--c) 15%,transparent)!important}
@@ -606,7 +607,7 @@ main{z-index:1}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.7">v4.7</span>
+<span class="version" aria-label="Version 4.7.1">v4.7.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -655,7 +656,6 @@ main{z-index:1}
       <button id="mAdd">Short form</button>
       <button id="mSub">Long form</button>
       <button id="mOther">Offline</button>
-      <button id="mGame">Game</button>
     </div>
     <p class="mnote" id="mNote" role="status"></p>
   </div>
@@ -685,7 +685,6 @@ main{z-index:1}
       <button id="eAdd">Short form</button>
       <button id="eSub">Long form</button>
       <button id="eOther">Offline</button>
-      <button id="eGame">Game</button>
     </div>
     <p class="mnote" id="eNote" role="status"></p>
   </div>
@@ -704,7 +703,7 @@ main{z-index:1}
     <div class="tlx" id="logTlx" aria-hidden="true"></div>
     <div class="leg" id="logLeg" aria-hidden="true"></div>
     <div class="chips" id="logChips" role="group" aria-label="Show">
-      <button data-f="all" aria-pressed="true">All</button><button data-f="add" aria-pressed="false">Short form</button><button data-f="sub" aria-pressed="false">Long form</button><button data-f="other" aria-pressed="false">Offline</button><button data-f="game" aria-pressed="false">Game</button>
+      <button data-f="all" aria-pressed="true">All</button><button data-f="add" aria-pressed="false">Short form</button><button data-f="sub" aria-pressed="false">Long form</button><button data-f="other" aria-pressed="false">Offline</button><button data-f="game" aria-pressed="false" hidden>Game</button>
     </div>
     <div id="logList"></div>
   </section>
@@ -715,7 +714,7 @@ main{z-index:1}
       <div><input id="maxH" type="number" min="0" max="99" step="1" inputmode="numeric"><span>hours</span></div>
       <div><input id="maxM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
     </div>
-    <p>Short form spends time. Long form earns it, Offline earns 3/4 of its time and Game earns 1/8. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray. Above zero it turns violet, and rainbow from +1h. The counter goes back to zero every day at midnight; the day is saved in History.</p>
+    <p>Short form spends time. Long form earns it, and Offline earns 3/4 of its time. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray. Above zero it turns violet, and rainbow from +1h. The counter goes back to zero every day at midnight; the day is saved in History.</p>
 
     <label class="sep" for="goalH">Offline goal per day</label>
     <div class="hm">
@@ -1999,7 +1998,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     $('logTl').innerHTML=tl;
     let ticks=''; for(let t=Math.ceil((S-m0)/step)*step+m0;t<=E;t+=step) ticks+='<span style="left:'+pos(t)+'">'+new Date(t).toLocaleTimeString([], {hour:'numeric'})+'</span>';
     $('logTlx').innerHTML=ticks;
-    $('logLeg').innerHTML='<span style="--c:#e0436e">Short form</span><span style="--c:#6a45e0">Long form</span><span style="--c:#a48cf7">Offline</span><span style="--c:#2ec4a6">Game</span>'+
+    const hasG=rows.some(e=>e.m==='game'); $('logChips').querySelector('[data-f=game]').hidden=!hasG; // only on a day that has Game time from before
+    if(!hasG&&logFilter==='game'){ logFilter='all'; for(const b of $('logChips').children) b.setAttribute('aria-pressed',String(b.dataset.f==='all')); }
+    $('logLeg').innerHTML='<span style="--c:#e0436e">Short form</span><span style="--c:#6a45e0">Long form</span><span style="--c:#a48cf7">Offline</span>'+(hasG?'<span style="--c:#2ec4a6">Game</span>':'')+
       (seen.hand?'<span style="--c:var(--text)">Entered by hand</span>':'')+(seen.gray?'<span style="--c:var(--muted)">Set or reset</span>':'');
     const shown=rows.filter(e=>logFilter==='all'||((e.k==='timer'||e.k==='live'||e.k==='enter')&&e.m===logFilter)).reverse();
     if(!force&&editI>=0&&$('logList').querySelector('.ledit')) return; // the editor is open: leave the list as it is
@@ -2221,13 +2222,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function mPreview(){
     const ms=mAmount();
     if(ms===null){ mNote.textContent='Enter 0 to 99 hours, 0 to 59 minutes and 0 to 59 seconds.'; return; }
-    if(!ms){ mNote.textContent='Type an amount, then choose Short form, Long form, Offline or Game.'; return; }
-    mNote.textContent='Short form takes off '+fmtSec(ms/1000)+', Long form adds '+fmtSec(ms/1000)+', Offline adds '+fmtSec(ms*OTHER_RATE/1000)+', Game adds '+fmtSec(ms*GAME_RATE/1000)+'.';
+    if(!ms){ mNote.textContent='Type an amount, then choose Short form, Long form or Offline.'; return; }
+    mNote.textContent='Short form takes off '+fmtSec(ms/1000)+', Long form adds '+fmtSec(ms/1000)+' and Offline adds '+fmtSec(ms*OTHER_RATE/1000)+'.';
   }
   function mApply(mode){
     const ms=mAmount();
     if(!ms){ mPreview(); return; }
-    checkDay(); spFrom($({add:'mAdd',sub:'mSub',other:'mOther',game:'mGame'}[mode]));
+    checkDay(); spFrom($({add:'mAdd',sub:'mSub',other:'mOther'}[mode]));
     const d=delta(mode,ms);
     const old=state.total;
     state.total=old+d; state.base+=d; // typed in by hand, so no timer had to run for it
@@ -2245,7 +2246,6 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   $('mAdd').onclick=()=>mApply('add');
   $('mSub').onclick=()=>mApply('sub');
   $('mOther').onclick=()=>mApply('other');
-  $('mGame').onclick=()=>mApply('game');
   mToggle.onclick=()=>{
     const open=mPanel.hidden; mPanel.hidden=!open; mToggle.setAttribute('aria-expanded',open);
     if(open){ mPreview(); mH.focus(); }
@@ -2312,7 +2312,6 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   $('eAdd').onclick=()=>eGo('add');
   $('eSub').onclick=()=>eGo('sub');
   $('eOther').onclick=()=>eGo('other');
-  $('eGame').onclick=()=>eGo('game');
   eToggle.onclick=()=>{
     const open=ePanel.hidden; ePanel.hidden=!open; eToggle.setAttribute('aria-expanded',open);
     if(open){ eSetMode(eUseClock); (eUseClock?eHr:eH).focus(); }
@@ -2978,7 +2977,7 @@ const ease=x=>{ const c1=1.5, c3=c1+1; return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x
 function cols(idx,now,hi=-1){ const key=idx*10+hi; if(key!==want){ want=key; from=fr.slice(); to=ids.map((_,i)=>idx<0?1:(i===idx?5:i===hi?2.6:1)); t0=now; if(rm.matches) t0=-1e9; }
   const k=Math.min(1,(now-t0)/DUR), e=k>=1?1:ease(k); fr=from.map((v,i)=>Math.max(.2,v+(to[i]-v)*e));
   if(k>=1&&idx<0){ idle.style.removeProperty('grid-template-columns'); return true; }
-  idle.style.setProperty('grid-template-columns',fr.map(v=>v.toFixed(3)+'fr').join(' '),'important'); return k>=1; }
+  idle.style.setProperty('grid-template-columns',fr.slice(0,idle.classList.contains('g4')?4:3).map(v=>v.toFixed(3)+'fr').join(' '),'important'); return k>=1; }
 // Decorations while a timer runs
 function decorate(b,m){ b.classList.remove('lit-pop'); void b.offsetWidth; b.classList.add('lit-pop');
   const ink=document.createElement('span'); ink.className='lit-ink'; b.appendChild(ink); setTimeout(()=>ink.remove(),800);
@@ -3063,6 +3062,7 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
       if(is&&!rm.matches) b.animate([{transform:'scale(.9)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:500,easing:'ease-out'});
       if(!is&&was&&m===on&&!rm.matches) b.animate([{filter:'brightness(1.6)'},{filter:'none'}],{duration:700,easing:'ease-out'}); }
     if(is){ const t=fmt(Math.floor(runMs(H)/1000)), hd=b.querySelector('.hold'); if(hd.dataset.t!==t){ hd.dataset.t=t; hd.innerHTML='<svg viewBox="0 0 12 12" width=".8em" height=".8em" aria-hidden="true"><rect x="2.5" y="2" width="2.6" height="8" rx=".8" fill="currentColor"/><rect x="6.9" y="2" width="2.6" height="8" rx=".8" fill="currentColor"/></svg> '+t; } b.setAttribute('aria-label',NAMES[m]+' timer set aside, paused at '+fmt(Math.floor(runMs(H)/1000))+'. Tap to resume it.'); } }
+  idle.classList.toggle('g4',on==='game'||hm==='game');
   let busy=!cols(ids.indexOf(on),now,ids.indexOf(hm));
   if(on){ const b=btn(on); lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='other'||on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
       // beside the timer, the two centred together, so the button stays the same size as the others
