@@ -409,7 +409,7 @@ body.lit.paused #idle button.act.on{filter:saturate(.35)}
 body.lit #idle button.act.on .gain{display:flex;justify-content:center;align-items:center;position:absolute;left:0;top:0;margin:0;font-size:.8rem;white-space:nowrap;font-weight:700;z-index:3;pointer-events:none;letter-spacing:.01em;color:color-mix(in srgb,var(--text) 72%,transparent);font-variant-numeric:tabular-nums;animation:gainin .5s .3s both}
 :root[data-theme="dark"] body.lit #idle button.act.on .gain{text-shadow:0 1px 1px rgba(0,0,0,.7)}
 #idle button.act .gain .sg{font-weight:800;line-height:1;margin-right:.1em;transform:translateY(-.32em)}
-body.lit #idle #add.on .gain,body.lit #idle #other.on .gain{display:none}
+body.lit #idle #add.on .gain,body.lit #idle #sub.on .gain,body.lit #idle #other.on .gain{display:none}
 #idle button.act .gain .gd{display:inline-block}
 @keyframes gainin{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
 body.settling #idle button.act .gain{display:none}
@@ -594,6 +594,10 @@ body.lit #idle button.act.held::before{transform:scale(.8);opacity:.6}
 
 main{z-index:1}
 .spd{position:absolute;left:0;top:0;z-index:3;white-space:nowrap;font-weight:700;line-height:1;pointer-events:none;font-family:FigtreeNum,Figtree,sans-serif;font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 .18em color-mix(in srgb,var(--c) 40%,transparent))}
+.spx{position:absolute;left:0;top:0;z-index:3;pointer-events:none}
+.spb{position:absolute;left:0;top:0;height:3px;margin-top:-1.5px;z-index:4;border-radius:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff 25%,#fff 75%,transparent);box-shadow:0 0 10px 1px var(--c),0 0 3px #fff}
+html:not([data-theme=dark]) .spb{background:linear-gradient(90deg,transparent,var(--c) 25%,var(--c) 75%,transparent)}
+.spk{position:absolute;left:0;top:0;width:4px;height:4px;margin:-2px;border-radius:50%;z-index:4;pointer-events:none;background:color-mix(in srgb,var(--c) 30%,#fff);box-shadow:0 0 6px 1px var(--c)}
 .spd b,.spd span{background:linear-gradient(color-mix(in srgb,var(--c) 62%,#fff) 14%,var(--c) 52%,color-mix(in srgb,var(--c) 74%,#000) 88%);-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700}
 .spd b{margin-right:.04em}.spd small{font:500 .36em Figtree,sans-serif;margin:0 .22em 0 .1em;color:color-mix(in srgb,var(--c) 55%,var(--muted))}.spd small:last-child{margin-right:0}
 /* v4.5: the Offline sky above the number */
@@ -1598,21 +1602,62 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!sunHit&&u>=1){ sunHit=true; skyKnock(); window.__playSound('lkHit1'); }
     const k=Math.exp(-Math.max(0,ms-sunN)/160), fl=u>-.2&&u<1.1?Math.sin(Math.PI*(u+.2)/1.3):0;
     if(ms<dur-20){ skySun.style.scale=(1+.45*k+1.1*fl).toFixed(3); skySun.style.filter='brightness('+(1+.5*k+.4*fl).toFixed(2)+') drop-shadow(0 0 '+(8+8*k+16*fl).toFixed(1)+'px #ff9e4a)'; } else skySun.style.scale=skySun.style.filter=''; }
+  let spOff=0; // ms that the 3/4 takes off the Long form time being added now: a blade cuts it off the change
   let sp=null, spC=0, spCol='', spSrc=null; // spSrc: where the change lifts off from
   const spFrom=el=>{ spSrc=null; if(!el||reduceMotion()) return; const r=el.getBoundingClientRect(); if(r.width) spSrc={x:r.left+r.width/2+scrollX,y:r.top+r.height/2+scrollY,fs:parseFloat(getComputedStyle(el).fontSize),t:performance.now()}; };
   const spFmt=v=>{ v=Math.max(0,Math.round(v)); const h=Math.floor(v/3600), m=Math.floor(v%3600/60), p=n=>String(n).padStart(2,'0'), u=(n,x)=>n+'<small>'+x+'</small>'; return (h?u(h,'h')+u(p(m),'m'):m?u(m,'m'):'')+u(h||m?p(v%60):v%60,'s'); };
   const SP_STEPS=[1,5,10,15,30,60,120,300,600,900,1800,3600,7200,10800,21600,36000];
   const spCut=(D,most=15)=>{ if(D<=0) return []; const st=SP_STEPS.find(x=>D/x<=most)||Math.ceil(D/most), r=D%st, a=Array(Math.floor(D/st)).fill(st); if(r) a.unshift(r); return a; }; // an odd bit goes first, so the rest land on round numbers
   const spName=v=>{ const h=Math.floor(v/3600), m=Math.floor(v%3600/60), x=v%60; return [[h,'h'],[m,'m'],[x,'s']].filter(q=>q[0]).map(q=>q[0]+'<small>'+q[1]+'</small>').join(''); };
-  const spTrv=i=>300-150*i/Math.max(1,sp.n-1), spSet=i=>190-100*i/Math.max(1,sp.n-1); // how long a piece flies, and how long the number takes to follow
-  function spClear(){ for(const o of sp.fl) o.d.remove(); sp.fl=[]; sp.el.remove(); }
-  function spStart(from,to,mode,over,strain){
+  const spTrv=i=>sp.fall?300-150*i/Math.max(1,sp.n-1):450-190*i/Math.max(1,sp.n-1), spSet=i=>190-100*i/Math.max(1,sp.n-1); // how long a piece flies, and how long the number takes to follow
+  function spClear(){ for(const o of sp.fl) o.d.remove(); sp.fl=[]; for(const d of sp.bits||[]) d.remove(); if(fxC){ fxC.remove(); fxC=null; } sp.el.remove(); }
+  function spStart(from,to,mode,over,strain,off3){
     if(strain&&sp&&sp.over&&!over){ sp.strain=true; sp.src=null; sp.wc=1; spPlan(); return 0; } // the rest of a change that didn't fit under the limit
     const src=spSrc&&performance.now()-spSrc.t<400?spSrc:null; spSrc=null; if(src) window.__spFly=Date.now();
     const wc=sp?spC:0; if(sp){ if(strain&&sp.strain&&!sp.sun) over+=sp.left; spClear(); }
     const el=document.createElement('div'), D=Math.abs(to-from); spCol=sunny?(document.documentElement.dataset.theme==='dark'?'#ffb25e':'#d97f22'):SPC(mode); el.className='spd'; el.setAttribute('aria-hidden','true'); el.style.setProperty('--c',spCol);
     el.innerHTML='<b>'+(to<from||over?'+':'\u2212')+'</b><span>'+spFmt(sunny||D+over)+'</span>'; totalEl.parentElement.append(el);
-    sp={el,src,D,sun:sunny,over:sunny||over,left:0,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false}; spPlan(); window.__playSound('spOpen'); return strain?0:850; }
+    sp={el,src,D,sun:sunny,over:sunny||over,left:0,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false}; spPlan(); window.__playSound('spOpen');
+    if(mode==='sub'&&off3>=1&&!sp.fall){ sp.cut=off3; sp.el.lastChild.innerHTML=spFmt(D+over+off3); return strain?1500:1650; } // room for the blade
+    return strain?0:850; }
+  /* v4.7.7: Long form earns 3/4 of its time, so its change shows all of it first, and then a blade cuts the rest off:
+     +20m 00s, a slash, 5m 00s falls away, and +15m 00s goes on to the number. */
+  const CUT=780, BLADE=150; // when the blade starts, and how long it takes to go through (ms)
+  function spBit(cls,html){ const d=document.createElement('div'); d.className=cls; d.setAttribute('aria-hidden','true'); d.style.setProperty('--c',spCol); d.innerHTML=html||''; totalEl.parentElement.append(d); sp.bits.push(d); return d; }
+  function spSlice(ms,left,f,qx,qy){ const c=x=>Math.max(0,Math.min(1,x)), t=ms-CUT-BLADE*.55, w=sp.cutW, cx=qx+w*.3; sp.bits=sp.bits||[];
+    if(!sp.blade&&ms>=CUT){ sp.blade=spBit('spb'); window.__playSound('spCut'); }
+    if(!sp.chip&&t>=0){ sp.chip=spBit('spd','<span>'+spFmt(sp.cut)+'</span>'); sp.chip.style.fontSize=sp.el.style.fontSize;
+      sp.sparks=Array.from({length:12},(_,i)=>({d:spBit('spk'),a:-1.9+i*.33+Math.random()*.2,v:.5+Math.random()*.9})); }
+    if(sp.blade){ const u=(ms-CUT)/BLADE, L=f*1.5, st=sp.blade.style; st.width=L.toFixed(1)+'px'; st.opacity=(1-c((u-1)/1.6)).toFixed(2);
+      st.transform='translate('+(cx-L/2).toFixed(1)+'px,'+qy.toFixed(1)+'px) rotate(-78deg) scale('+Math.max(.02,c(u)).toFixed(3)+','+(1.4-c(u-1)).toFixed(2)+')'; }
+    if(sp.chip){ const T=t/1000, st=sp.chip.style; st.opacity=(1-c((t-380)/340)).toFixed(2);
+      st.transform='translate('+(qx+w*.56-sp.chip.offsetWidth/2+f*(.05+.5*T)).toFixed(1)+'px,'+(qy-sp.chip.offsetHeight/2+f*(3.1*T*T-.55*T)).toFixed(1)+'px) rotate('+(34*T).toFixed(1)+'deg) scale(.78)';
+      for(const q of sp.sparks){ const z=c(t/420); q.d.style.opacity=(1-z).toFixed(2); q.d.style.transform='translate('+(cx+Math.cos(q.a)*q.v*f*z).toFixed(1)+'px,'+(qy+(Math.sin(q.a)*q.v*.8+.7*z)*f*z).toFixed(1)+'px) scale('+(1-z).toFixed(2)+')'; } }
+    return t<0?{v:left+sp.cut,x:0,z:1}:{v:left,x:-w*.2*(1-sm(c((t-260)/380))),z:1+.09*Math.exp(-t/110)*Math.cos(t/60)}; } // what is left makes room for the piece, then moves back to the middle
+  /* v4.7.7: every piece is chopped off the end of the change, swoops up with a trail of light and hits the number; spent time is
+     cut out of the number and falls with a trail; time for the sky only trails up to it. One canvas draws all of the light. */
+  let fxC=null, fxTr=[], fxSp=[], fxRg=[], fxK=-1e4, fxA=0; // trails, sparks, flashes with rings and slashes, the number's last knock and its size
+  function fxDraw(ms,f,qy,top,box){ const W=box.offsetWidth+80, H=Math.ceil(qy+f*1.3-top), d=Math.min(2,devicePixelRatio||1);
+    if(!fxC){ fxC=document.createElement('canvas'); fxC.className='spx'; fxC.setAttribute('aria-hidden','true'); box.append(fxC); fxTr=[]; fxSp=[]; fxRg=[]; fxK=-1e4; }
+    if(fxC.width!==Math.round(W*d)||fxC.height!==Math.round(H*d)){ fxC.width=Math.round(W*d); fxC.height=Math.round(H*d); fxC.style.width=W+'px'; fxC.style.height=H+'px'; }
+    fxC.style.transform='translate(-40px,'+top+'px)';
+    const dark=document.documentElement.dataset.theme==='dark', c3=[1,3,5].map(i=>parseInt(spCol.slice(i,i+2),16)), hi=c3.map(v=>Math.round(dark?v+(255-v)*.72:v*.8)), g=fxC.getContext('2d'), col=a=>'rgba('+c3+','+a.toFixed(3)+')', wh=a=>'rgba('+hi+','+a.toFixed(3)+')';
+    g.setTransform(d,0,0,d,40*d,-top*d); g.clearRect(-40,top,W,H); g.globalCompositeOperation=dark?'lighter':'source-over'; g.lineCap='round';
+    const line=(x,y,X,Y,w,c)=>{ g.strokeStyle=c; g.lineWidth=w; g.beginPath(); g.moveTo(x,y); g.lineTo(X,Y); g.stroke(); };
+    for(const o of sp.fl){ if(o.v>(sp.fall?0:.3)){ if(!o.h){ o.h=[]; fxTr.push(o); } o.h.push([o.X,o.Y,ms]); if(o.i+o.h.length&1) fxSp.push({x:o.X,y:o.Y,vx:(Math.random()-.5)*60,vy:30+Math.random()*50,g:0,t:ms,l:380,r:1.4}); } }
+    fxTr=fxTr.filter(o=>{ const h=o.h=o.h.filter(q=>ms-q[2]<210); for(let i=1;i<h.length;i++){ const k=1-(ms-h[i][2])/210, a=h[i-1], b=h[i]; line(a[0],a[1],b[0],b[1],f*.2*k,col(.16*k)); line(a[0],a[1],b[0],b[1],f*.1*k,col(.5*k)); line(a[0],a[1],b[0],b[1],Math.max(.5,f*.035*k),wh(.85*k)); } return h.length; });
+    fxSp=fxSp.filter(q=>ms-q.t<q.l); for(const q of fxSp){ const t=(ms-q.t)/1000, k=1-(ms-q.t)/q.l, x=q.x+q.vx*t, y=q.y+(q.vy+q.g*t)*t; if(q.g) line(x,y,x-q.vx*.035*k,y-(q.vy+2*q.g*t)*.035*k,q.r*k+.3,wh(k)); else { g.fillStyle=wh(k*.9); g.beginPath(); g.arc(x,y,q.r*k+.2,0,7); g.fill(); } }
+    fxRg=fxRg.filter(q=>ms-q.t<q.l); for(const q of fxRg){ const u=(ms-q.t)/q.l, e=1-Math.pow(1-u,3);
+      if(q.a!==undefined){ const L=f*.31*e, X=Math.cos(q.a)*L, Y=Math.sin(q.a)*L; line(q.x-X,q.y-Y,q.x+X,q.y+Y,2.4*(1-u),wh(1-u)); continue; } // a slash
+      const R=f*q.z, l=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R*.8); l.addColorStop(0,wh(.5*(1-u)*(1-u))); l.addColorStop(1,col(0)); g.fillStyle=l; g.beginPath(); g.arc(q.x,q.y,R*.8,0,7); g.fill();
+      g.strokeStyle=wh(.8*(1-u)); g.lineWidth=2.4*(1-u)+.3; g.beginPath(); g.ellipse(q.x,q.y,R*e,R*.42*e,0,0,7); g.stroke(); } }
+  // Piece i hits the number at (x, y), or breaks out of it (spent time): harder as they speed up.
+  function fxHit(i,x,y,ms,f){ if(sp.strain){ fxRg.push({x,y,t:ms,l:260,z:.42}); return; }
+    const p=(i+1)/sp.n, n=6+Math.round(6*p), dn=sp.fall; fxK=ms; fxA=(dn?-.8:1)*(.035+.05*p); fxRg.push({x,y,t:ms,l:340,z:.55+.5*p});
+    for(let j=0;j<n;j++){ const a=Math.PI*(.08+.84*(j+Math.random())/n), v=f*(1.6+2.2*Math.random())*(.7+.6*p); fxSp.push({x,y,vx:Math.cos(a)*v*(j%2?.9:-.9),vy:Math.sin(a)*v*(dn?.6:-.55),g:f*4,t:ms,l:380+180*Math.random(),r:2}); }
+    window.__playSound('spHit',.85+.5*p); }
+  function fxChop(i,x,y,a,ms,f){ fxRg.push({x,y,a,t:ms,l:180}); window.__playSound('spSnip',1+(sp.fall?-.25:.5)*i/sp.n);
+    if(!sp.fall) for(let j=0;j<3;j++) fxSp.push({x,y,vx:f*(.5+Math.random()*1.5),vy:f*(Math.random()-.6)*1.5,g:f*3,t:ms,l:260,r:1.6}); }
   function spPlan(){ sp.sz=sp.strain?spCut(sp.over,sp.sun?24:skyTry===TRY5?30:15):spCut(sp.D); sp.n=sp.sz.length; sp.at=null; sp.next=0; sp.pop=sp.last=-1e4; }
   // When each piece leaves, ms after the roll starts (while locked: with the knocks, after the start of the push).
   function spTimes(dur){ if(sp.at) return sp.at; const n=sp.n;
@@ -1625,28 +1670,34 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   // How far the roll has come, 0 to 1: the pieces that have landed (or, for spent time, left).
   function spE(x,dur){ if(!sp||!sp.D) return Math.min(1,Math.max(0,x/dur)); if(x>=dur) return 1; const at=spTimes(dur); let v=0; for(let i=0;i<sp.n;i++){ const u=(x-at[i]-(sp.fall?0:spTrv(i)))/spSet(i); if(u<=0) break; v+=sp.sz[i]*(u>=1?1:1-Math.pow(1-u,3)); } return Math.min(1,v/sp.D); }
   function spFrame(ms,dur,delay){ if(!sp) return;
-    const S=(x,a,b)=>sm(Math.max(0,Math.min(1,(x-a)/(b-a)))), up=sp.strain, end=delay+dur, x=ms-delay, at=spTimes(dur), n=sp.n, trv=sp.sun?()=>SUN_FLY:up?()=>330:spTrv, done=up?at[n-1]+trv():end;
+    const S=(x,a,b)=>sm(Math.max(0,Math.min(1,(x-a)/(b-a)))), up=sp.strain, end=delay+dur, x=ms-delay, at=spTimes(dur), n=sp.n, trv=sp.sun?()=>SUN_FLY:up?()=>330:spTrv, done=up?delay+at[n-1]+trv():end;
     const f=parseFloat(totalEl.style.fontSize)||100, w=totalEl.offsetWidth, box=totalEl.parentElement, dg=sO.el, y0=totalEl.offsetTop+dg.offsetTop+dg.offsetHeight/2+.355*f; // y0: where the digits stand
     const r=box.getBoundingClientRect(), an=-(parseFloat(box.style.rotate)||0)*Math.PI/180, cs=Math.cos(an), sn=Math.sin(an), L=(X,Y)=>{ X-=r.left+r.width/2; Y-=r.top+r.height/2; return [box.offsetWidth/2+X*cs-Y*sn,box.offsetHeight/2+X*sn+Y*cs]; };
     const q=quoteEl.getBoundingClientRect(), [qx,qm]=L(q.left+q.width/2,Math.min(q.top+q.height/2,window.__shTop?window.__shTop()-f*.25-8:Infinity)), qy=qm+4, cx=totalEl.offsetLeft+w/2;
     quoteEl.style.transition='opacity .25s'; quoteEl.style.opacity=(up||!sp.over)&&ms>=done-150?'':0; // the change stands in the quote's place
     while(sp.next<n&&x>=at[sp.next]){ const i=sp.next++; if(x>=at[i]+trv(i)) continue; // (the app was in the background: these have landed already)
       const d=document.createElement('div'); d.className='spd pc'; d.setAttribute('aria-hidden','true'); d.style.setProperty('--c',spCol); d.style.fontSize=(f*.36).toFixed(1)+'px'; d.innerHTML='<span>'+spName(sp.sz[i])+'</span>'; box.append(d);
-      const a=i*2.399; sp.fl.push({d,i,ox:Math.cos(a)*w*.16,tx:Math.sin(a*1.7)*w*.24}); if(sp.fall) spPop(i,ms); else sp.pop=ms; }
+      const a=i*2.399; sp.fl.push({d,i,ox:Math.cos(a)*w*.16,tx:Math.sin(a*1.7)*w*.24}); if(sp.fall){ const X=cx+Math.sin(a*1.7)*w*.24, Y=y0-.02*f; spPop(i,ms); fxHit(i,X,Y,ms,f); fxChop(i,X,Y-.1*f,.35*(i%2?1:-1),ms,f); }
+      else { sp.pop=ms; if(!up) fxChop(i,qx+sp.w*.5,qy,-1.35+.25*(i%2),ms,f); } }
     let left=up?0:sp.over; for(let i=0;i<n;i++) if(sp.fall?x<at[i]+trv(i):i>=sp.next) left+=sp.sz[i];
-    sp.left=left; if(left>0){ const h=spFmt(left); if(h!==sp.v){ sp.v=h; sp.el.lastChild.innerHTML=h; } }
-    sp.el.style.fontSize=(f*.5).toFixed(2)+'px'; const u=S(ms,0,460), g=up&&!sp.src?0:1-u, kick=.07*Math.exp(-Math.max(0,ms-sp.pop)/70); let px=qx, py=qy, z=(sp.src?1:1-.5*g)*(1-kick);
+    sp.left=left; let cu=null; if(left>0) sp.w=sp.el.offsetWidth;
+    if(sp.cut){ if(ms<CUT) sp.cutW=sp.w; if(ms<delay+300) cu=spSlice(ms,left,f,qx,qy); else { for(const d of sp.bits||[]) d.remove(); sp.bits=null; sp.cut=0; } }
+    if(left>0){ const h=spFmt(cu?cu.v:left); if(h!==sp.v){ sp.v=h; sp.el.lastChild.innerHTML=h; } }
+    sp.el.style.fontSize=(f*.5).toFixed(2)+'px'; const u=S(ms,0,460), g=up&&!sp.src?0:1-u, kick=.07*Math.exp(-Math.max(0,ms-sp.pop)/70); let px=qx, py=qy, z=(sp.src?1:1-.5*g)*(1-kick); if(cu){ px+=cu.x; z*=cu.z; }
     if(sp.src&&g>0){ const [sx,sy]=L(sp.src.x-scrollX,sp.src.y-scrollY); px+=(sx-qx)*g*g; py+=(sy-qy)*g; z+=(sp.src.fs/(f*.5)-1)*g; } // off the button, curving up to its place
     sp.el.style.transform=`translate(${(px-sp.el.offsetWidth/2).toFixed(2)}px,${(py-sp.el.offsetHeight/2).toFixed(2)}px) scale(${z.toFixed(4)})`; sp.el.style.opacity=left>0?(sp.src||g===0?1:Math.min(1,ms/70)).toFixed(2):0;
     let sky=null; if(up){ const p=(sp.sun?skySun:skyPillEl).getBoundingClientRect(); sky=L(p.left+p.width/2,p.top+p.height/2); }
     const yT=qy-.33*f, yN=y0-.3*f;
     sp.fl=sp.fl.filter(o=>{ const v=(x-at[o.i])/trv(o.i); let X, Y, k, op, rot=0;
-      if(v>=1){ o.d.remove(); if(sp.fall) sp.pop=ms; else if(v<2.5){ spPop(o.i,ms); if(sp.sun) sunN=ms; } return false; }
+      if(v>=1){ o.d.remove(); if(sp.fall) sp.pop=ms; else if(v<2.5){ spPop(o.i,ms); if(o.h) fxHit(o.i,o.X,o.Y,ms,f); if(sp.sun) sunN=ms; } return false; }
       if(sp.fall){ const e=v*v, a=cx+o.tx; X=a+(qx-a)*e+o.ox*Math.sin(Math.PI*v)*.4; Y=yN+.28*f+(yT+.03*f-yN-.28*f)*e; k=1.1-.35*e; op=S(v,0,.12)*(1-S(v,.82,1)); rot=o.ox/w*70*v; }
       else if(up){ const e=v*v*(1.6-.6*v); X=qx+(sky[0]-qx)*e+(sp.sun?(sky[0]<cx?-1:1)*w*(.2+.12*Math.sin(o.i*1.9)):o.ox*2)*Math.sin(Math.PI*v); Y=yT+(sky[1]-yT)*e; k=1-.5*e; op=S(v,0,.16)*(1-S(v,.85,1)); }
-      else { const e=v*v*(1.6-.6*v); X=qx+(cx+o.tx-qx)*e+o.ox*Math.sin(Math.PI*v)*.6; Y=yT+(yN-yT)*e; k=(.7+.5*Math.sin(Math.PI*Math.min(1,v*1.2)))*(1-.35*v*v); op=S(v,0,.16)*(1-S(v,.8,1)); }
+      else { const c=Math.min(1,v/.36), b=Math.max(0,(v-.3)/.7), e=b*b*(1.7-.7*b), x1=qx+sp.w*.5+f*(.12+.28*(1-(1-c)*(1-c))), y1=qy+f*(.12*Math.sin(Math.PI*c)-.1+.12*c); // tips off the end of the change, then swoops up
+        X=x1+(cx+o.tx-x1)*e+Math.sin(Math.PI*b)*w*(.1+.08*Math.sin(o.i*1.9)); Y=y1+(yN+.22*f-y1)*e; k=1.05-.4*e; op=S(v,0,.06); rot=18*c*(1-e)*(o.i%2?1:.6); }
+      o.X=X; o.Y=Y; o.v=v;
       o.d.style.transform=`translate(${(X-o.d.offsetWidth/2).toFixed(1)}px,${(Y-o.d.offsetHeight/2).toFixed(1)}px) scale(${k.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`; o.d.style.opacity=op.toFixed(2); return true; });
-    const h=ms-end, sc=1+(up?0:.035*Math.exp(-Math.max(0,ms-sp.last)/90)+(h>=0&&h<420?.07*Math.exp(-h/110)*Math.cos(h/55):0)); // a nudge with each piece, a bump as the last one lands
+    fxDraw(ms,f,qy,Math.round(sky?Math.min(y0-f*1.3,sky[1]-f*.6):y0-f*1.3),box);
+    const h=ms-end, sc=1+(up?0:fxA*Math.exp(-Math.max(0,ms-fxK)/75)+.035*Math.exp(-Math.max(0,ms-sp.last)/90)+(h>=0&&h<420?.07*Math.exp(-h/110)*Math.cos(h/55):0)); // a nudge with each piece, a bump as the last one lands
     window.__spT={x:w/2,y:y0-totalEl.offsetTop,k:sc,mx:0}; // the glitch copies of the digits follow
     totalEl.style.transformOrigin='50% '+(y0-totalEl.offsetTop)+'px'; totalEl.style.scale=sc.toFixed(4);
     if(!sp.joined&&(up||!sp.over)&&ms>=done-20){ sp.joined=true; window.__playSound('spJoin',up?1.5:1); }
@@ -2127,7 +2178,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function stop(){
     checkDay();
     const r=state.run; if(!r) return;
-    const elapsed=runMs(r); { const b=document.querySelector('#idle button.act.on'); spFrom(b&&((r.mode==='sub'||r.mode==='game')&&b.querySelector('.gain .gd')||b.querySelector('.live .sp'))); }
+    const elapsed=runMs(r); { const b=document.querySelector('#idle button.act.on'); spFrom(b&&(r.mode==='game'&&b.querySelector('.gain .gd')||b.querySelector('.live .sp'))); }
     const old=state.total;
     const d=delta(r.mode,elapsed);
     const next=old+d;
@@ -2137,6 +2188,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     state.total=next; state.run=null;
     if(state.held){ state.run=state.held; state.held=null; if(!heldResume) setTimeout(()=>{ if(state.run&&state.run.pausedAt) play('fBack'); },650); }
     const back=!!state.run;
+    if(k==='sub') spOff=elapsed*(1-LONG_RATE);
     state.baseAt=Math.min(state.baseAt,r.start); // this timer could have moved it since it started
     toSky();
     logAdd({k:'timer',m:k,a:r.start,b:Date.now(),d,tot:fullTotal(),sky:state.stored>0,ran:elapsed,early:!!r.early});
@@ -2171,7 +2223,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     clearTimeout(shineOff); shineOff=setTimeout(()=>totalEl.classList.remove('shine'),1800); }
   function animate(from,to,mode,forceDur,strain){
     if(ndOn&&mode!=='newday'){ ndHeld=mode; render(); return; } // a change made while the new day plays rolls in once it is over
-    const over=skyOver; skyOver=0; if(mode!=='newday') skyStop(); window.__rb=null;
+    const over=skyOver, off3=Math.round(spOff/1000); skyOver=spOff=0; if(mode!=='newday') skyStop(); window.__rb=null;
     /* An Undo, a Delete or an edit can move the number the opposite way from its type (Short form giving time back). Then it keeps
        the type's colour, but not its sounds and effects, which say the time is being spent or earned: it gets the plain ones. */
     const back=mode==='add'?to<from:(mode==='sub'||mode==='other'||mode==='game')&&to>from, sMode=back?'back':mode;
@@ -2205,7 +2257,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
        then bounce: the digits fly past, swing back, and settle in a couple of shrinking bounces. */
     const BOUNCE=650*Math.sqrt(SLOWF);
     if(!spOn) spEnd();
-    const spD=spOn?spStart(from,to,mode,over>=1000?Math.round(over/1000):0,!!strain):0, sp0=t0; t0+=spD;
+    const spD=spOn?spStart(from,to,mode,over>=1000?Math.round(over/1000):0,!!strain,off3):0, sp0=t0; t0+=spD;
     // Ticks go with the last digit that can be seen: the seconds, or the minutes while the seconds are hidden (from 1h).
         let tickAt=Math.floor(from), hit=false;
     for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
@@ -2285,7 +2337,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const old=state.total;
     state.total=old+d; state.base+=d; // typed in by hand, so no timer had to run for it
     holdUsed();
-    state.used[mode]+=ms;
+    state.used[mode]+=ms; if(mode==='sub') spOff=ms*(1-LONG_RATE);
     toSky();
     logAdd({k:'enter',m:mode,a:Date.now(),d,tot:fullTotal(),sky:state.stored>0});
     save(); renderUsed(); play(spendSnd('enter',mode));
@@ -2612,6 +2664,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       [[.75,2700],[.9,3100],[1.35,2900],[1.47,3300],[1.6,3000]].forEach(([a,f])=>{ const u=t-a; if(u>0&&u<.09) v+=Math.sin(W*(f*u+5200*u*u))*Math.sin(Math.PI*u/.09)*.05; }); return v; })); },0);
   setTimeout(()=>{ const W=6.283; let l=0; // the change popping out beside the number, and joining it
     window.__addSound('spOpen',()=>MK(.45,t=>{ l+=.16*(NOISE()-l); return l*.5*Math.sin(Math.PI*Math.min(1,t/.3))*(t<.3?1:0)+Math.sin(W*(360*t+620*t*t))*Math.exp(-Math.pow((t-.14)/.07,2))*.22; }));
+    window.__addSound('spCut',()=>MK(.6,t=>NOISE()*Math.exp(-Math.pow((t-.05)/.035,2))*.34+(t>.07?(Math.sin(W*3150*t)*.12+Math.sin(W*4720*t)*.09+Math.sin(W*6400*t)*.05)*Math.exp(-(t-.07)*11)+Math.sin(W*150*(t-.07))*Math.exp(-(t-.07)*38)*.3:0)));
+    window.__addSound('spHit',()=>MK(.22,t=>Math.sin(W*(95+120*Math.exp(-t*55))*t)*Math.exp(-t*24)*.42+NOISE()*Math.exp(-t*190)*.14+Math.sin(W*1900*t)*Math.exp(-t*34)*.05));
+    window.__addSound('spSnip',()=>MK(.14,t=>NOISE()*Math.exp(-Math.pow((t-.018)/.013,2))*.16+(t>.02?Math.sin(W*3900*t)*Math.exp(-(t-.02)*42)*.09:0)));
     window.__addSound('spPop',()=>MK(.12,t=>Math.sin(W*(520+260*Math.exp(-t*60))*t)*Math.exp(-t*48)*.3+NOISE()*Math.exp(-t*420)*.05));
     window.__addSound('spJoin',()=>MK(.6,t=>Math.sin(W*(150+130*Math.exp(-t*40))*t)*Math.exp(-t*17)*.55+NOISE()*Math.exp(-t*140)*.22+BELL(t-.01,987.8,.22)*.13)); },0);
   setTimeout(()=>{ window.__addSound('fHold',()=>MK(.6,t=>BELL(t,659.3,.12)*.22+BELL(t-.08,493.9,.2)*.2));
@@ -2731,7 +2786,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       (function f(){ const o=document.querySelector('.shelf .spd:not(.pc)'), top=el.getBoundingClientRect().top, t=performance.now()-t0; if(el.hidden||t>900||(!o&&t>200)){ g.remove(); return; }
         if(o){ const r=o.getBoundingClientRect(), c=getComputedStyle(o), k=o.offsetWidth?r.width/o.offsetWidth:1; if(r.bottom<top&&t>150){ g.remove(); return; } g.className=o.className; g.innerHTML=o.innerHTML; g.style.cssText=o.style.cssText+';position:fixed;margin:0;right:auto;bottom:auto;translate:none;rotate:none;scale:none;z-index:45;pointer-events:none;color:'+c.color+';left:'+r.left+'px;top:'+r.top+'px;transform-origin:0 0;transform:scale('+k+');font-size:'+c.fontSize+';font-weight:'+c.fontWeight+';font-family:'+c.fontFamily+';line-height:'+c.lineHeight+';clip-path:inset('+Math.max(0,(top-r.top)/k)+'px -20px -20px -20px)'; }
         requestAnimationFrame(f); })(); };
-    const pay=(s,i,src)=>{ const ms=lenOf(s,i), got=ms*LONG_RATE, old=state.total; spFrom(src); state.total-=got; state.base-=got; holdUsed(); state.used.sub+=ms; toSky();
+    const pay=(s,i,src)=>{ const ms=lenOf(s,i), got=ms*LONG_RATE, old=state.total; spFrom(src); state.total-=got; state.base-=got; holdUsed(); state.used.sub+=ms; spOff=ms-got; toSky();
       logAdd({k:'enter',m:'sub',a:Date.now(),d:-got,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd}); s.done[i]={ms,a:Date.now()}; s.own[i]=ms; save(); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
     const party=c=>{ if(reduceMotion()) return; const r=c.getBoundingClientRect(); for(let j=0;j<34;j++){ const d=document.createElement('i'); d.className='shd'; d.style.cssText='left:'+(r.left+r.width*(j+.5)/34)+'px;top:'+(r.top+r.height*.6)+'px;background:'+['#ffcf6b','#a48cf7','#7b57ea','#fff1cf'][j%4]; document.body.append(d);
         const x=(Math.random()-.5)*90, y=-50-Math.random()*110; d.animate([{transform:'none',opacity:1},{transform:`translate(${x*.7}px,${y}px)`,opacity:1,offset:.45,easing:'ease-in'},{transform:`translate(${x}px,${y+130}px) scale(.3)`,opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.1,.8,.4,1)'}).onfinish=()=>d.remove(); } };
@@ -2756,7 +2811,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       const sn=undoSnap(), ms=lenOf(s,i); ask=-1; askEp=0; askAg=false;
       if(how==='e'){ state.run=state.held||null; state.held=null; save(); render(); if(window.__litWake) window.__litWake(); } const old=state.total;
       if(how==='t'){ stop(); setTimeout(size,60); const e=state.log[state.log.length-1]; if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; e.again=1; } }
-      else { const got=ms*LONG_RATE; spFrom(el.querySelector('[data-e="'+i+'"]')); state.total-=got; state.base-=got; holdUsed(); state.used.sub+=ms; toSky(); logAdd({k:'enter',m:'sub',a:Date.now(),d:-got,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd,again:1}); }
+      else { const got=ms*LONG_RATE; spFrom(el.querySelector('[data-e="'+i+'"]')); state.total-=got; state.base-=got; holdUsed(); state.used.sub+=ms; spOff=ms-got; toSky(); logAdd({k:'enter',m:'sub',a:Date.now(),d:-got,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd,again:1}); }
       s.again[i]=(s.again[i]||0)+1; pick=0; save(); renderUsed(); play('shCheck'); draw(); const b=el.querySelector('[data-e="'+i+'"]'), x=b&&b.querySelector('em');
       if(b){ b.classList.add('ag'); anim(b,[{transform:'none'},{transform:'scale(1.18) rotate(-6deg)',offset:.35},{transform:'none'}],{duration:460,easing:'cubic-bezier(.3,1.4,.5,1)'}); } if(x) anim(x,[{transform:'scale(0)'},{transform:'scale(1.5)',offset:.6},{transform:'none'}],{duration:480,delay:120,fill:'backwards',easing:'ease-out'});
       undoShow(sn,(s.name.length>14?s.name.slice(0,13)+'…':s.name)+(multi(s)?' · Ep '+i:'')+' (again)','sub'); if(how!=='t') animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); leave(460); };
@@ -3073,7 +3128,7 @@ const ids=['add','sub','other','game'], btn=m=>document.getElementById(m), idle=
 const rm=matchMedia('(prefers-reduced-motion: reduce)');
 for(const m of ids){ const hd=document.createElement('span'); hd.className='hold'; hd.setAttribute('aria-hidden','true'); btn(m).appendChild(hd); const s=document.createElement('span'); s.className='live'; s.setAttribute('aria-hidden','true'); btn(m).appendChild(s);
   const g=document.createElement('span'); g.className='gain'; g.setAttribute('aria-hidden','true'); btn(m).appendChild(g); }
-// Long form and Game: beside the running timer, how much it will add to your total when you stop (Short form and Offline are 1:1)
+// Game: beside the running timer, how much it will add to your total when you stop
 const RATE=m=>{ let st={}; try{ st=JSON.parse(localStorage.getItem('timebank:v1'))||{}; }catch(e){} return m==='add'?-1:m==='sub'?.75:m==='other'?1:1/8; };
 const fmtG=t=>{ const h=Math.floor(t/3600), m=Math.floor(t/60)%60, s2=String(t%60).padStart(2,'0'); return h?h+'h '+String(m).padStart(2,'0')+'m':m?m+'m '+s2+'s':(t%60)+'s'; };
 
@@ -3173,7 +3228,7 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
     if(is){ const t=fmt(Math.floor(runMs(H)/1000)), hd=b.querySelector('.hold'); if(hd.dataset.t!==t){ hd.dataset.t=t; hd.innerHTML='<svg viewBox="0 0 12 12" width=".8em" height=".8em" aria-hidden="true"><rect x="2.5" y="2" width="2.6" height="8" rx=".8" fill="currentColor"/><rect x="6.9" y="2" width="2.6" height="8" rx=".8" fill="currentColor"/></svg> '+t; } b.setAttribute('aria-label',NAMES[m]+' timer set aside, paused at '+fmt(Math.floor(runMs(H)/1000))+'. Tap to resume it.'); } }
   idle.classList.toggle('g4',on==='game'||hm==='game');
   let busy=!cols(ids.indexOf(on),now,ids.indexOf(hm));
-  if(on){ const b=btn(on); lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='sub'||on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
+  if(on){ const b=btn(on); lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
       // beside the timer, the two centred together, so the button stays the same size as the others
       const lv=b.querySelector('.live'); lv.style.fontSize=''; let sp=lv.firstElementChild||lv, gw=g.offsetWidth, tw=sp.offsetWidth; const gap=5, room=b.clientWidth-16;
       if(tw+gap+gw>room){ const k=Math.max(.7,(room-gap-gw)/tw); lv.style.fontSize=(1.3*k).toFixed(3)+'rem'; tw=sp.offsetWidth; } // a long time: the timer gets a little smaller so both fit
