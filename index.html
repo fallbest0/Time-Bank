@@ -534,7 +534,14 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 .shf .sw[aria-checked="true"] i{background:#7b57ea}.shf .sw[aria-checked="true"] i::after{transform:translateX(18px)}
 .shf .wk{display:flex;gap:6px}.shf .wk button{flex:1;aspect-ratio:1;max-height:44px;border-radius:12px;padding:0;background:var(--bg);color:var(--muted);font-weight:600;font-size:.9rem}
 .shf .wk button[aria-pressed="true"]{background:#7b57ea;color:#fff}
-.shx .g .un{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;font-weight:600;font-size:.88rem;color:var(--muted);opacity:.55;border:1.5px dashed var(--muted)}
+.shx .g .un{aspect-ratio:1;border-radius:10px;display:grid;place-items:center;align-content:center;line-height:1.1;min-width:0;font-weight:600;font-size:.88rem;color:var(--muted);opacity:.55;border:1.5px dashed var(--muted)}
+.shf .seg.rl{margin:0 0 10px}.shf .wk[hidden]{display:none}
+.shf .dt label{flex:1;position:relative;display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;border:2px dashed var(--line);background:var(--bg);color:var(--muted);font-variant-numeric:tabular-nums}
+.shf .dt.on label{border-style:solid;color:var(--text);font-weight:600}.shf .dt label:focus-within{border-color:#7b57ea}
+.shf .dt input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;-webkit-appearance:none;appearance:none;cursor:pointer}
+.shf .dt button{flex:none;width:36px;height:44px;font-size:1.35rem;line-height:1;color:var(--muted);visibility:hidden}.shf .dt.on button{visibility:visible}
+.shf .fl{display:block;margin:12px 0 0 36px}.shf .fl[hidden]{display:none}
+.shx .g:has(small){grid-template-columns:repeat(6,1fr)}.shx .g .un small{display:block;font-size:.6rem;font-weight:600;line-height:1;margin-top:2px;white-space:nowrap}
 .shf .rw.nr b{opacity:.6}.shf .rw.nr input{border-style:dashed}
 .shx .ed{margin:13px 8px 0 0}.shs .shx .del{background:rgba(239,109,143,.14);color:#ef6d8f}:root:not([data-theme="dark"]) .shs .shx .del{color:#b3264f}
 .shs .sv:disabled{opacity:.4}.shs .top .sv{background:#7b57ea;color:#fff!important}
@@ -618,7 +625,7 @@ main{z-index:1}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.7.2">v4.7.2</span>
+<span class="version" aria-label="Version 4.7.3">v4.7.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1396,7 +1403,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   let NV=6, ndGold=false; function ndPick(d){ const m=-Math.trunc(d.total/1000)/60, goal=(d.off||0)/60000>=state.goalMin;
     ndGold=!d.imp&&m>0&&(m>=240||[7,30,100].includes(state.streak.cur)); // Gold day or a streak milestone
     NV=d.imp?3:m>0?(ndGold||goal?5:1):m===0?6:m>-30?3:2; }
-  let skyKeep=null, ndOn=0, ndSkip=false, ndWin=[0,300];
+  let skyKeep=null, ndOn=0, ndWin=[0,300], ndHeld=null;
+  const ndEnd=()=>{ ndOn=0; ocSunAt=-1; ocR=null; const m=ndHeld, to=Math.trunc(state.total/1000); ndHeld=null; if(m&&to&&!animating){ shareFrom=null; animate(0,to,m); } else if(!animating) render(); };
   // The digits and letters on screen right now, with where they are and their colour.
   function glyphs(){ const out=[]; for(const [box,sky] of [[totalEl,0],[ocn,1]]) for(const el of box.children){ const r=el.getBoundingClientRect(); if(el.offsetWidth<3||+getComputedStyle(el).opacity<.3) continue; const cs=getComputedStyle(el), fs=parseFloat(cs.fontSize), cy=r.top+r.height/2; let ch, col=cs.color, best=1e9, by=cy;
       if(el.classList.contains('unit')){ const q=el.firstElementChild, z=q.getBoundingClientRect(); ch=q.textContent.trim().slice(0,1); out.push({ch,x:z.left+z.width/2,y:z.top+z.height/2,fs:parseFloat(getComputedStyle(q).fontSize),col:'#a39cb8',unit:true,sky}); continue; }
@@ -1500,13 +1508,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       once('a',t,320,'ndMelt'); once('b',t,1900,'ndPull'); once('c',t,HIT,'ndBurst'); if(ndGold) once('g',t,HIT+60,'ndGold'); once('d',t,3420,'ndGather'); once('e',t,4360,'ndWhole'); }
     const glyphs2=()=>{ const a=totalEl.style.opacity,o=ocn.style.opacity; vis(1); const g=glyphs(); totalEl.style.opacity=a; ocn.style.opacity=o; return g.filter(x=>!x.unit); };
 
-    const skip=()=>{ ndSkip=true; }; setTimeout(()=>addEventListener('pointerdown',skip,{once:true,capture:true}),50); const t0=performance.now();
+    const t0=performance.now();
     if(NV!==3) skyArc.style.transition='opacity .7s', skyArc.style.opacity=0;
     // version 5 is stretched: real time on the left, the animation's own time on the right
     const WP=[[0,0],[320,320],[1780,1400],[2780,1900],[4230,2960],[4680,3350],[6180,4400],[7230,5400]], warp=r=>{ if(NV!==5) return r; for(let i=1;i<WP.length;i++) if(r<WP[i][0]){ const [a,A]=WP[i-1],[z,Z]=WP[i]; return A+(r-a)/(z-a)*(Z-A); } return T; };
-    (function f(){ const t=ndSkip?T:warp(performance.now()-t0); c.clearRect(0,0,W,H); if(ndGhost){ const br=$('share'), op=br.offsetParent; if(op) ndGhost.el.style.top=(br.getBoundingClientRect().top-op.getBoundingClientRect().top-op.clientTop)+'px'; } if(!gl) gl=glyphs(); if(t<T) [0,dust,tide,trap,0,core][NV](t);
+    (function f(){ const t=warp(performance.now()-t0); c.clearRect(0,0,W,H); if(ndGhost){ const br=$('share'), op=br.offsetParent; if(op) ndGhost.el.style.top=(br.getBoundingClientRect().top-op.getBoundingClientRect().top-op.clientTop)+'px'; } if(!gl) gl=glyphs(); if(t<T) [0,dust,tide,trap,0,core][NV](t);
       if(!q&&t>=[0,3000,3200,2900,3250,4450][NV]){ q=true; quoteKey=''; renderQuote(); quoteEl.style.opacity=''; }
-      if(t<T) requestAnimationFrame(f); else { removeEventListener('pointerdown',skip,true); G.remove(); cv.remove(); fxVis(''); totalEl.style.transition=''; for(const e of [totalEl,ocn]){ for(const k of ['opacity','scale','translate','clipPath','transformOrigin']) e.style[k]=''; for(const x of e.children){ x.style.rotate=''; x.style.translate=''; } } document.getElementById('bar').style.opacity=''; if(st.lv) st.lv.style.visibility=''; skyArc.style.transition=''; quoteEl.style.transition=''; skySun.style.visibility=''; ndOn=0; ndSkip=false; ocSunAt=-1; if(!animating) render(); } })(); }
+      if(t<T) requestAnimationFrame(f); else { G.remove(); cv.remove(); fxVis(''); totalEl.style.transition=''; for(const e of [totalEl,ocn]){ for(const k of ['opacity','scale','translate','clipPath','transformOrigin']) e.style[k]=''; for(const x of e.children){ x.style.rotate=''; x.style.translate=''; } } document.getElementById('bar').style.opacity=''; if(st.lv) st.lv.style.visibility=''; skyArc.style.transition=''; quoteEl.style.transition=''; skySun.style.visibility=''; ndEnd(); } })(); }
   function dawn(d){
     const LT=document.documentElement.dataset.theme!=='dark', T=5400, NS='http://www.w3.org/2000/svg', svg=skyEl.querySelector('svg'), cl=(x,a,b)=>sm(Math.max(0,Math.min(1,(x-a)/(b-a))));
     const g0=Math.min(1,(d.off||0)/60000/state.goalMin), wasSet=g0>=1;
@@ -1516,9 +1524,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const top=skyEl.getBoundingClientRect().bottom, stars=[]; for(let i=0;i<46;i++){ const e=document.createElement('i'), z=1+Math.random()*1.8; e.style.cssText=`position:fixed;left:${Math.random()*100}%;top:${30+Math.random()*(top-50)}px;width:${z}px;height:${z}px;border-radius:50%;background:${LT?'#6d6ac4':'#dfe4ff'};box-shadow:0 0 ${z*2.5}px #aab4ff;opacity:0;pointer-events:none;z-index:0`; N.after(e); stars.push([e,Math.random()*6.28,.35+.65*Math.random(),Math.random()*500]); }
     skySun.style.visibility='hidden'; skyEl.classList.remove('set'); quoteEl.style.transition='opacity .4s'; quoteEl.style.opacity=0;
     const at=u=>skyArc.getPointAtLength(ARC*u), p0=+skyArc.style.opacity||0; let q=false, rise=false; ndSnd('ndNight');
-    const skip=()=>{ ndSkip=true; }; setTimeout(()=>addEventListener('pointerdown',skip,{once:true,capture:true}),50);
-    const t0=performance.now(); let off=0;
-    (function f(){ let t=performance.now()-t0+off; if(ndSkip&&t<3500){ off+=3500-t; t=3500; }
+    const t0=performance.now();
+    (function f(){ const t=performance.now()-t0;
       const night=cl(t,250,1150)*(1-cl(t,3500,4900)); N.style.opacity=(night*.92).toFixed(3);
       for(const [e,ph,b,dl] of stars) e.style.opacity=(cl(t,500+dl,1300+dl)*(1-cl(t,3300+dl*.5,4100+dl*.5))*b*(.72+.28*Math.sin(t/260+ph))).toFixed(3);
       // the old sun runs down the rest of its arc and sinks behind the line
@@ -1530,7 +1537,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       const w=cl(t,3300,4100)*(1-cl(t,4300,5350)); gl.style.opacity=w.toFixed(3); skyHz.style.strokeWidth=(1.2+1.8*w).toFixed(2); skyHz.style.filter=w>.02?`brightness(${(1+1.4*w).toFixed(2)}) drop-shadow(0 0 ${(8*w).toFixed(1)}px #ffae5c)`:'';
       if(!rise&&t>=3450){ rise=true; ndSnd('ndDawn'); }
       if(!q&&t>=4000){ q=true; quoteKey=''; renderQuote(); quoteEl.style.opacity=''; }
-      if(t<T) requestAnimationFrame(f); else { removeEventListener('pointerdown',skip,true); G.remove(); N.remove(); stars.forEach(x=>x[0].remove()); quoteEl.style.transition=''; skySun.style.visibility=''; skyHz.style.filter=''; skyHz.style.strokeWidth=''; ndOn=0; ndSkip=false; ocSunAt=-1; if(!animating) render(); } })(); }
+      if(t<T) requestAnimationFrame(f); else { G.remove(); N.remove(); stars.forEach(x=>x[0].remove()); quoteEl.style.transition=''; skySun.style.visibility=''; skyHz.style.filter=''; skyHz.style.strokeWidth=''; ndEnd(); } })(); }
   function skyBurst(){ if(reduceMotion()) return; const r=ocn.getBoundingClientRect();
     for(let i=0;i<16;i++){ const d=document.createElement('div'), an=i/16*6.283, R=80+Math.random()*50; d.style.cssText=`position:absolute;left:${r.left+r.width/2}px;top:${r.top+r.height/2+scrollY}px;width:6px;height:6px;border-radius:50%;background:${i%2?'#f0a868':'#ffdfb0'};box-shadow:0 0 8px #f0a868;pointer-events:none;z-index:5`; document.body.append(d); d.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(an)*R*1.4}px,${Math.sin(an)*R*.8}px) scale(.2)`,opacity:0}],{duration:1100,easing:'cubic-bezier(.1,.7,.3,1)'}).onfinish=()=>d.remove(); } }
   // Goal reached: once the roll has landed, the sun sets into the main number and the stored time pours down.
@@ -2053,9 +2060,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!animating&&!dayRoll&&!impWait&&impossible()){ impEnd=Date.now()+3000; impWait=1; paint(Math.trunc(state.total/1000)); setRemaining(state.total); impTick(); }
     if(impWait){ renderUsed(); return; }
     if(dayRoll&&dayRoll.none&&reduceMotion()) dayRoll=null;
-    if(dayRoll&&!animating){ const d=dayRoll; dayRoll=null; shareFrom=null; renderUsed({...d.used}); if(!reduceMotion()) startShareGhost(); shareFrom={...d.used}; if(d.total<=RAINBOW_AT*1000) rbMix=1; const nd=!reduceMotion(); if(nd){ ndPick(d); ndOn=1; ndSkip=false; ndWin={1:[1250,1900],2:[900,2200],3:[700,1350],4:[1000,1350],5:[1850,2350],6:[500,3300]}[NV]; quoteEl.style.transition='opacity .4s'; quoteEl.style.opacity=0; } else renderQuote(); showRun(); skyFrom(d); skyKeep=ocShown; paint(Math.trunc(d.total/1000)); skyKeep=null; animate(Math.trunc(d.total/1000),Math.trunc(state.total/1000),'newday',ndWin[1]+60); if(nd) NV===6?dawn(d):newDay(d); }
+    if(dayRoll&&!animating){ const d=dayRoll; dayRoll=null; shareFrom=null; renderUsed({...d.used}); if(!reduceMotion()) startShareGhost(); shareFrom={...d.used}; if(d.total<=RAINBOW_AT*1000) rbMix=1; const nd=!reduceMotion(); if(nd){ ndPick(d); ndOn=1; ndWin={1:[1250,1900],2:[900,2200],3:[700,1350],4:[1000,1350],5:[1850,2350],6:[500,3300]}[NV]; quoteEl.style.transition='opacity .4s'; quoteEl.style.opacity=0; } else renderQuote(); showRun(); skyFrom(d); skyKeep=ocShown; paint(Math.trunc(d.total/1000)); skyKeep=null; animate(Math.trunc(d.total/1000),Math.trunc(state.total/1000),'newday',ndWin[1]+60); if(nd) NV===6?dawn(d):newDay(d); }
     renderUsed();
-    if(animating) return;
+    if(animating||ndHeld){ if(ndHeld) showRun(); return; }
     if(!ndOn) renderQuote();
     paint(Math.trunc(state.total/1000));
     setRemaining(liveTotal());
@@ -2144,6 +2151,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function shineDigits(mode){ if(reduceMotion()) return; totalEl.classList.toggle('dk',mode==='add'); totalEl.classList.remove('shine'); void totalEl.offsetWidth; totalEl.classList.add('shine');
     clearTimeout(shineOff); shineOff=setTimeout(()=>totalEl.classList.remove('shine'),1800); }
   function animate(from,to,mode,forceDur,strain){
+    if(ndOn&&mode!=='newday'){ ndHeld=mode; render(); return; } // a change made while the new day plays rolls in once it is over
     const over=skyOver; skyOver=0; if(mode!=='newday') skyStop(); window.__rb=null;
     /* An Undo, a Delete or an edit can move the number the opposite way from its type (Short form giving time back). Then it keeps
        the type's colour, but not its sounds and effects, which say the time is being spent or earned: it gets the plain ones. */
@@ -2183,7 +2191,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     for(const el of totalEl.children) el.style.translate=''; // a roll that took over mid-bounce starts level
     function frame(now){
       if(id!==rollId) return; // a newer roll took over
-      const t=mode==='newday'&&ndSkip?1:Math.min(1,Math.max(0,(now-t0)/dur)), e=mode==='newday'&&!reduce?sm(Math.max(0,Math.min(1,((ndSkip?1e9:now-t0)-ndWin[0])/(ndWin[1]-ndWin[0])))):spOn?Math.pow(t,2.4):ease(t); // a frame stamped just before the roll began gave t<0 (and NaN below)
+      const t=Math.min(1,Math.max(0,(now-t0)/dur)), e=mode==='newday'&&!reduce?sm(Math.max(0,Math.min(1,(now-t0-ndWin[0])/(ndWin[1]-ndWin[0])))):spOn?Math.pow(t,2.4):ease(t); // a frame stamped just before the roll began gave t<0 (and NaN below)
       const acc=ACCEL&&!forceDur&&!reduce&&(to!==from||strain), tb=acc?Math.min(1,Math.max(0,(now-t0-dur)/BOUNCE)):0;
       const base=from+(to-from)*e; shown=base;
       /* Landing bounce: over the last fifth of the roll the digits run a little past their number
@@ -2619,7 +2627,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const el=document.createElement('section'); el.className='shs'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Shows'); el.tabIndex=-1; document.body.append(el);
     let askEp=0, open=-1, ask=-1, form=null, busy=false; // form = the show being added or edited
     const num=(v,a,z)=>Math.max(a,Math.min(z,Math.floor(+v)||0)), DAY=864e5, MAXN=300;
-    const L=()=>{ if(!L.ok||L.ok!==state.shows){ state.shows=(Array.isArray(state.shows)?state.shows:[]).filter(s=>s&&typeof s.name==='string'&&s.n>=1); for(const s of state.shows){ s.id=num(s.id,1,1e15); s.n=num(s.n,1,MAXN); s.len=num(s.len,0,DAY); s.more=!!s.more; s.tot=num(s.tot,0,MAXN); s.days=Array.isArray(s.days)?s.days.filter(d=>d>=0&&d<=6):[]; if(!s.own||typeof s.own!=='object') s.own={}; if(!s.done||typeof s.done!=='object') s.done={}; delete s.win; } L.ok=state.shows; } return state.shows; };
+    const L=()=>{ if(!L.ok||L.ok!==state.shows){ state.shows=(Array.isArray(state.shows)?state.shows:[]).filter(s=>s&&typeof s.name==='string'&&s.n>=1); for(const s of state.shows){ s.id=num(s.id,1,1e15); s.n=num(s.n,1,MAXN); s.len=num(s.len,0,DAY); s.more=!!s.more; s.tot=num(s.tot,0,MAXN); s.days=Array.isArray(s.days)?s.days.filter(d=>d>=0&&d<=6):[]; s.set=!!s.set; if(!s.dates||typeof s.dates!=='object') s.dates={}; if(!s.own||typeof s.own!=='object') s.own={}; if(!s.done||typeof s.done!=='object') s.done={}; delete s.win; } L.ok=state.shows; } return state.shows; };
     const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
     const nextOf=s=>{ for(let i=1;i<=s.n;i++) if(!s.done[i]) return i; return 0; };
     const lenOf=(s,i)=>s.own[i]||s.len, sumOf=s=>Array.from({length:s.n},(_,j)=>lenOf(s,j+1)).reduce((a,b)=>a+b,0), epName=(s,i)=>s.n===1?'':'Episode '+i;
@@ -2639,21 +2647,28 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       const r=x.getBoundingClientRect(), q=b.getBoundingClientRect(); if(r.top<q.top+34||r.bottom>q.bottom-64) b.scrollTop+=(r.top+r.bottom)/2-(q.top+q.bottom)/2; };
     el.addEventListener('focusin',()=>{ for(const t of [0,120,420]) setTimeout(seeInput,t); });
     const WD=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
-    const nextDay=s=>{ const t=new Date().getDay(); for(let j=1;j<=7;j++) if(s.days.includes((t+j)%7)) return j===1?'tomorrow':WD[(t+j)%7]; return ''; };
+    // Release days are weekly (days: weekdays) or, with set on, a date for each episode (dates: {episode:'2027-01-09'}).
+    const dayAt=(k,j=0)=>{ const [y,m,d]=k.split('-').map(Number); return new Date(y,m-1,d+j).getTime(); }, keyAt=t=>{ const d=new Date(t); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+    const okDay=v=>/^\d{4}-\d\d-\d\d$/.test(v), dayTxt=(t,o)=>new Date(t).toLocaleDateString([],{month:'short',day:'numeric',...o,...(new Date(t).getFullYear()!==new Date().getFullYear()&&o?{year:'numeric'}:{})});
+    const whenOf=(s,i)=>{ if(!s.more||i<=s.n) return 0; if(s.set) return okDay(s.dates[i])?dayAt(s.dates[i]):0; if(!s.days.length) return 0;
+      const d=new Date(midnightStart()); for(let k=i-s.n;k>0;){ d.setDate(d.getDate()+1); if(s.days.includes(d.getDay())) k--; } return d.getTime(); };
+    const nextDay=s=>{ const w=whenOf(s,s.n+1), t=midnightStart(); if(!w) return ''; const j=Math.round((w-t)/DAY); return j<=0?'today':j===1?'tomorrow':j<=7?WD[new Date(w).getDay()]:dayTxt(w); };
     // a show still coming out: on each of its days, one more episode is out
     const allOut=s=>{ if(s.tot&&s.n>=s.tot) s.more=false; }; // the last one is out: from here it is a normal show
     const notOut=s=>s.n>1&&!s.done[s.n]&&(s.more||s.tot===s.n); // the newest episode can be taken back until it is checked off
     const multi=s=>s.n>1||s.more||s.tot>1; // not a single movie
-    const release=()=>{ let any=false; const t=midnightStart(); for(const s of L()){ if(!s.more||!s.days.length) continue; if(!(s.at>0)) s.at=t;
+    const release=()=>{ let any=false; const t=midnightStart(); for(const s of L()){ if(!s.more) continue;
+        if(s.set){ let to=s.n; for(const k in s.dates) if(okDay(s.dates[k])&&dayAt(s.dates[k])<=t) to=Math.max(to,+k); to=Math.min(to,s.tot||MAXN,MAXN); if(to>s.n){ s.n=to; allOut(s); s.fresh=s.n; any=true; } continue; } // once one is out, so are those before it
+        if(!s.days.length) continue; if(!(s.at>0)) s.at=t;
         const d=new Date(s.at); for(let g=0;g<3700&&s.more;g++){ d.setDate(d.getDate()+1); if(d.getTime()>t) break; if(s.days.includes(d.getDay())&&s.n<MAXN){ s.n++; allOut(s); s.fresh=s.n; any=true; } }
         if(t>s.at){ s.at=t; if(!any) save(); } }
       if(any){ state.shNew=true; save(); } btn.classList.toggle('dot',!!state.shNew); };
     const line=(s,i)=>(s.more?'Episode '+i+(s.tot?' of '+s.tot:'')+' · ':multi(s)?'Episode '+i+' of '+s.n+' · ':'')+fmtSec(lenOf(s,i)/1000)+(s.fresh===i?'<span class="new">New</span>':'');
     const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-    const grid=(s,i)=>'<div class="shx">'+(multi(s)||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+'">'+(j+1)+'</button>'; }).join('')+(s.more?Array.from({length:s.tot?s.tot-s.n:1},(_,j)=>'<span class="un" title="Not out yet">'+(s.n+j+1)+'</span>').join(''):'')+'</div>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button>'+(s.more&&!nextOf(s)?'<button type="button" class="pill ed" data-a="ended">Show ended</button>':'')+(notOut(s)?'<button type="button" class="pill ed" data-a="unout" aria-label="Episode '+s.n+' isn’t out yet">'+s.n+' isn’t out</button>':'')+'<button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
+    const grid=(s,i)=>'<div class="shx">'+(multi(s)||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+'">'+(j+1)+'</button>'; }).join('')+(s.more?Array.from({length:s.tot?s.tot-s.n:1},(_,j)=>(w=>'<span class="un" title="Not out yet'+(w?': '+dayTxt(w):'')+'">'+(s.n+j+1)+(w?'<small>'+dayTxt(w)+'</small>':'')+'</span>')(whenOf(s,s.n+j+1))).join(''):'')+'</div>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button>'+(s.more&&!nextOf(s)?'<button type="button" class="pill ed" data-a="ended">Show ended</button>':'')+(notOut(s)?'<button type="button" class="pill ed" data-a="unout" aria-label="Episode '+s.n+' isn’t out yet">'+s.n+' isn’t out</button>':'')+'<button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
     const card=(s,k)=>{ const i=nextOf(s);
       if(!i&&!s.win&&!s.more) return '<div class="shc fin" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(s.n>1?s.n+' episodes · ':'')+fmtSec(sumOf(s)/1000)+'</span></button><span class="bd">'+TICK+'</span></div>'+(open===k?grid(s,0):'')+'</div>';
-      let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(i?line(s,i):s.more?'Caught up · '+(s.tot?s.n+' of '+s.tot+(nextDay(s)?' · next one '+nextDay(s):' are out'):nextDay(s)?'next one '+nextDay(s):'waiting for episode '+(s.n+1)):'Finished!')+'</span><span class="seg2'+(Math.max(s.n,s.tot)>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':'')+'></i>').join('')+(s.more?'<i class="soon"></i>'.repeat(s.tot?s.tot-s.n:1):'')+'</span></button>'+(!i&&s.more?'<button class="ck pl" type="button" data-a="out" aria-label="Episode '+(s.n+1)+' is out">'+PLUS+'</button></div>':'<button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>');
+      let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+'</span><span class="e">'+(i?line(s,i):s.more?'Caught up · '+(s.tot?s.n+' of '+s.tot+(nextDay(s)?' · next '+nextDay(s):' are out'):nextDay(s)?'next one '+nextDay(s):'waiting for episode '+(s.n+1)):'Finished!')+'</span><span class="seg2'+(Math.max(s.n,s.tot)>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':'')+'></i>').join('')+(s.more?'<i class="soon"></i>'.repeat(s.tot?s.tot-s.n:1):'')+'</span></button>'+(!i&&s.more?'<button class="ck pl" type="button" data-a="out" aria-label="Episode '+(s.n+1)+' is out">'+PLUS+'</button></div>':'<button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>');
       if(ask===k&&state.run) h+='<div class="shq"><p>A Long form timer is running. Which time should count for this episode?</p><div><button type="button" class="m" data-q="t">The timer<small>'+fmtSec(runMs(state.run)/1000)+'</small></button><button type="button" data-q="e">The episode<small>'+fmtSec(lenOf(s,askEp||i)/1000)+'</small></button></div></div>';
       if(open===k&&(i||s.more)) h+=grid(s,i);
       return h+'</div>'; };
@@ -2662,14 +2677,22 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const rowsTo=f=>f.more?Math.max(f.n||1,f.tot||(f.n||1)+1):f.n||1; // with more coming: up to the total, or just the next one
     const rowsHtml=()=>{ const f=form, n=rowsTo(f), dn=i=>i<=f.w||f.done[i]; if(!f.diff) return ''; let h='';
       for(let i=1;i<=n;i++){ if(dn(i)){ const a=i; while(i<n&&dn(i+1)&&i+1<=(f.n||1)) i++; h+='<p class="wd">'+(a===i?'Episode '+a:'Episodes '+a+' to '+i)+' already checked off</p>'; } else h+=(f.more&&i===(f.n||1)+1?'<p class="wd">Not out yet</p>':'')+'<div class="rw'+(f.more&&i>(f.n||1)?' nr':'')+'"><b>'+i+'</b><div class="hm hms">'+boxes('sr'+i+'_',f.own[i]||0,f.own[i]?0:f.len)+'</div></div>'; } return h; };
+    // a date for each episode still to come; with no total, one empty row waits below the last date
+    const dtTo=f=>{ const n=f.n||1; return Math.min(MAXN,f.tot>n?f.tot:f.tot?n:Math.max(n,...Object.keys(f.dates).map(Number))+1); };
+    const dtTxt=v=>okDay(v)?dayTxt(dayAt(v),{weekday:'short'}):'Pick a day';
+    const dtRow=i=>{ const v=form.dates[i]||''; return '<div class="rw dt'+(v?' on':'')+'"><b>'+i+'</b><label><span>'+dtTxt(v)+'</span><input type="date" id="sd'+i+'" value="'+v+'" aria-label="Episode '+i+' comes out on"></label><button type="button" data-x="'+i+'" aria-label="Clear episode '+i+'’s day">×</button></div>'; };
+    const dtLast=f=>Math.max(0,...Object.keys(f.dates).map(Number).filter(i=>i>(f.n||1)&&i<=dtTo(f)));
+    const dtFill=()=>{ const b=$('sfFill'), l=dtLast(form); if(b) b.hidden=!(form.tot&&l&&l<form.tot); };
+    const dtHtml=()=>{ let h=''; for(let i=(form.n||1)+1;i<=dtTo(form);i++) h+=dtRow(i); return h+'<button type="button" class="pill fl" id="sfFill" hidden>Fill the rest, one a week</button>'; };
     const formOk=()=>{ const f=form, n=f.n||1, top=topOf(f.done); let bad='';
       if(!f.name.trim()) bad='Give it a name.'; else if(n<top) bad='Episode '+top+' is checked off, so there have to be at least '+top+'.';
       else if(f.more&&f.tot&&f.tot<n) bad='The total can’t be less than the '+n+' already out.';
+      else if(f.more&&f.set&&(()=>{ let p=0; for(let i=n+1;i<=dtTo(f);i++) if(f.dates[i]){ if(p&&f.dates[i]<f.dates[p]){ bad='Episode '+i+' can’t come out before episode '+p+'.'; return true; } p=i; } })()) f.touched=true;
       else if(!f.diff){ if(!f.len) bad='Enter how long an episode is.'; } else { for(let i=1;i<=n;i++) if(i>f.w&&!f.done[i]&&!f.own[i]&&!f.len){ bad='Enter the length of episode '+i+', or a usual length for the rest.'; break; } }
       const go=el.querySelector('[data-a=save]'), no=$('sfno'); go.disabled=!!bad; no.textContent=f.touched||n<top?bad:''; return !bad; };
-    const modeUi=()=>{ $('sfMore').setAttribute('aria-checked',form.more); $('sfDays').hidden=!form.more; $('sfel').textContent=form.more?'Out so far':'Episodes'; $('sftw').hidden=!form.more; { const w=el.querySelector('[for=sfw]'); if(w) w.textContent=form.more?'Watched':'Already watched'; } for(const b of el.querySelectorAll('[data-d]')) b.setAttribute('aria-pressed',form.days.includes(+b.dataset.d)); $('sfSame').setAttribute('aria-pressed',!form.diff); $('sfDiff').setAttribute('aria-pressed',form.diff); $('sfl').textContent=form.diff?'Usual length (for any left blank)':'Length of each episode'; $('sfr').innerHTML=rowsHtml(); $('sfm1').hidden=!(form.n>1||form.more); formOk(); };
-    const openForm=s=>{ form=s?{id:s.id,name:s.name,len:s.len,len0:s.len,n:s.n,w:0,own:{...s.own},done:s.done,more:s.more,tot:s.tot,days:[...s.days],diff:Object.keys(s.own).some(i=>!s.done[i]&&s.own[i]!==s.len)}:{name:'',len:0,len0:0,n:0,w:0,own:{},done:{},more:false,tot:0,days:[],diff:false}; form.touched=false; draw(); };
-    const draw=()=>{ if(form){ const f=form; el.innerHTML='<div class="top"><h2>'+(f.id?'Edit show':'Add a show')+'</h2><div><button class="x" type="button" data-a="back">Cancel</button><button class="pill sv" type="button" data-a="save">'+(f.id?'Save':'Add')+'</button></div></div><div class="body shf"><label class="ln" for="sfn" style="margin-top:0">Name</label><input id="sfn" placeholder="Show or movie" maxlength="60" autocomplete="off" value="'+esc(f.name)+'"><div class="two"><div><label class="ln" for="sfe" id="sfel">Episodes</label><input id="sfe" type="number" inputmode="numeric" min="1" placeholder="1" value="'+(f.n||'')+'"></div>'+(f.id?'':'<div><label class="ln" for="sfw">Already watched</label><input id="sfw" type="number" inputmode="numeric" min="0" placeholder="0"></div>')+'<div id="sftw"><label class="ln" for="sft">Total, if known</label><input id="sft" type="number" inputmode="numeric" min="1" placeholder="?" value="'+(f.tot||'')+'"></div></div><button type="button" class="sw" id="sfMore" role="switch"><span>More episodes are coming<small>For a show that is still being released</small></span><i></i></button><div id="sfDays"><span class="ln">New episodes come out on</span><div class="wk">'+WD.map((d,i)=>'<button type="button" data-d="'+i+'" aria-label="'+d+'">'+d.slice(0,2)+'</button>').join('')+'</div></div><div id="sfm1" class="seg" role="group" aria-label="Episode lengths"><button type="button" id="sfSame">Same length</button><button type="button" id="sfDiff">Different lengths</button></div><span class="ln" id="sfl"></span><div class="hm hms">'+boxes('sf',f.len)+'</div><div id="sfr"></div><p class="mnote" id="sfno" role="status"></p>'+(f.id?'<button type="button" class="rmv" data-a="remove">Remove show</button>':'')+'</div>'; modeUi(); }
+    const modeUi=()=>{ $('sfMore').setAttribute('aria-checked',form.more); $('sfDays').hidden=!form.more; $('sfel').textContent=form.more?'Out so far':'Episodes'; $('sftw').hidden=!form.more; { const w=el.querySelector('[for=sfw]'); if(w) w.textContent=form.more?'Watched':'Already watched'; } for(const b of el.querySelectorAll('[data-d]')) b.setAttribute('aria-pressed',form.days.includes(+b.dataset.d)); $('sfWk').setAttribute('aria-pressed',!form.set); $('sfSet').setAttribute('aria-pressed',form.set); el.querySelector('.wk').hidden=form.set; $('sfDt').innerHTML=form.more&&form.set?dtHtml():''; dtFill(); $('sfSame').setAttribute('aria-pressed',!form.diff); $('sfDiff').setAttribute('aria-pressed',form.diff); $('sfl').textContent=form.diff?'Usual length (for any left blank)':'Length of each episode'; $('sfr').innerHTML=rowsHtml(); $('sfm1').hidden=!(form.n>1||form.more); formOk(); };
+    const openForm=s=>{ form=s?{id:s.id,name:s.name,len:s.len,len0:s.len,n:s.n,w:0,own:{...s.own},done:s.done,more:s.more,tot:s.tot,days:[...s.days],set:s.set,dates:{...s.dates},diff:Object.keys(s.own).some(i=>!s.done[i]&&s.own[i]!==s.len)}:{name:'',len:0,len0:0,n:0,w:0,own:{},done:{},more:false,tot:0,days:[],set:false,dates:{},diff:false}; form.touched=false; draw(); };
+    const draw=()=>{ if(form){ const f=form; el.innerHTML='<div class="top"><h2>'+(f.id?'Edit show':'Add a show')+'</h2><div><button class="x" type="button" data-a="back">Cancel</button><button class="pill sv" type="button" data-a="save">'+(f.id?'Save':'Add')+'</button></div></div><div class="body shf"><label class="ln" for="sfn" style="margin-top:0">Name</label><input id="sfn" placeholder="Show or movie" maxlength="60" autocomplete="off" value="'+esc(f.name)+'"><div class="two"><div><label class="ln" for="sfe" id="sfel">Episodes</label><input id="sfe" type="number" inputmode="numeric" min="1" placeholder="1" value="'+(f.n||'')+'"></div>'+(f.id?'':'<div><label class="ln" for="sfw">Already watched</label><input id="sfw" type="number" inputmode="numeric" min="0" placeholder="0"></div>')+'<div id="sftw"><label class="ln" for="sft">Total, if known</label><input id="sft" type="number" inputmode="numeric" min="1" placeholder="?" value="'+(f.tot||'')+'"></div></div><button type="button" class="sw" id="sfMore" role="switch"><span>More episodes are coming<small>Set the days new ones come out</small></span><i></i></button><div id="sfDays"><span class="ln">Release days</span><div class="seg rl" role="group" aria-label="Release days"><button type="button" id="sfWk">Every week</button><button type="button" id="sfSet">Pick dates</button></div><div class="wk">'+WD.map((d,i)=>'<button type="button" data-d="'+i+'" aria-label="'+d+'">'+d.slice(0,2)+'</button>').join('')+'</div><div id="sfDt"></div></div><div id="sfm1" class="seg" role="group" aria-label="Episode lengths"><button type="button" id="sfSame">Same length</button><button type="button" id="sfDiff">Different lengths</button></div><span class="ln" id="sfl"></span><div class="hm hms">'+boxes('sf',f.len)+'</div><div id="sfr"></div><p class="mnote" id="sfno" role="status"></p>'+(f.id?'<button type="button" class="rmv" data-a="remove">Remove show</button>':'')+'</div>'; modeUi(); }
       else { const l=L(), sc=el.querySelector('.body'), y=sc?sc.scrollTop:0, a=l.map((s,k)=>[s,k]), f=a.filter(([s])=>!nextOf(s)&&!s.win&&!s.more), w=a.filter(([s])=>nextOf(s)||s.win||s.more);
         el.innerHTML='<div class="top"><h2>Shows</h2><div><button class="pill" type="button" data-a="add">Add a show</button><button class="x" type="button" data-a="close">Done</button></div></div><div class="body">'+(l.length?'':'<p class="she">Add a show and check off each episode as you watch. It counts as Long form.</p>')+w.map(([s,k])=>card(s,k)).join('')+(f.length?'<p class="shdn">Finished</p>'+f.map(([s,k])=>card(s,k)).join(''):'')+'</div>'; el.querySelector('.body').scrollTop=y; }
       size(); };
@@ -2705,10 +2728,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const noUndo=()=>{ undoSt=null; clearTimeout(undoT); undoHide(); }; // an older Undo would also undo the edit
     const saveForm=()=>{ const f=form; f.touched=true; if(!formOk()) return; const n=f.n||1, keep={}; let k=0;
       for(let i=1;i<=n;i++){ if(f.done[i]) keep[i]=f.own[i]||f.len0; else if(f.diff&&f.own[i]) keep[i]=f.own[i]; } if(f.more&&f.diff) for(let i=n+1;i<=rowsTo(f);i++) if(f.own[i]) keep[i]=f.own[i]; // episodes already checked keep their length
+      const dates={}; if(f.more) for(let i=n+1;i<=dtTo(f);i++) if(f.dates[i]) dates[i]=f.dates[i];
       let len=f.len; if(!len) len=Math.max(...Object.values(keep),1000);
-      if(f.id){ const s=L().find(x=>x.id===f.id); if(s){ k=L().indexOf(s); s.name=f.name.trim(); s.n=n; s.len=len; s.own=keep; s.more=f.more; s.tot=f.more?f.tot:0; s.days=f.days; s.at=midnightStart(); allOut(s); for(const e of state.log) if(e.sid===s.id) e.show=s.name; } noUndo(); }
-      else { const done={}; for(let i=1;i<=Math.min(n,f.w);i++) done[i]={pre:1}; L().unshift({id:Date.now(),name:f.name.trim(),len,n,own:keep,done,more:f.more,tot:f.more?f.tot:0,days:f.days,at:midnightStart()}); allOut(L()[0]); noUndo(); }
-      save(); form=null; open=ask=-1; draw(); play('shCheck'); const c=C(k); if(c){ c.classList.add('in'); c.scrollIntoView({block:'nearest'}); } };
+      if(f.id){ const s=L().find(x=>x.id===f.id); if(s){ k=L().indexOf(s); s.name=f.name.trim(); s.n=n; s.len=len; s.own=keep; s.more=f.more; s.tot=f.more?f.tot:0; s.days=f.days; s.set=f.set; s.dates=dates; s.at=midnightStart(); allOut(s); for(const e of state.log) if(e.sid===s.id) e.show=s.name; } noUndo(); }
+      else { const done={}; for(let i=1;i<=Math.min(n,f.w);i++) done[i]={pre:1}; L().unshift({id:Date.now(),name:f.name.trim(),len,n,own:keep,done,more:f.more,tot:f.more?f.tot:0,days:f.days,set:f.set,dates,at:midnightStart()}); allOut(L()[0]); noUndo(); }
+      save(); release(); if(state.shNew){ delete state.shNew; save(); btn.classList.remove('dot'); } // a date of today or earlier: it is out already
+      form=null; open=ask=-1; draw(); play('shCheck'); const c=C(k); if(c){ c.classList.add('in'); c.scrollIntoView({block:'nearest'}); } };
     const remove=id=>{ const s=L().find(x=>x.id===id); form=null; open=ask=-1; if(s){ const sn=undoSnap(); state.shows.splice(state.shows.indexOf(s),1); save(); play('fDel'); undoShow(sn,'Removed '+(s.name.length>20?s.name.slice(0,19)+'…':s.name),'sub'); } draw(); };
     window.__shDrop=e=>{ if(!e||!e.sid) return; const s=L().find(x=>x.id===e.sid); if(s) delete s.done[e.ep||1]; }; // its log entry was deleted
     btn.onclick=()=>{ checkDay(); release(); if(state.shNew){ delete state.shNew; save(); btn.classList.remove('dot'); } show(); };
@@ -2717,14 +2742,20 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         if(v==='close') hide(); else if(v==='add') openForm(); else if(v==='edit') openForm(L()[k]); else if(v==='back'){ form=null; draw(); } else if(v==='save') saveForm();
         else if(busy) return;
         else if(v==='out'){ const s=L()[k]; if(s.n>=MAXN) return; noUndo(); s.n++; s.fresh=s.n; allOut(s); save(); play('shOut'); draw(); const c=C(k), g=c.querySelectorAll('.seg2 i')[s.n-1]; c.classList.add('next'); if(g) g.classList.add('out'); }
-        else if(v==='unout'){ const s=L()[k]; if(!notOut(s)) return; noUndo(); if(s.fresh===s.n) delete s.fresh; s.n--; s.more=true; save(); play('shOff'); draw(); C(k).classList.add('next'); }
+        else if(v==='unout'){ const s=L()[k]; if(!notOut(s)) return; noUndo(); if(s.fresh===s.n) delete s.fresh; if(okDay(s.dates[s.n])&&dayAt(s.dates[s.n])<=midnightStart()) delete s.dates[s.n]; s.n--; s.more=true; save(); play('shOff'); draw(); C(k).classList.add('next'); }
         else if(v==='ended'){ const s=L()[k], sn=undoSnap(); undoShow(sn,'Ended '+(s.name.length>20?s.name.slice(0,19)+'…':s.name),'sub'); s.more=false; s.tot=0; delete s.fresh; s.win=1; open=-1; save(); draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f) f.classList.add('in'); },2300); } else if(v==='remove') remove(form?form.id:L()[k].id); return; }
       if(form){ if(t.closest('#sfMore')){ form.more=!form.more; modeUi(); play('shOpen'); if(form.more) anim($('sfDays'),[{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'}); return; } const dd=t.closest('[data-d]'); if(dd){ const d=+dd.dataset.d; form.days=form.days.includes(d)?form.days.filter(x=>x!==d):[...form.days,d]; modeUi(); return; }
+        if(t.id==='sfWk'||t.id==='sfSet'){ form.set=t.id==='sfSet'; modeUi(); anim(form.set?$('sfDt'):el.querySelector('.wk'),[{opacity:0,transform:'translateY(-6px)'},{opacity:1,transform:'none'}],{duration:220,easing:'ease-out'}); return; }
+        if(t.id==='sfFill'){ const l=dtLast(form); for(let i=l+1;i<=form.tot;i++) form.dates[i]=keyAt(dayAt(form.dates[l],7*(i-l))); modeUi(); play('shOut'); return; }
+        const x=t.closest('[data-x]'); if(x){ delete form.dates[x.dataset.x]; modeUi(); return; }
+        if(t.type==='date'){ try{ t.showPicker(); }catch(e){} return; } // a computer only opens the calendar from its small icon
         if(t.id==='sfSame'||t.id==='sfDiff'){ form.diff=t.id==='sfDiff'; modeUi(); } return; }
       const q=t.closest('[data-q]'); if(q){ check(k,q.dataset.q); return; } if(t.closest('.ck')){ check(k); return; }
       const e=t.closest('[data-e]'); if(e){ const i=+e.dataset.e, s=L()[k]; if(s.done[i]) uncheck(k,i); else check(k,'',i); return; }
       if(t.closest('.i')&&!busy){ open=open===k?-1:k; ask=-1; askEp=0; draw(); const o=C(k); if(o) o.scrollIntoView({block:'nearest'}); } });
-    el.addEventListener('input',ev=>{ if(!form) return; const f=form, id=ev.target.id, r=/^sr(\d+)_/.exec(id); f.touched=true;
+    el.addEventListener('input',ev=>{ if(!form) return; const f=form, id=ev.target.id, r=/^sr(\d+)_/.exec(id), q=/^sd(\d+)$/.exec(id); f.touched=true;
+      if(q){ const i=+q[1], v=ev.target.value, to=dtTo(f); if(okDay(v)) f.dates[i]=v; else delete f.dates[i]; const w=ev.target.closest('.rw'); w.classList.toggle('on',!!f.dates[i]); w.querySelector('span').textContent=dtTxt(v); // the row stays as it is: the calendar may still be open
+        for(let j=to+1;j<=dtTo(f);j++) $('sfFill').insertAdjacentHTML('beforebegin',dtRow(j)); dtFill(); formOk(); return; }
       if(id==='sfn') f.name=ev.target.value; else if(r){ const i=+r[1], ms=rd('sr'+i+'_'); if(ms) f.own[i]=ms; else delete f.own[i]; const t=Math.round((ms?0:f.len)/1000), q=[Math.floor(t/3600),Math.floor(t/60)%60,t%60]; ['h','m','s'].forEach((u,x)=>{ $('sr'+i+'_'+u).placeholder=q[x]; }); } // blanks beside a typed number count as 0
       else if(id==='sft'){ f.tot=num(ev.target.value,0,MAXN); modeUi(); return; } else if(id==='sfe'||id==='sfw'){ f.n=num($('sfe').value,0,MAXN); f.w=$('sfw')?num($('sfw').value,0,f.n||1):0; modeUi(); return; }
       else { f.len=rd('sf'); if(f.diff){ const y=el.querySelector('.body').scrollTop; $('sfr').innerHTML=rowsHtml(); el.querySelector('.body').scrollTop=y; } }
