@@ -317,7 +317,7 @@ h1,#status,.version{display:none!important}
 .p-shAdd{color:#cf3560}.p-shSub{color:#6a45e0}.p-shOther{color:#7f62dc}.p-shGame{color:#188a73}
 html[data-theme=dark] .p-shAdd{color:#ff5c86}html[data-theme=dark] .p-shSub{color:#9775fa}html[data-theme=dark] .p-shOther{color:#bfaaff}html[data-theme=dark] .p-shGame{color:#3cdcb8}
 html[data-theme=dark] body.rbtext .shl{text-shadow:0 1px 1px rgba(0,0,0,.9),0 0 2px rgba(0,0,0,.8)}
-.notch{position:absolute;top:-9px;width:2px;height:15px;margin-left:-1px;border-radius:2px;background:var(--text);box-shadow:0 0 0 2px var(--bg);transition:background-color .4s,box-shadow .4s,left .4s}
+.notch{position:absolute;top:-9px;width:2px;height:12px;margin-left:-1px;border-radius:2px;background:var(--text);box-shadow:0 0 0 2px var(--bg);transition:background-color .4s,box-shadow .4s,left .4s}
 .notch i{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);font-style:normal;font-weight:600;font-size:.66rem;line-height:1;color:var(--muted);transition:color .4s}
 .shl.ok .notch{background:#e0a020;box-shadow:0 0 0 2px var(--bg),0 0 9px 2px rgba(224,160,32,.55)}.shl.ok .notch i{color:#96650a}
 html[data-theme=dark] .shl.ok .notch{background:#ffcf6b;box-shadow:0 0 0 2px var(--bg),0 0 10px 2px rgba(255,207,107,.6)}html[data-theme=dark] .shl.ok .notch i{color:#ffcf6b}
@@ -729,7 +729,7 @@ main{z-index:1}
 
     <label class="sep" for="shGoal">Short form goal</label>
     <div class="hm">
-      <div><input id="shGoal" type="number" min="1" max="99" step="1" inputmode="numeric"><span>% of your time</span></div>
+      <div><input id="shGoal" type="number" min="1" max="99" step="1" inputmode="numeric"><span>%</span></div>
     </div>
     <label class="chk" style="font-weight:400"><input type="checkbox" id="shGoalOn"> Show the goal</label>
     <p>Keep Short form at or under this share of the time you log today. A mark on the bar shows where it is, and turns gold while you're there. When you're over, the line above the buttons says how much Offline time brings it down.</p>
