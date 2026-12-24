@@ -323,6 +323,12 @@ html[data-theme=dark] body.rbtext .shl{text-shadow:0 1px 1px rgba(0,0,0,.9),0 0 
 html[data-theme=dark] .shl.ok .notch{background:#ffcf6b;box-shadow:0 0 0 2px var(--bg),0 0 10px 2px rgba(255,207,107,.6)}html[data-theme=dark] .shl.ok .notch i{color:#ffcf6b}
 /* The unlock countdown stands in the empty space under the quote: its height and margins add up to nothing, so nothing moves. */
 #unl{height:20px;margin:-27px 12px 7px;font-size:clamp(.72rem,3.6vw,.88rem);line-height:20px;font-weight:600;font-variant-numeric:tabular-nums;color:#a8601a;white-space:nowrap;transition:opacity .25s}
+#unl.land,html[data-theme=dark] #unl.land,html[data-theme=dark] #unl.land b{color:color-mix(in srgb,var(--lc) 72%,var(--text))}
+.lvc{position:absolute;left:0;top:0;z-index:2;pointer-events:none}
+#total.lvf .strip i,#total.lvd .strip i{background-size:250% 100%,100% 100%,100% 100%!important;background-position:150% 0,0 0,0 0}
+#total.lvf .strip i{background-image:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.85) 50%,transparent 62%),linear-gradient(to top,rgba(var(--lfc),calc(var(--la)*.95)) 0,rgba(var(--lfc),calc(var(--la)*.85)) calc(var(--lv) - 5%),rgba(var(--lfh),var(--la)) calc(var(--lv) - 1%),transparent calc(var(--lv) + 3%)),linear-gradient(to bottom,color-mix(in srgb,currentColor 45%,#fff) 0%,color-mix(in srgb,currentColor 70%,#fff) 38%,currentColor 50%,color-mix(in srgb,currentColor 80%,#000) 72%,color-mix(in srgb,currentColor 55%,#000) 100%)!important}
+#total.lvd .strip i{background-image:linear-gradient(105deg,transparent 38%,rgba(255,255,255,.85) 50%,transparent 62%),linear-gradient(to bottom,rgba(104,99,116,calc(var(--la)*.95)) 0,rgba(84,79,96,calc(var(--la)*.92)) calc(var(--lv) - 12%),transparent calc(var(--lv) + 14%)),linear-gradient(to bottom,color-mix(in srgb,currentColor 45%,#fff) 0%,color-mix(in srgb,currentColor 70%,#fff) 38%,currentColor 50%,color-mix(in srgb,currentColor 80%,#000) 72%,color-mix(in srgb,currentColor 55%,#000) 100%)!important}
+#lvb{display:none!important}
 #unl.off{opacity:0}#unl b{font-weight:800}#unl svg{vertical-align:-2px;margin-right:7px}
 html[data-theme=dark] #unl{color:#f2ad6e}html[data-theme=dark] #unl b{color:#ffd29a}html[data-theme=dark] #unl.done{color:#ffdca8;text-shadow:0 0 14px rgba(255,170,92,.55)}
 .quote.hint{font-style:normal;color:var(--text)}.quote.hint::before{display:none}.quote.hint em{font-style:normal;font-weight:700;color:#6a45e0}html[data-theme=dark] .quote.hint em{color:#bfaaff}
@@ -456,13 +462,26 @@ body.lit.paused .lit-ring,body.lit.paused .lit-amb *,body.lit.paused .lit-amb::b
 .sp .gap{display:inline-block;width:.28em}
 @media (prefers-reduced-motion: reduce){.lit-ring,.lit-amb,.lit-ink{display:none}.lit-pop{animation:none}body.lit.paused #idle button.act.on .live{animation:none;opacity:.6}}
 
+/* v4.8: the running card: the name and today's total on top, the time as big as fits below (.hr: past an hour) */
+#idle button.act .td{display:none}
+body.lit #idle button.act.on{min-height:93px;flex-wrap:wrap;align-content:center;justify-content:flex-start;gap:0 7px;padding:0 16px!important;font-size:.82rem!important}
+body.lit #idle button.act.on::before{width:7px;height:7px}
+body.lit #idle button.act.on .td{display:block;margin-left:auto;font-size:.76rem;font-weight:600;color:color-mix(in srgb,var(--text) 72%,transparent);font-variant-numeric:tabular-nums}
+body.lit #idle button.act.on .live{display:flex;align-items:center;justify-content:flex-start;flex-basis:100%;height:1.15em;line-height:1;margin:0 0 0 -.07em;font-size:2.8rem;color:color-mix(in srgb,var(--c) 38%,#fff)}
+body.lit #idle button.act.on.hr .live{font-size:2.1rem}
+:root:not([data-theme="dark"]) body.lit #idle button.act.on .live{color:color-mix(in srgb,var(--c) 85%,#000)} :root:not([data-theme="dark"]) body.lit #idle #other.on .live{color:color-mix(in srgb,var(--c) 62%,#000)}
+#idle button.act.on .live .u{font-size:.5em;font-weight:700;opacity:.65;height:auto;line-height:1;margin:0 .1em .62em .08em}
+#idle button.act.on .live .gap{width:.12em}
+#idle button.act.on .live .cell{-webkit-mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%);mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%)}
+.lit-amb.add,.lit-amb.other{-webkit-mask-image:linear-gradient(90deg,transparent 45%,#000 95%);mask-image:linear-gradient(90deg,transparent 45%,#000 95%)}
+@media (max-width:350px){body.lit #idle button.act.on{padding:0 11px!important;gap:0 5px;font-size:.76rem!important} body.lit #idle button.act.on .td{font-size:.68rem} body.lit #idle button.act.on.hr .live{font-size:1.8rem}}
+@media (prefers-reduced-motion: reduce){body.lit #idle button.act.on .live{font-size:2.2rem} body.lit #idle button.act.on.hr .live{font-size:1.7rem}}
+.lit-amb.add i{left:0;right:0;opacity:.6}
 /* v4.3: the running timer (and, for Offline and Game, the time it adds) sits on a dark pill with a thin edge in the type's colour */
-#idle button.act.on .live .sp,#idle button.act.on .gain{background:rgba(0,0,0,.42);border-radius:999px;padding:.12em .55em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
-body.lit #idle button.act.on .live{color:color-mix(in srgb,var(--c) 65%,#fff)}
+#idle button.act.on .gain{background:rgba(0,0,0,.42);border-radius:999px;padding:.12em .55em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
 body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 #idle button.act .gain .gd,#idle button.act .gain .sg{position:relative;top:.31em} /* the amount's digits sit in the middle of their pill, level with the timer's */
-:root:not([data-theme="dark"]) #idle button.act.on .live .sp,:root:not([data-theme="dark"]) #idle button.act.on .gain{background:rgba(255,255,255,.75)}
-:root:not([data-theme="dark"]) body.lit #idle button.act.on .live{color:color-mix(in srgb,var(--c) 80%,#000)}
+:root:not([data-theme="dark"]) #idle button.act.on .gain{background:rgba(255,255,255,.75)}
 /* Shows: a sheet over the lower half, so the main number stays in view */
 .trow .mtoggle{padding:10px 13px}
 .shs{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;flex-direction:column;max-width:460px;margin:0 auto;background:var(--sh,#1c1928);border-radius:24px 24px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.5);text-align:left;transition:height .38s cubic-bezier(.2,.9,.3,1)}
@@ -636,7 +655,7 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.7.10">v4.7.10</span>
+<span class="version" aria-label="Version 4.8">v4.8</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -744,7 +763,7 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
       <div><input id="maxH" type="number" min="0" max="99" step="1" inputmode="numeric"><span>hours</span></div>
       <div><input id="maxM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
     </div>
-    <p>Short form spends time. Offline earns it, and Long form earns 3/4 of its time. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray. Above zero it turns violet, and rainbow from +1h. The counter goes back to zero every day at midnight; the day is saved in History.</p>
+    <p>Short form spends time. Offline earns it, and Long form earns 3/4 of its time. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray; above zero it turns violet. In dark mode the number stays white. From +2h everything turns gold. The counter goes back to zero every day at midnight; the day is saved in History.</p>
 
     <label class="sep" for="shGoal">Short form goal</label>
     <div class="hm">
@@ -780,9 +799,10 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
 </main>
 
 <script>
-/* Rainbow levels: level 1 at +1h, then one more every 15 minutes up to level 7 at +2h 30m.
+/* v4.8: the rainbow and its ten levels are gone; only the last one, Gold, is left, at +2h. Gold is drawn by the old levels'
+   code: the line (1), the chrome digits (7), the beams (8), the stars (9) and the halo (10), all in gold. Levels 2 to 6 stay off.
    LV(n) says whether level n is reached; LVM(n) is its 0..1 mix, which fades over 0.8s. */
-window.LV=n=>(window.__disp||0)>=3600+(n-1)*1200;
+window.LV=n=>(window.__disp||0)>=7200&&(n===1||n>=7);
 window.LVM=n=>(window.__lvm||[])[n]||0;
 (function(){
   const KEY='timebank:v1', THEME='timebank:theme';
@@ -1368,7 +1388,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function opStep(now){ const r=(opLast?now-opLast:16)/450; opLast=now; let mv=false; for(const k in opTg){ const d=opTg[k]-op[k]; if(Math.abs(d)<=r) op[k]=opTg[k]; else { op[k]+=Math.sign(d)*r; mv=true; } } opApply(); if(mv) opRaf=requestAnimationFrame(opStep); else { opRaf=0; opLast=0; } }
   // Drawn with every frame of the main number, so both roll, bounce and land together.
   function sky(seg){
-    const raw=Math.floor(offMs()/1000+.5), rb=window.__rb; let c=raw, sg=null, amt=0;
+    const raw=Math.floor(offMs()/1000+.5), rb=window.__roc; let c=raw, sg=null, amt=0;
     if(seg&&rb&&animating){ if(!ocR||ocR.to!==raw){ ocR={from:ocShown,to:raw,sun:ocSun}; ocHit=false; }
       const D=ocR.to-ocR.from, b=D&&rb.tb>0?.48*Math.exp(-3.2*rb.tb)*Math.sin(3*Math.PI*rb.tb)*Math.sign(D):0; ocShown=ocR.from+D*rb.e; ocSun=ocR.sun+(ocR.to-ocR.sun)*rb.e; c=ocShown+b; if(D) sg={A0:ocR.from,A1:ocR.to};
       if(D&&rb.acc){ const y=rb.tb>0&&rb.tb<1?(b*.32).toFixed(3)+'em':''; for(const el of ocn.children) if(el!==O.sO.el) el.style.translate=y?'0 '+y:''; amt=rb.tb>0?Math.exp(-4.5*rb.tb)*(1-rb.tb):Math.min(1,Math.pow(rb.e,.32)*1.1); if(D>0&&(!sunny||sunPour&&ocStT)) skyDrops(rb.sun?1:amt,rb.tb>0&&!rb.sun);
@@ -1392,7 +1412,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   // Which new-day animation plays depends on how yesterday ended.
   const ndSnd=(n,r)=>{ if(actx&&actx.state==='running') window.__playSound(n,r); }; // while sound is still locked these are dropped, so they can't all arrive at the first tap
   let NV=6, ndGold=false; function ndPick(d){ const m=-Math.trunc(d.total/1000)/60, goal=(d.off||0)/60000>=state.goalMin;
-    ndGold=!d.imp&&m>0&&(m>=240||[7,30,100].includes(state.streak.cur)); // Gold day or a streak milestone
+    ndGold=!d.imp&&m>0&&(m>=120||[7,30,100].includes(state.streak.cur)); // Gold day or a streak milestone
     NV=d.imp?3:m>0?(ndGold||goal?5:1):m===0?6:m>-30?3:2; }
   let skyKeep=null, ndOn=0, ndWin=[0,300], ndHeld=null;
   const ndEnd=()=>{ ndOn=0; ocSunAt=-1; ocR=null; const m=ndHeld, to=Math.trunc(state.total/1000); ndHeld=null; if(m&&to&&!animating){ shareFrom=null; animate(0,to,m); } else if(!animating) render(); };
@@ -1587,6 +1607,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const over=c>state.maxMin*60, mx=(a,b2,t)=>'color-mix(in oklab, '+b2+' '+(t*100).toFixed(1)+'%, '+a+')';
     // Zero is a soft neutral. Earning blends to violet by +59m 59s; spending goes orange at half the limit, then pink-red.
     totalEl.style.color=(over?'#8a908d':c<0?mx('var(--c-z)','var(--c-earn)',b):(r<.5?mx('var(--c-z)','var(--c-mid)',r*2):mx('var(--c-mid)','var(--c-spend)',(r-.5)*2)));
+    if(document.documentElement.dataset.theme==='dark') totalEl.style.color='#f4f1fb'; // the number is white; a change still tints it while it rolls in
     blueEl.style.opacity=b;
     setRainbow(c<=RAINBOW_AT);
   }
@@ -1594,7 +1615,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   /* Rainbow: at -1h 00m 00s or lower, the number and its box turn into a rainbow (red to violet,
      left to right) that keeps flowing sideways. It fades in and out over RB_FADE ms.
      The h/m/s letters stay gray so they stay easy to read. */
-  const RAINBOW_AT=-3600, RB_SPEED=60, RB_SPAN=300, RB_FADE=600; // speed: degrees of hue per second
+  const RAINBOW_AT=-7200, RB_SPEED=60, RB_SPAN=300, RB_FADE=600; // speed: degrees of hue per second
   const rbParts=[signD,hT.el,hO.el,mT.el,mO.el,sT.el,sO.el];
   /* v4.7.4: the change waits under the number, where the quote is, and hands its time over in up to 15 pieces that leave faster and
      faster. Earned time flies up into the number, spent time drops out of it. Each piece moves the number by exactly its own size.
@@ -1708,7 +1729,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(sp.fall){ const e=v*v*v, a=cx+o.tx; X=a+(qx-a)*e+o.ox*Math.sin(Math.PI*v)*.4; Y=yN+.5*f+(yT+.03*f-yN-.5*f)*e; k=2-.6*e; op=S(v,0,.06)*(1-S(v,.9,1)); rot=o.ox/w*70*v; }
       else if(up){ const e=v*v*(1.6-.6*v); X=qx+(sky[0]-qx)*e+(sp.sun?(sky[0]<cx?-1:1)*w*(.2+.12*Math.sin(o.i*1.9)):o.ox*2)*Math.sin(Math.PI*v); Y=yT+(sky[1]-yT)*e; k=1.75-.95*e; op=S(v,0,.16)*(1-S(v,.85,1)); }
       else { const c=Math.min(1,v/.36), b=Math.max(0,(v-.3)/.7), e=b*b*(1.7-.7*b), x1=qx+sp.w*.5+f*(.16+.26*(1-(1-c)*(1-c))), y1=qy+f*(.12*Math.sin(Math.PI*c)-.1+.12*c); // tips off the end of the change, then swoops up
-        X=x1+(cx+o.tx-x1)*e+Math.sin(Math.PI*b)*w*(.1+.08*Math.sin(o.i*1.9)); Y=y1+(yN+.22*f-y1)*e; k=1.75-.75*e; op=S(v,0,.06); rot=18*c*(1-e)*(o.i%2?1:.6); }
+        X=x1+(cx+o.tx-x1)*e+Math.sin(Math.PI*b)*w*(.1+.08*Math.sin(o.i*1.9)); Y=y1+(yN+.22*f-y1)*e; k=(1.75-.75*e)*Math.min(1,.62*f/o.d.offsetWidth); op=S(v,0,.06); rot=18*c*(1-e)*(o.i%2?1:.6); }
       o.X=X; o.Y=Y; o.v=v;
       o.d.style.transform=`translate(${(X-o.d.offsetWidth/2).toFixed(1)}px,${(Y-o.d.offsetHeight/2).toFixed(1)}px) scale(${k.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`; o.d.style.opacity=op.toFixed(2); return true; });
     fxDraw(ms,f,qy,Math.round(sky?Math.min(y0-f*1.3,sky[1]-f*.6):y0-f*1.3),box);
@@ -1792,14 +1813,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const r=totalEl.getBoundingClientRect(), ring=document.createElement('div'); ring.className='burst';
     const m='linear-gradient(#000 0 0) padding-box exclude,linear-gradient(#000 0 0)';
     Object.assign(ring.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px',border:'4px solid transparent',
-      background:'linear-gradient(90deg,hsl(0 90% 60%),hsl(60 90% 55%),hsl(120 80% 50%),hsl(200 90% 55%),hsl(270 85% 65%)) border-box',WebkitMask:m,mask:m});
+      background:'linear-gradient(90deg,#c98a1f,#ffe08a,#e9b335,#fff0b8,#c98a1f) border-box',WebkitMask:m,mask:m});
     document.body.appendChild(ring);
     ring.animate([{transform:'scale(1)',opacity:1},{transform:'scale(1.45)',opacity:0}],{duration:900,easing:'ease-out'}).onfinish=()=>ring.remove();
     totalEl.animate([{transform:'scale(1)'},{transform:'scale(1.12)',offset:.3},{transform:'scale(1)'}],{duration:650,easing:'ease-out'});
     const cx=r.left+r.width/2, cy=r.top+r.height/2, N=22;
     for(let i=0;i<N;i++){
       const p=document.createElement('div'); p.className='spark'; const a=i/N*Math.PI*2+Math.random()*.3, d=90+Math.random()*90;
-      p.style.left=cx+'px'; p.style.top=cy+'px'; p.style.background='hsl('+Math.round(i/N*360)+' 90% 60%)'; document.body.appendChild(p);
+      p.style.left=cx+'px'; p.style.top=cy+'px'; p.style.background='hsl('+(38+i%4*4)+' 92% '+(58+i%3*10)+'%)'; document.body.appendChild(p);
       p.animate([{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:'translate(calc(-50% + '+Math.cos(a)*d+'px),calc(-50% + '+Math.sin(a)*d*.6+'px)) scale(.3)',opacity:0}],
         {duration:900+Math.random()*300,easing:'cubic-bezier(.2,.7,.3,1)'}).onfinish=()=>p.remove();
     }
@@ -2188,7 +2209,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     // after a switch the old timer's stop sound is still playing, so the new start sound waits a moment instead of landing on top of it
     if(switched) setTimeout(()=>play(spendSnd('start',mode)),380); else play(spendSnd('start',mode));
     render(); if(window.__litWake) window.__litWake(); }
-  window.__tbRun=()=>state.run; window.__tbHeld=()=>state.held; let heldResume=false;
+  window.__tbUsed=m=>state.used[m]||0; window.__tbRun=()=>state.run; window.__tbHeld=()=>state.held; let heldResume=false;
 
   function stop(){
     checkDay();
@@ -2238,7 +2259,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     clearTimeout(shineOff); shineOff=setTimeout(()=>totalEl.classList.remove('shine'),1800); }
   function animate(from,to,mode,forceDur,strain){
     if(ndOn&&mode!=='newday'){ ndHeld=mode; render(); return; } // a change made while the new day plays rolls in once it is over
-    const over=skyOver, off3=Math.round(spOff/1000); skyOver=spOff=0; if(mode!=='newday') skyStop(); window.__rb=null;
+    const over=skyOver, off3=Math.round(spOff/1000); skyOver=spOff=0; if(mode!=='newday') skyStop(); window.__roc=null;
     /* An Undo, a Delete or an edit can move the number the opposite way from its type (Short form giving time back). Then it keeps
        the type's colour (except that time taken away is always red, and Short form giving time back is violet, like earned time), but not its sounds and effects, which say the time is being spent or earned: it gets the plain ones. */
     const back=mode==='add'?to<from:(mode==='sub'||mode==='other'||mode==='game')&&to>from, sMode=back?'back':mode;
@@ -2292,7 +2313,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       const seg=strain?{A0:Math.abs(to),A1:Math.abs(to)+60}:!crosses?{A0:Math.abs(from),A1:Math.abs(to)}
         :(Math.sign(base)===Math.sign(from)&&base!==0)?{A0:Math.abs(from),A1:0}:{A0:0,A1:Math.abs(to)};
       { const k=Math.max(0,Math.min(1,e)), sb=strain&&sunny?Math.min(1,Math.max(0,(now-t0-sunFull()+150)/BOUNCE)):0; // the Offline counter doesn't step with the pieces, it rolls on without a pause
-        window.__rb={e:spOn&&!strain?Math.pow(Math.min(1,Math.max(0,(now-t0-150)/(dur-150))),2):k,tb:sb||tb,sun:sb>0,acc}; } // the Offline counter above rolls in step
+        window.__roc={e:spOn&&!strain?Math.pow(Math.min(1,Math.max(0,(now-t0-150)/(dur-150))),2):k,tb:sb||tb,sun:sb>0,acc}; } // the Offline counter above rolls in step
       paint(cur,seg,base); setRemaining(base*1000);
       // Color lean: while rolling, the color leans toward pink-red (spending) or violet (earning), more as it
       // speeds up, strongest at impact, then eases back to the real color during the bounce.
@@ -2466,7 +2487,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const QUOTES={
     start:['A fresh day. Spend it on purpose.','New day, empty bank. Fill it with something good.','Nothing spent yet. Nice and quiet.','Today is wide open.','Start with something you will remember.','The feed can wait. Coffee first.','Zero on the clock, all of it yours.','Every day starts even.'],
     earn:['Every minute here is one you chose.','Look at you, banking time.','Time well spent, saved.','Keep stacking those minutes.','Your attention is paying off.','This is what a good day looks like.','Future you is taking notes.','Small wins add up.','Ahead, and it shows.','The bank is happy to see you.','Slow minutes, strong balance.','You picked the good stuff today.','That focus looks good on you.','Little by little, a lot.','Your minutes are in good hands.','Nicely done. Carry on.'],
-    rainbow:['Rainbow mode. Your future self says thanks.','Look at those colors. You earned them.','An hour in the bank. Treat yourself to a walk.','Okay, you are on a roll.','Pure focus, in full color.','Somewhere, a feed is very lonely. Good.','You make this look easy.','Bright day, bright counter.'],
+    hour:['An hour in the bank. Treat yourself to a walk.','Okay, you are on a roll.','Over an hour ahead. Your future self says thanks.','Somewhere, a feed is very lonely. Good.','You make this look easy.','A whole hour, and you chose all of it.','Gold is at two hours. No rush.','Pure focus, and it shows.'],
+    gold:['Two hours up. This is the good stuff.','Gold. You earned every minute of it.','Your future self is framing this one.','Solid gold focus.','The feed never stood a chance.','A golden day, and you made it.','Two hours richer. Enjoy it.','This is what treasure looks like.'],
     red:['Short form is fine in small doses. Like hot sauce.','A little scroll never hurt. A lot might.','Quick check: still enjoying it?','One more video, or one good chapter?','Your thumb deserves a break.','The algorithm will survive without you.','Easy to earn back. A walk works wonders.','Nothing a little Long form can not fix.','Not a bad day, just an unfinished one.','One good show would even this out.','A few pages could turn this around.','Small detour. The way back is short.','You noticed. That’s the hard part.','Swap the next scroll for a song.','Look out a window for a minute.','The bank is open for deposits.'],
     screws:['The counter is coming apart. Maybe a walk?','Screws are popping. Time for a breather.','Even the counter needs a break.','Hold it together. Go outside for a bit.','That was a lot of scrolling. Stretch?','Something is loose. Probably the feed.','A few screws short of a good day. Fixable.','Put it down, look up, breathe.'],
     over:['Phone down. The internet will still be there later.','Past the limit. The rest of today is yours.','That is the limit. Go do something real.','The feed is endless. Your day is not.','Limit reached. Time for literally anything else.','Okay, that is enough for one day.','Close the app, open a window.','Tomorrow is a fresh start. Tonight, rest.'] };
@@ -2481,10 +2503,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       afternoon:['Afternoon well spent.','Halfway through the day and banking time.','Keep the afternoon rolling.','Steady gains. Love it.'],
       evening:['Ending the day ahead. Perfect.','Evening, and still in the green.','A good day, banked.','Wind down. You earned it.'],
       night:['Ahead at bedtime. Sleep well.','Banked and done. Good night.','Save some energy for tomorrow.','Late, but on the right side.']},
-    rainbow:{morning:['Rainbow before noon? Show-off.','A colorful morning.','You’re on fire today.','Rainbow already. The day’s young.'],
-      afternoon:['Afternoon in full color.','The rainbow keeps on going.','Peak focus. Peak colors.','A bright afternoon.'],
-      evening:['A rainbow sunset.','A full day of good choices.','Glowing all evening.','Colors to end the day.'],
-      night:['Rainbow at midnight. Now go to bed, champion.','A colorful day. Rest up.','Even the rainbow needs sleep.','Bright day. Dark room. Sleep.']},
+    hour:{morning:['An hour up before noon? Show-off.','What a morning.','You’re on fire today.','Already an hour. The day’s young.'],
+      afternoon:['An hour ahead this afternoon.','Still climbing. Keep going.','Peak focus.','A bright afternoon.'],
+      evening:['An hour ahead tonight. Lovely.','A full day of good choices.','Ahead all evening.','A strong way to end the day.'],
+      night:['An hour up at midnight. Now go to bed, champion.','A good day. Rest up.','Even good days need sleep.','Bright day. Dark room. Sleep.']},
+    gold:{morning:['Gold before noon? Show-off.','A golden morning.','Struck gold early today.','Gold already. The day’s young.'],
+      afternoon:['Golden afternoon.','Still shining this afternoon.','Gold, and hours to enjoy it.','The afternoon looks good on you.'],
+      evening:['The real golden hour.','Ending the day in gold.','Glowing all evening.','A golden sunset.'],
+      night:['Gold at midnight. Now go to bed, champion.','A golden day. Rest up.','Even gold needs sleep.','Golden day. Dark room. Sleep.']},
     red:{morning:['Early scroll. Plenty of day left to earn it back.','A slow start. Lots of morning left.','Breakfast and a book?','Easy fix: go do one good thing.'],
       afternoon:['Afternoon slump? Try a short walk.','Plenty of time to turn it around.','A chapter or a walk would even it out.','The afternoon is still yours.'],
       evening:['A walk after dinner would fix this nicely.','Evening reset: phone down, lights low.','Close it out with something you love.','Still time to finish strong.'],
@@ -2522,12 +2548,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         if(!reduceMotion()&&!sp) quoteEl.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'}); } return; }
     if(quoteEl.classList.contains('hint')){ quoteEl.classList.remove('hint'); quoteKey=''; }
     const t=state.total, lim=state.maxMin*60000, run=state.run&&state.run.mode, part=dayPart(), last=state.hist[state.hist.length-1];
-    const base=t>=lim?'over':t>=3600e3?'screws':t>0?'red':t<=-3600e3?'rainbow':t<0?'earn':'start';
+    const base=t>=lim?'over':t>=3600e3?'screws':t>0?'red':t<=-7200e3?'gold':t<=-3600e3?'hour':t<0?'earn':'start';
     // Most specific first: a timer running, nearly at the limit, a streak milestone, a Day pass, a fresh start after a day below zero.
     let cat=run==='add'&&part==='night'?'lateScroll':run==='add'?'runShort':run==='sub'?'runLong':run==='other'?'runOff':run==='game'?'runGame'
       :base!=='over'&&t>0&&lim-t<=30*60000?'near'
       :(base==='start'||base==='earn')&&MILESTONE[state.streak.cur]?'streak'
-      :(base==='earn'||base==='rainbow')&&state.passDay===state.day?'pass'
+      :(base==='earn'||base==='hour'||base==='gold')&&state.passDay===state.day?'pass'
       :base==='start'&&last&&last.t>0?'fresh':base;
     // One line per situation: each timer you start gets its own, and reopening the app keeps the one you had.
     const k=state.day+cat+part+(run?state.run.start:''); if(k===quoteKey) return; quoteKey=k;
@@ -2548,7 +2574,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const unlEl=$('unl'); let unlWas='';
   const LOCK=open=>'<svg width="11" height="14" viewBox="0 0 11 14" aria-hidden="true"><path d="'+(open?'M3 6.5V4a2.5 2.5 0 0 1 5-.6':'M3 6.5V4.5a2.5 2.5 0 0 1 5 0v2')+'" fill="none" stroke="currentColor" stroke-width="1.5"/><rect x="1" y="6.5" width="9" height="7" rx="1.8" fill="currentColor"/></svg>';
   function renderUnlock(){ const r=state.run, on=r&&r.mode==='other'&&locked()&&(state.stored>=1000||liveTotal()<=-SKY_CAP);
-    if(!on){ if(unlWas){ unlWas=''; unlEl.hidden=true; } return; }
+    if(!on){ if(!r||!liveTotal){ if(unlWas){ unlWas=''; unlEl.hidden=true; } return; }
+      const v=-liveTotal(), keep=locked()&&r.mode!=='add', L=v, now='land '+r.mode, sec=Math.trunc(L/1000);
+      const st=keep&&v-SKY_CAP>=1000, h=st?'<b>'+fmtSec((state.stored+v-SKY_CAP)/1000)+'</b> stored if you stop now':'<b>'+(sec<0?'−':'')+fmtSec(Math.abs(sec))+'</b> if you stop now';
+      if(unlEl.dataset.h!==h){ unlEl.dataset.h=h; unlEl.innerHTML=h; } unlEl.classList.remove('done'); unlEl.style.setProperty('--lc',SPC(r.mode)); unlEl.classList.add('land'); unlEl.classList.toggle('off',animating);
+      if(unlWas!==now){ unlWas=now; unlEl.hidden=false; if(!reduceMotion()) unlEl.animate([{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'}); } return; }
+    unlEl.classList.remove('land');
     const left=Math.max(0,Math.ceil((state.goalMin*60000-offMs()-runMs(r))/1000)), now=left?'go':'done', gets=state.stored>=1000?'get your '+fmtSec(state.stored/1000):'go past 1h';
     const h=LOCK(!left)+(left?'<b>'+fmtSec(left)+'</b> left to unlock':'<b>Unlocked!</b> Stop to '+gets);
     if(unlEl.dataset.h!==h){ unlEl.dataset.h=h; unlEl.innerHTML=h; }
@@ -2557,6 +2588,28 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!left&&live){ play('secIn'); $('passMsg').textContent='Unlocked. Stop the timer to '+gets+'.'; }
     if(!reduceMotion()) unlEl.animate(!left&&live?[{transform:'none'},{transform:'scale(1.12)',offset:.35},{transform:'none'}]:[{opacity:0,transform:'translateY(4px)'},{opacity:1,transform:'none'}],{duration:500,easing:'ease-out'}); }
   setInterval(renderUnlock,200);
+  // 3: the number feels the running timer. Short form drains its color from the top and cracks it; the others fill it with light.
+  let lvOn=false, lvD=-1, lvK='', lvP=0, lvM='', lvC=null, lvT=0, lvSeg=[];
+  { let sd=77; const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+    // cracks: jagged lines from the edges into the digits, with side branches; at = when each one starts to grow (0 to 1)
+    const walk=(x,y,a,len,at,w)=>{ const p=[[x,y]]; let L=0; while(L<len){ const st=.05+R()*.08; a+=(R()-.5)*1.3; x+=Math.cos(a)*st; y+=Math.sin(a)*st; L+=st; p.push([x,y]); if(w>.7&&R()<.32) walk(x,y,a+(R()<.5?-1:1)*(.6+R()*.6),len*(.25+R()*.25),at+.12*L/len+.05,w*.6); } lvSeg.push({p,at,w}); };
+    // six digits, four cracks each, in digit-sized units; the digits take turns so the cracks spread over the whole number
+    for(let g=0;g<6;g++){ const S=[[.18+R()*.2,0,1.3+R()*.5],[.6+R()*.25,1,-1.9+R()*.6],[1,.2+R()*.25,2.8+R()*.5],[0,.6+R()*.25,-.4+R()*.6]]; for(let c=0;c<4;c++){ const q=S[(c+g)%4], n0=lvSeg.length; walk(q[0],q[1],q[2],.55+R()*.3,.02+(c*6+[0,3,1,4,2,5][g])/24*.78,1); for(let i=n0;i<lvSeg.length;i++) lvSeg[i].g=g; } } }
+  function lvFrame(now){ const dt=Math.min(100,now-lvT); lvT=now; const r=state.run; lvOn=!!r||lvP>0; if(lvOn) requestAnimationFrame(lvFrame); window.__lvOn=!!lvM;
+    const goal=r&&!animating?Math.pow(Math.min(1,runMs(r)/(r.mode==='add'?1800000:3600000)),.6):0; if(r&&!animating) lvM=r.mode;
+    if(goal===0&&lvP<.004){ lvP=0; lvD=-1; window.__lvOn=false; if(lvC){ lvC.remove(); lvC=null; } if(lvM){ lvM=''; totalEl.classList.remove('lvd','lvf'); } return; }
+    lvP+=(goal-lvP)*(1-Math.exp(-dt/(goal?250:130))); const dark=document.documentElement.dataset.theme==='dark', gold=(window.__disp||0)>=7200, key=[lvM,dark,gold,totalEl.offsetWidth,totalEl.offsetLeft,totalEl.style.fontSize].join();
+    if(Math.abs(lvP-lvD)<.0012&&key===lvK) return; lvD=lvP; lvK=key; // over minutes this moves very little: don't repaint the digits for nothing
+    const bad=lvM==='add'; totalEl.classList.toggle('lvd',bad); totalEl.classList.toggle('lvf',!bad); if(lvM){ const c3=[1,3,5].map(i=>parseInt(SPC(lvM).slice(i,i+2),16)); totalEl.style.setProperty('--lfc',c3.join()); totalEl.style.setProperty('--lfh',c3.map(v=>Math.round(v+(255-v)*.45)).join()); } totalEl.style.setProperty('--lv',(22+lvP*62).toFixed(2)+'%'); totalEl.style.setProperty('--la',Math.min(1,lvP*4).toFixed(3));
+    if(!bad){ if(lvC){ lvC.remove(); lvC=null; } return; }
+    const f=parseFloat(totalEl.style.fontSize)||100, d=Math.min(2,devicePixelRatio||1), W=totalEl.offsetWidth, H=f*.72, y0=totalEl.offsetTop+sO.el.offsetTop+sO.el.offsetHeight/2+.355*f-H, box=totalEl.parentElement;
+    if(!lvC){ lvC=document.createElement('canvas'); lvC.className='lvc'; lvC.setAttribute('aria-hidden','true'); box.append(lvC); }
+    const cw=Math.round(W*d), ch=Math.round(H*d); if(lvC.width!==cw||lvC.height!==ch){ lvC.width=cw; lvC.height=ch; lvC.style.width=W+'px'; lvC.style.height=H+'px'; }
+    lvC.style.transform='translate('+totalEl.offsetLeft+'px,'+y0.toFixed(1)+'px)'; const g=lvC.getContext('2d'), D=[...totalEl.getElementsByClassName(sO.el.classList[0])].filter(e=>e.offsetWidth>f*.2&&!e.classList.contains('sign')); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,W,H); g.lineJoin=g.lineCap='round';
+    for(const q of lvSeg){ const D0=D[q.g]; if(!D0) continue; const ow=D0.offsetWidth, fs=Math.min(1,ow/(f*.62)), ox=D0.offsetLeft, oh=H*Math.min(1,fs+.12), oy=H-oh, sx=ow, u=Math.max(0,Math.min(1,(lvP-q.at*.95)/.22)); if(!u) continue; const n=q.p.length-1, e=u*n; g.beginPath(); g.moveTo(ox+q.p[0][0]*sx,oy+q.p[0][1]*oh);
+      for(let i=1;i<=n&&i-1<e;i++){ const k=Math.min(1,e-i+1), a=q.p[i-1], b=q.p[i]; const X=Math.max(.02,Math.min(.98,a[0]+(b[0]-a[0])*k)); g.lineTo(ox+X*sx,oy+(a[1]+(b[1]-a[1])*k)*oh); }
+      g.strokeStyle=dark?(gold?'#251b06':'#13111c'):gold?'#f7e8c0':'#f3f1f8'; g.lineWidth=f*.03*q.w*(.5+.7*lvP); g.stroke(); } }
+  setInterval(()=>{ if(!lvOn&&state.run){ lvOn=true; lvT=performance.now(); requestAnimationFrame(lvFrame); } },200);
   setInterval(renderQuote,60000); // the part of the day can change while nothing else happens
   const FLAME='<svg class="fl" width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><defs><linearGradient id="flg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e0436e"/><stop offset=".55" stop-color="#ff922b"/><stop offset="1" stop-color="#ffd43b"/></linearGradient></defs><path d="M7 .5c.6 2.6 3 4 4.6 6.4 1.9 2.9.9 7.6-4.6 8.6-5.5-1-6.5-5.7-4.6-8.6.8-1.2 1.7-1.8 2.2-3 .5 1.3.2 2.4.9 3C6.7 5.6 6.2 3 7 .5z" fill="url(#flg)"/></svg>';
   const TICKET=(s=16)=>'<svg width="'+s+'" height="'+Math.round(s*.72)+'" viewBox="0 0 22 16" aria-hidden="true"><defs><linearGradient id="tkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#a48cf7"/><stop offset="1" stop-color="#6a45e0"/></linearGradient></defs><path d="M3 1h16a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4V3a2 2 0 0 1 2-2z" fill="url(#tkg)"/><path d="M15 3.5v9" stroke="#fff" stroke-opacity=".7" stroke-width="1.2" stroke-dasharray="1.6 1.4"/><path d="M8 5.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L5.1 7.3l2-.3z" fill="#fff"/></svg>';
@@ -3065,7 +3118,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       +'background:linear-gradient(90deg,hsl('+h(0)+' 95% 72%),hsl('+h(.35)+' 95% 72%),hsl('+h(.7)+' 95% 72%));-webkit-background-clip:text;background-clip:text;color:transparent;'
       +'filter:drop-shadow(0 2px 0 rgba(0,0,0,.55)) drop-shadow(0 0 14px rgba(0,0,0,.7)) drop-shadow(0 0 8px hsla('+h(.3)+',90%,65%,.9))';
     main.appendChild(el);
-    const dx=px-cx, dy=py-cy;
+    const dx=0, dy=br.height*.55;
     el.animate([{opacity:0,transform:'translate(-50%,-50%) scale(1.5)',filter:el.style.filter+' brightness(3)'},
       {opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:el.style.filter+' brightness(2)',offset:.12},
       {opacity:1,transform:'translate(-50%,-50%) scale(1)',filter:el.style.filter+' brightness(1)',offset:.45},
@@ -3078,7 +3131,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function step(now){
     const t=now/1000, rb=window.__rb||{on:false,mix:0}, m=rb.mix;
     // the level counter
-    const d=window.__disp||0, lv=rb.on?Math.min(10,Math.floor((d-3600)/1200)+1):0, hue=k=>Math.round(window.__rbHueAt(k));
+    const d=window.__disp||0, lv=rb.on?10:0, hue=k=>Math.round(window.__rbHueAt(k));
     bd.style.opacity=m;
     if(!lv){ if(A){ bd.innerHTML=''; A=null; } return m>0; }
     if(!A){ bd.innerHTML='<div class="lvp" style="display:inline-flex;align-items:center;gap:8px;margin-top:8px;padding:4px 12px 4px 6px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid transparent;position:relative" role="img">'
@@ -3125,7 +3178,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   (window.__wakers||(window.__wakers=[])).push(()=>{ if(sleeping){ sleeping=false; requestAnimationFrame(frame); } });
   function step(now){
     const dt=Math.min(.05,(now-(last||now))/1000); last=now; const t=now/1000;
-    const target=(window.LVM?window.LVM(7):0)*(window.__fx?0:1);
+    const target=(window.LVM?window.LVM(7):0)*(window.__fx||window.__lvOn?0:1); // (a running timer cracks or fills the plain digits)
     s7+=(target-s7)*Math.min(1,dt*5); if(s7<.002) s7=0;
     const digs=[...box.children].filter(e=>e.classList&&e.classList.contains('digit'));
     if(!s7){ if(shown){ digs.forEach(el=>{ if(el.firstElementChild) el.firstElementChild.style.opacity=''; }); G.forEach(g=>g.style.display='none'); shown=false; } if(target>0) return true; last=0; return false; }
@@ -3257,7 +3310,10 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
     if(is){ const t=fmt(Math.floor(runMs(H)/1000)), hd=b.querySelector('.hold'); if(hd.dataset.t!==t){ hd.dataset.t=t; hd.innerHTML='<svg viewBox="0 0 12 12" width=".8em" height=".8em" aria-hidden="true"><rect x="2.5" y="2" width="2.6" height="8" rx=".8" fill="currentColor"/><rect x="6.9" y="2" width="2.6" height="8" rx=".8" fill="currentColor"/></svg> '+t; } b.setAttribute('aria-label',NAMES[m]+' timer set aside, paused at '+fmt(Math.floor(runMs(H)/1000))+'. Tap to resume it.'); } }
   idle.classList.toggle('g4',on==='game'||hm==='game');
   let busy=!cols(ids.indexOf(on),now,ids.indexOf(hm));
-  if(on){ const b=btn(on); lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
+  if(on){ const b=btn(on), ran=runMs(r); b.classList.toggle('hr',ran>=3599e3); // (the hour rolls in during the second before it)
+    { let td=b.querySelector('.td'); if(!td){ td=document.createElement('span'); td.className='td'; td.setAttribute('aria-hidden','true'); b.insertBefore(td,b.querySelector('.live')); }
+      const t=Math.floor((window.__tbUsed(on)+ran)/60000), x=(t>=60?Math.floor(t/60)+'h '+String(t%60).padStart(2,'0')+'m':t+'m')+' today'; if(td.textContent!==x) td.textContent=x; }
+    lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
       // beside the timer, the two centred together, so the button stays the same size as the others
       const lv=b.querySelector('.live'); lv.style.fontSize=''; let sp=lv.firstElementChild||lv, gw=g.offsetWidth, tw=sp.offsetWidth; const gap=5, room=b.clientWidth-16;
       if(tw+gap+gw>room){ const k=Math.max(.7,(room-gap-gw)/tw); lv.style.fontSize=(1.3*k).toFixed(3)+'rem'; tw=sp.offsetWidth; } // a long time: the timer gets a little smaller so both fit
@@ -3673,7 +3729,7 @@ window.__addSound('rb_star',()=>{ const o=N(.9); bell(o,0,2637,.035,5); bell(o,.
 window.__addSound('rb_sky',()=>{ const o=N(3); noise(o,0,2.8,.05,x=>Math.pow(Math.sin(Math.PI*x),2),.04); for(const f of [392,587,880]) tone(o,.2,2.6,f,{vol:.022,dec:1.1,att:.9}); return o; });
 const play=(name,lv,rate)=>window.__playSound('rb_'+name,rate);
 window.__levelUp=lv=>play('lv'+lv);
-window.__rbStart=()=>{ play('lv1'); return true; };
+window.__rbStart=()=>{ play('lv10'); return true; };
 // effect sounds: only during a roll and for a few seconds after, so a resting app stays quiet
 let lastRoll=-99; const awake=()=>performance.now()/1000-lastRoll<8;
 setInterval(()=>{ if(window.__fx) lastRoll=performance.now()/1000; },100);
@@ -3710,7 +3766,7 @@ const c=document.createElement('canvas'); c.setAttribute('aria-hidden','true'); 
 const pc=document.createElement('canvas'); pc.setAttribute('aria-hidden','true'); pc.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:-1'; document.body.appendChild(pc); const pg=pc.getContext('2d'); let pN=0;
 // Gold (10): everything that takes the rainbow's colours (the line, the level counter, the aurora) slides to gold
 const rawHue=window.__rbHueAt, LVM=n=>window.LVM?window.LVM(n):0;
-window.__rbHueAt=f=>{ const h=rawHue(f), k=LVM(10); if(k<=0) return h; const gd=40+9*Math.sin(f*6.283+performance.now()/900); let d=((gd-h)%360+540)%360-180; return (h+d*k+360)%360; };
+window.__rbHueAt=f=>{ const h=rawHue(f), k=1; const gd=40+9*Math.sin(f*6.283+performance.now()/900); let d=((gd-h)%360+540)%360-180; return (h+d*k+360)%360; };
 const keepHue=f=>window.__rbHueAt(f); // at Gold the beams and stars go gold too
 // text stays readable over the effects
 const st=document.createElement('style'); st.textContent=`
