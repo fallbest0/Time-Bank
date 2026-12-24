@@ -477,6 +477,14 @@ body.lit #idle button.act.on.hr .live{font-size:2.1rem}
 @media (max-width:350px){body.lit #idle button.act.on{padding:0 11px!important;gap:0 5px;font-size:.76rem!important} body.lit #idle button.act.on .td{font-size:.68rem} body.lit #idle button.act.on.hr .live{font-size:1.8rem}}
 @media (prefers-reduced-motion: reduce){body.lit #idle button.act.on .live{font-size:2.2rem} body.lit #idle button.act.on.hr .live{font-size:1.7rem}}
 .lit-amb.add i{left:0;right:0;opacity:.6}
+/* v4.8.2: paused: two bars beside the time */
+#idle button.act .pz{display:none}
+body.lit.paused #idle button.act.on .pz{display:flex;gap:.36em;position:absolute;right:16px;bottom:23px;font-size:20px;pointer-events:none;color:color-mix(in srgb,var(--text) 82%,var(--c));animation:pzin .35s cubic-bezier(.34,1.6,.64,1) both}
+body.lit.paused #idle button.act.on.hr .pz{bottom:21px;font-size:18px}
+#idle button.act .pz i{width:.42em;height:1.5em;border-radius:.14em;background:currentColor}
+@keyframes pzin{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@media (max-width:350px){body.lit.paused #idle button.act.on .pz,body.lit.paused #idle button.act.on.hr .pz{right:11px;font-size:17px}}
+@media (prefers-reduced-motion: reduce){body.lit.paused #idle button.act.on .pz{animation:none;bottom:19px;font-size:18px}}
 /* v4.3: the running timer (and, for Offline and Game, the time it adds) sits on a dark pill with a thin edge in the type's colour */
 #idle button.act.on .gain{background:rgba(0,0,0,.42);border-radius:999px;padding:.12em .55em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
 body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
@@ -655,7 +663,7 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.8.1">v4.8.1</span>
+<span class="version" aria-label="Version 4.8.2">v4.8.2</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1825,6 +1833,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
 
   function setBar(c){
+    { // v4.8.2: above zero the line is violet, brighter up to +1h; at +2h gold takes over
+      const up=Math.max(0,-c), k=up>=1&&up<7200?.35*Math.min(1,up/60)+.65*Math.min(1,up/3600):0, v=k.toFixed(2), b=$('bar');
+      if(b._up!==v){ b._up=v; b.style.background=coverEl.style.background=k?'color-mix(in srgb,#9775fa '+Math.round(k*100)+'%,var(--line))':''; b.style.boxShadow=k?'0 0 '+(4+8*k).toFixed(1)+'px rgba(151,117,250,'+(.8*k).toFixed(2)+')':''; } }
     // Below zero the bar stays empty.
     const frac=Math.max(0,c)/(state.maxMin*60);
     setSt(coverEl,'width',(100-Math.min(100,frac*100)).toFixed(2)+'%');
@@ -3309,7 +3320,7 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
   idle.classList.toggle('g4',on==='game'||hm==='game');
   let busy=!cols(ids.indexOf(on),now,ids.indexOf(hm));
   if(on){ const b=btn(on), ran=runMs(r); b.classList.toggle('hr',ran>=3599e3); // (the hour rolls in during the second before it)
-    { let td=b.querySelector('.td'); if(!td){ td=document.createElement('span'); td.className='td'; td.setAttribute('aria-hidden','true'); b.insertBefore(td,b.querySelector('.live')); }
+    { let td=b.querySelector('.td'); if(!td){ td=document.createElement('span'); td.className='td'; td.setAttribute('aria-hidden','true'); b.insertBefore(td,b.querySelector('.live')); const pz=document.createElement('span'); pz.className='pz'; pz.setAttribute('aria-hidden','true'); pz.innerHTML='<i></i><i></i>'; b.append(pz); }
       const t=Math.floor((window.__tbUsed(on)+ran)/60000), x=(t>=60?Math.floor(t/60)+'h '+String(t%60).padStart(2,'0')+'m':t+'m')+' today'; if(td.textContent!==x) td.textContent=x; }
     lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
       // beside the timer, the two centred together, so the button stays the same size as the others
