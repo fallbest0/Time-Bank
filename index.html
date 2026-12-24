@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Time Bank</title>
-<link rel="preload" href="funnel.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{
   --bg:#f3f1f8; --card:#ffffff; --text:#1d1830; --muted:#665f7c; --line:#dfdaea;
@@ -28,7 +28,7 @@ body{
   background-image:radial-gradient(120% 60% at 0% 0%,color-mix(in srgb,#6a45e0 16%,transparent),transparent 70%),
     radial-gradient(120% 60% at 100% 100%,color-mix(in srgb,#e0436e 13%,transparent),transparent 70%);
   background-attachment:fixed;
-  font-family:"Funnel",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  font-family:"Figtree",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   display:flex;flex-direction:column;align-items:center;justify-content:center;
   /* Room at the top for the version label and theme button, so the card never sits under them */
   padding:calc(max(16px,env(safe-area-inset-top)) + 60px) 6px max(20px,env(safe-area-inset-bottom));
@@ -50,7 +50,7 @@ h1{font-size:1.1rem;font-weight:700;margin:0 0 4px;color:var(--muted)}
 /* Rolling-digit (odometer) counter */
 #total{
   --u:1.15em;
-  --dw:.587em; /* width of one digit slot: fits Funnel Display's digits */
+  --dw:.66em; /* width of one digit slot: fits Figtree's widest digit */
   display:flex;justify-content:center;align-items:center;
   font-size:clamp(3.4rem,17vw,5rem);font-weight:700;line-height:var(--u);
   margin:8px auto 4px;color:hsl(120 85% var(--l));
@@ -255,9 +255,9 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 #total>.l7wrap{position:absolute;inset:0;pointer-events:none;z-index:2}
 .l7wrap>.g{position:absolute;display:block;transform-style:preserve-3d;text-align:center}
 .l7wrap>.g>i{position:absolute;inset:0;display:block;height:var(--u);line-height:inherit;font-style:normal;backface-visibility:visible}
-@font-face{font-family:'Funnel';font-style:normal;font-weight:300 800;font-display:swap;src:url(funnel.woff2) format('woff2')} /* v4.8.4: Funnel Display (SIL Open Font License), saved with the app, so it works offline. Its line metrics are set so the digits stand in the middle of their line. */
+@font-face{font-family:'Figtree';font-style:normal;font-weight:400 900;font-display:swap;src:url(figtree.woff2) format('woff2')} /* saved with the app, so it works offline */
 /* The same font with its tabular digits as the normal ones: canvas drawing can't ask for tabular-nums, so effects that trace the digits use this to match them (the 1 gets its foot). */
-@font-face{font-family:'FunnelNum';font-style:normal;font-weight:700;font-display:swap;src:url(funnel-num.woff2) format('woff2')}
+@font-face{font-family:'FigtreeNum';font-style:normal;font-weight:700;font-display:swap;src:url(figtree-num.woff2) format('woff2')}
 /* Quote under the status line */
 .quote{margin:-4px 12px 14px;font-size:.9rem;line-height:1.35;color:var(--muted);font-style:italic;min-height:2.7em;display:flex;align-items:center;justify-content:center;gap:6px}
 .quote::before{content:'\201C';font-style:normal;font-weight:900;font-size:1.6rem;line-height:0;color:color-mix(in srgb,var(--c-earn) 55%,transparent);transform:translateY(.15em)}
@@ -474,7 +474,7 @@ body.lit #idle button.act.on.hr .live{font-size:2.1rem}
 #idle button.act.on .live .gap{width:.12em}
 #idle button.act.on .live .cell{-webkit-mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%);mask-image:linear-gradient(to bottom,transparent 16%,#000 34%,#000 66%,transparent 84%)}
 .lit-amb.add,.lit-amb.other{-webkit-mask-image:linear-gradient(90deg,transparent 45%,#000 95%);mask-image:linear-gradient(90deg,transparent 45%,#000 95%)}
-@media (max-width:350px){body.lit #idle button.act.on{padding:0 11px!important;gap:0 5px;font-size:.76rem!important} body.lit #idle button.act.on .td{font-size:.68rem} body.lit #idle button.act.on .live{font-size:2.45rem} body.lit #idle button.act.on.hr .live{font-size:1.8rem}}
+@media (max-width:350px){body.lit #idle button.act.on{padding:0 11px!important;gap:0 5px;font-size:.76rem!important} body.lit #idle button.act.on .td{font-size:.68rem} body.lit #idle button.act.on.hr .live{font-size:1.8rem}}
 @media (prefers-reduced-motion: reduce){body.lit #idle button.act.on .live{font-size:2.2rem} body.lit #idle button.act.on.hr .live{font-size:1.7rem}}
 .lit-amb.add i{left:0;right:0;opacity:.6}
 /* v4.8.2: paused: two bars beside the time */
@@ -625,7 +625,7 @@ body.lit #idle button.act.held::before{transform:scale(.8);opacity:.6}
 #total,#bar{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 
 main{z-index:1}
-.spd{position:absolute;left:0;top:0;z-index:3;white-space:nowrap;font-weight:700;line-height:1;pointer-events:none;font-family:FunnelNum,Funnel,sans-serif;font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 .18em color-mix(in srgb,var(--c) 40%,transparent))}
+.spd{position:absolute;left:0;top:0;z-index:3;white-space:nowrap;font-weight:700;line-height:1;pointer-events:none;font-family:FigtreeNum,Figtree,sans-serif;font-variant-numeric:tabular-nums;filter:drop-shadow(0 0 .18em color-mix(in srgb,var(--c) 40%,transparent))}
 /* The rainbow and the other lines are drawn on layers up to 7: the trails (8) and the pieces (9) pass in front of them. */
 .spx{position:absolute;left:0;top:0;z-index:8;pointer-events:none}
 .spb{position:absolute;left:0;top:0;height:3px;margin-top:-1.5px;z-index:8;border-radius:3px;pointer-events:none;background:linear-gradient(90deg,transparent,#fff 25%,#fff 75%,transparent);box-shadow:0 0 10px 1px var(--c),0 0 3px #fff}
@@ -635,7 +635,7 @@ html:not([data-theme=dark]) .spb{background:linear-gradient(90deg,transparent,va
 /* v4.7.9: the flying pieces are easy to read: nearly white, outlined, and in front of their trails */
 .spd.pc{z-index:9;filter:none}.spd.pc span,.spd.pc small{background:none;color:color-mix(in srgb,var(--c) 14%,#fff);text-shadow:0 0 2px #13111c,0 0 3px #13111c,0 0 5px #13111c,0 0 16px var(--c)}.spd.pc small{font-size:.5em;font-weight:700}
 html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc small{color:color-mix(in srgb,var(--c) 70%,#000);text-shadow:0 0 2px #f3f1f8,0 0 3px #f3f1f8,0 0 5px #f3f1f8}
-.spd b{margin-right:.04em}.spd small{font:500 .36em Funnel,sans-serif;margin:0 .22em 0 .1em;color:color-mix(in srgb,var(--c) 55%,var(--muted))}.spd small:last-child{margin-right:0}
+.spd b{margin-right:.04em}.spd small{font:500 .36em Figtree,sans-serif;margin:0 .22em 0 .1em;color:color-mix(in srgb,var(--c) 55%,var(--muted))}.spd small:last-child{margin-right:0}
 /* v4.5: the Offline sky above the number */
 .ocw{--sk:#d97a3c;--sk2:#f0a868;--skt:#a84f16;--skp:#8f4a0c;position:relative;z-index:0;height:120px;pointer-events:none}
 :root[data-theme="dark"] .ocw{--sk:#f0a868;--sk2:#ffdfb0;--skt:#f0a868;--skp:#ffd38a}
@@ -664,7 +664,7 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
 <style>.spd.pc.tw{--c:#ff9e4a!important}</style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.8.4">v4.8.4</span>
+<span class="version" aria-label="Version 4.8.3">v4.8.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1437,12 +1437,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const G=document.createElementNS(NS,'g'); G.innerHTML='<circle r="8" fill="#ffeab8" style="filter:drop-shadow(0 0 7px #ff9e4a) drop-shadow(0 0 16px #ff9e4a)"/>'; svg.append(G); const s1=G.firstChild;
     skySun.style.visibility='hidden'; skyEl.classList.remove('set'); const sunAt=(x,y,o,r=8)=>{ s1.setAttribute('cx',x); s1.setAttribute('cy',y); s1.setAttribute('r',Math.max(0,r)); s1.style.opacity=o; }, scr=p=>{ const r=svg.getBoundingClientRect(), k=r.width/390; return {x:r.left+p.x*k,y:r.top+p.y*k}; };
     const vis=(o)=>{ totalEl.style.opacity=o; ocn.style.opacity=o; }, P0=at(g0), S=()=>scr({x:30,y:120}); let gl=null, st={}, q=false; const snd={}; const once=(k,t,at,n,r)=>{ if(t>=at&&!snd[k]){ snd[k]=1; ndSnd(n,r); } };
-    const txt=(g,x,y,rot)=>{ c.save(); c.translate(x,y); c.rotate(rot||0); c.font=(g.unit?'500 ':'700 ')+g.fs+'px '+(g.unit?'Funnel':'FunnelNum, Funnel'); c.textAlign='center'; const m=c.measureText(g.ch), up=m.actualBoundingBoxAscent, dn=m.actualBoundingBoxDescent; const grd=c.createLinearGradient(0,-up/2,0,up/2); grd.addColorStop(0,'color-mix(in srgb,'+g.col+' 70%,white)'); grd.addColorStop(.55,g.col); grd.addColorStop(1,'color-mix(in srgb,'+g.col+' 72%,black)'); c.fillStyle=g.unit?'#a39cb8':grd; c.fillText(g.ch,0,g.unit?g.fs*.34:(up-dn)/2); c.restore(); };
+    const txt=(g,x,y,rot)=>{ c.save(); c.translate(x,y); c.rotate(rot||0); c.font=(g.unit?'500 ':'700 ')+g.fs+'px '+(g.unit?'Figtree':'FigtreeNum, Figtree'); c.textAlign='center'; const m=c.measureText(g.ch), up=m.actualBoundingBoxAscent, dn=m.actualBoundingBoxDescent; const grd=c.createLinearGradient(0,-up/2,0,up/2); grd.addColorStop(0,'color-mix(in srgb,'+g.col+' 70%,white)'); grd.addColorStop(.55,g.col); grd.addColorStop(1,'color-mix(in srgb,'+g.col+' 72%,black)'); c.fillStyle=g.unit?'#a39cb8':grd; c.fillText(g.ch,0,g.unit?g.fs*.34:(up-dn)/2); c.restore(); };
 
     const fx=[...document.querySelectorAll('.shelf > canvas')], fxVis=o=>fx.forEach(e=>e.style.opacity=o); // the line's own effects (rainbow, frost)
     /* 1 Stardust */
     function dust(t){
-      if(!st.p){ st.p=[]; const k=document.createElement('canvas'); k.width=W; k.height=H; const kc=k.getContext('2d',{willReadFrequently:true}); for(const g of gl){ kc.clearRect(0,0,W,H); kc.font='700 '+g.fs+'px '+(g.unit?'Funnel':'FunnelNum, Funnel'); kc.textAlign='center'; const m=kc.measureText(g.ch); kc.fillStyle='#fff'; kc.fillText(g.ch,g.x,g.y+(g.unit?g.fs*.34:(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)); const x0=Math.max(0,Math.floor(g.x-g.fs*.5)), y0=Math.floor(g.y-g.fs*.6), w=Math.ceil(g.fs), h=Math.ceil(g.fs*1.2), D=kc.getImageData(x0,y0,w,h).data, step=g.sky||g.unit?2.6:3.6;
+      if(!st.p){ st.p=[]; const k=document.createElement('canvas'); k.width=W; k.height=H; const kc=k.getContext('2d',{willReadFrequently:true}); for(const g of gl){ kc.clearRect(0,0,W,H); kc.font='700 '+g.fs+'px '+(g.unit?'Figtree':'FigtreeNum, Figtree'); kc.textAlign='center'; const m=kc.measureText(g.ch); kc.fillStyle='#fff'; kc.fillText(g.ch,g.x,g.y+(g.unit?g.fs*.34:(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2)); const x0=Math.max(0,Math.floor(g.x-g.fs*.5)), y0=Math.floor(g.y-g.fs*.6), w=Math.ceil(g.fs), h=Math.ceil(g.fs*1.2), D=kc.getImageData(x0,y0,w,h).data, step=g.sky||g.unit?2.6:3.6;
           for(let y=0;y<h;y+=step) for(let x=0;x<w;x+=step){ if(D[((y|0)*w+(x|0))*4+3]>120){ const px=x0+x,py=y0+y; st.p.push({x:px,y:py,col:g.unit?'#a39cb8':g.col,t0:260+(1-px/W)*760+Math.random()*180,dur:950+Math.random()*650,sw:(Math.random()-.5)*150,up:-40-Math.random()*170,s:1+Math.random()*1.7,ph:Math.random()*6}); } } } st.last=0; }
       const sweep=W-(t-300)/760*W, clip=el=>{ const r=el.getBoundingClientRect(), R=Math.max(-40,r.right-sweep); el.style.clipPath=t<1150?`inset(-60px ${R}px -60px -60px)`:''; }; if(t<1200){ clip(totalEl); clip(ocn); }
       fxVis(t<3300?1-cl(t,850,1200):cl(t,3300,3700));
@@ -1492,7 +1492,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const tone=(c0,v)=>v<.5?`color-mix(in srgb,${c0} ${Math.round(66+68*v)}%,white)`:`color-mix(in srgb,${c0} ${Math.round(100-60*(v-.5))}%,black)`;
     /* 5 Core: melt into fine dots, drift, spiral into one point, burst, become the 0s */
     const px1=document.createElement('canvas').getContext('2d',{willReadFrequently:true}), rgbC={}, rgb=s=>rgbC[s]||(px1.clearRect(0,0,1,1),px1.fillStyle=s,px1.fillRect(0,0,1,1),rgbC[s]=[...px1.getImageData(0,0,1,1).data].slice(0,3)), mixc=(p,q,k)=>'rgb('+[0,1,2].map(i=>Math.round(p[i]+(q[i]-p[i])*k)).join()+')';
-    function fine(gs,ang,units){ const k=document.createElement('canvas'), out=[], ca=Math.cos(ang), sa=Math.sin(ang); for(const g of gs){ if(g.unit&&!units) continue; const w=Math.ceil(g.fs*1.3), kc=(k.width=k.height=w,k.getContext('2d',{willReadFrequently:true})), a0=g.sky?0:1; kc.font=(g.unit?'500 ':'700 ')+g.fs+'px '+(g.unit?'Funnel':'FunnelNum, Funnel'); kc.textAlign='center'; const m=kc.measureText(g.ch), up=m.actualBoundingBoxAscent, dn=m.actualBoundingBoxDescent; kc.fillStyle='#fff'; kc.fillText(g.ch,w/2,g.unit?w/2+g.fs*.34:w/2+(up-dn)/2);
+    function fine(gs,ang,units){ const k=document.createElement('canvas'), out=[], ca=Math.cos(ang), sa=Math.sin(ang); for(const g of gs){ if(g.unit&&!units) continue; const w=Math.ceil(g.fs*1.3), kc=(k.width=k.height=w,k.getContext('2d',{willReadFrequently:true})), a0=g.sky?0:1; kc.font=(g.unit?'500 ':'700 ')+g.fs+'px '+(g.unit?'Figtree':'FigtreeNum, Figtree'); kc.textAlign='center'; const m=kc.measureText(g.ch), up=m.actualBoundingBoxAscent, dn=m.actualBoundingBoxDescent; kc.fillStyle='#fff'; kc.fillText(g.ch,w/2,g.unit?w/2+g.fs*.34:w/2+(up-dn)/2);
         const D=kc.getImageData(0,0,w,w).data, sp=g.sky||g.unit?2.3:3.7, row=Math.round(w/(sp*.866)), dy=w/row; for(let r=0;r<row;r++) for(let x=(r%2?sp/2:0);x<w;x+=sp){ const y=dy*(r+.5); if(D[(Math.floor(y)*w+Math.floor(x))*4+3]<=120) continue; const ox=x-w/2, oy=y-w/2, h=up+dn, v=Math.max(0,Math.min(1,.5+oy/h)); out.push({x:g.x+(a0?ox*ca-oy*sa:ox),y:g.y+(a0?ox*sa+oy*ca:oy),sp,rgb:rgb(g.unit?'#a39cb8':tone(g.col,Math.round(v*24)/24)),sky:g.sky,gx:g.x,gy:g.y}); } } return out; }
     function core(t){
       const line=skyEl.getBoundingClientRect().bottom, cx=W/2, cy=S().y, GOLD=LT?(ndGold?[196,136,8]:[214,122,30]):ndGold?[255,206,84]:[255,236,196], RAY=LT?'214,140,40':'255,226,176', M0=320, M1=1020, HIT=2960;
@@ -1993,7 +1993,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     o.forEach((x,i)=>{ if(vals[i]>0&&!x){ o[i]=1; o[o.indexOf(Math.max(...o))]--; } });
     return o;
   }
-  const chW=c=>{ let w=digW.get(c); if(w===undefined){ mctx.font='700 100px Funnel, system-ui, sans-serif'; w=mctx.measureText(c).width/100; digW.set(c,w); } return w; };
+  const chW=c=>{ let w=digW.get(c); if(w===undefined){ mctx.font='700 100px Figtree, system-ui, sans-serif'; w=mctx.measureText(c).width/100; digW.set(c,w); } return w; };
   function fitShare(){
     const on=SH.filter(id=>!$(id).hidden);
     shLab.classList.toggle('off',!on.length||!!ndGhost);
@@ -2027,7 +2027,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     return '<em>'+say(m)+' Offline</em> brings Short form down to '+to+'%.';
   }
   addEventListener('resize',()=>{ barW=0; fitShare(); });
-  if(document.fonts&&document.fonts.load) document.fonts.load("700 20px FunnelNum").catch(()=>{}); // effects draw the digits with it; nothing on the page uses it, so ask for it
+  if(document.fonts&&document.fonts.load) document.fonts.load("700 20px FigtreeNum").catch(()=>{}); // effects draw the digits with it; nothing on the page uses it, so ask for it
   if(document.fonts) document.fonts.ready.then(()=>{ digW.clear(); barW=0; fitShare(); fitTotal(); }); // re-check once the font has loaded
 
   /* Impossible-total check: timers move the counter by at most the time they ran, so the counter
@@ -3388,7 +3388,7 @@ setTimeout(()=>{ if(window.__addSound) window.__addSound('fGlitch',()=>{ const n
 function visibleChar(el){ const r=el.getBoundingClientRect(), cy=r.top+r.height/2; let best=null, bd=1e9;
   for(const i of el.querySelectorAll('.strip i')){ const q=i.getBoundingClientRect(), d=Math.abs(q.top+q.height/2-cy); if(d<bd){ bd=d; best=i; } } return best; }
 function glyph(ctx,el,ox,oy,mode){ const i=visibleChar(el); if(!i||!i.textContent.trim()) return null; const st=getComputedStyle(i);
-  ctx.font=st.fontWeight+' '+st.fontSize+' FunnelNum,'+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.font=st.fontWeight+' '+st.fontSize+' FigtreeNum,'+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   const m=ctx.measureText(i.textContent), A=m.fontBoundingBoxAscent, Dn=m.fontBoundingBoxDescent, H=el.offsetHeight, W=el.offsetWidth;
   const x=ox+el.offsetLeft+W/2+(el.__jx||0), base=oy+el.offsetTop+(H-(A+Dn))/2+A+(el.__jy||0);
   if(mode==='fill') ctx.fillText(i.textContent,x,base); else if(mode==='stroke') ctx.strokeText(i.textContent,x,base);
@@ -3593,7 +3593,7 @@ const digits=()=>[...box.children].filter(e=>e.classList&&e.classList.contains('
 function visibleChar(el){ const r=el.getBoundingClientRect(), cy=r.top+r.height/2; let best=null, bd=1e9;
   for(const i of el.querySelectorAll('.strip i')){ const q=i.getBoundingClientRect(), d=Math.abs(q.top+q.height/2-cy); if(d<bd){ bd=d; best=i; } } return best; }
 function glyphs(ctx,ox,oy,dx,col){ const T=window.__spT; ctx.save(); if(T){ ctx.translate(ox+T.x+T.mx,oy+T.y); ctx.scale(T.k,T.k); ctx.translate(-ox-T.x,-oy-T.y); } ctx.fillStyle=col; for(const el of digits()){ const i=visibleChar(el); if(!i) continue; const st=getComputedStyle(i);
-  ctx.font=st.fontWeight+' '+st.fontSize+' FunnelNum,'+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
+  ctx.font=st.fontWeight+' '+st.fontSize+' FigtreeNum,'+st.fontFamily; ctx.textAlign='center'; ctx.textBaseline='alphabetic';
   const m=ctx.measureText(i.textContent), A=m.fontBoundingBoxAscent, Dn=m.fontBoundingBoxDescent, H=el.offsetHeight, W=el.offsetWidth;
   ctx.fillText(i.textContent,ox+el.offsetLeft+W/2+dx,oy+el.offsetTop+(H-(A+Dn))/2+A); } ctx.restore(); }
 const v={s:6,l:7,o:5,g:5}, v0=()=>v; let rolling=false, nextZ=0, nextSp=0, lastLap=0, burstDone=false;
