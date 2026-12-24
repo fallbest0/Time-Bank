@@ -479,12 +479,13 @@ body.lit #idle button.act.on.hr .live{font-size:2.1rem}
 .lit-amb.add i{left:0;right:0;opacity:.6}
 /* v4.8.2: paused: two bars beside the time */
 #idle button.act .pz{display:none}
-body.lit.paused #idle button.act.on .pz{display:flex;gap:.36em;position:absolute;right:16px;bottom:23px;font-size:20px;pointer-events:none;color:color-mix(in srgb,var(--text) 82%,var(--c));animation:pzin .35s cubic-bezier(.34,1.6,.64,1) both}
-body.lit.paused #idle button.act.on.hr .pz{bottom:21px;font-size:18px}
+body.lit #idle button.act.on{transition:color .25s,opacity .35s,background-color .4s,border-color .4s,filter .45s} /* the grey fades in and out too */
+body.lit #idle button.act.on .pz{display:flex;opacity:0;transition:opacity .45s;gap:.36em;position:absolute;right:16px;bottom:23px;font-size:20px;pointer-events:none;color:color-mix(in srgb,var(--text) 82%,var(--c))}
+body.lit.paused #idle button.act.on .pz{opacity:1}
+body.lit #idle button.act.on.hr .pz{bottom:21px;font-size:18px}
 #idle button.act .pz i{width:.42em;height:1.5em;border-radius:.14em;background:currentColor}
-@keyframes pzin{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
-@media (max-width:350px){body.lit.paused #idle button.act.on .pz,body.lit.paused #idle button.act.on.hr .pz{right:11px;font-size:17px}}
-@media (prefers-reduced-motion: reduce){body.lit.paused #idle button.act.on .pz{animation:none;bottom:19px;font-size:18px}}
+@media (max-width:350px){body.lit #idle button.act.on .pz,body.lit #idle button.act.on.hr .pz{right:11px;font-size:17px}}
+@media (prefers-reduced-motion: reduce){body.lit #idle button.act.on .pz{bottom:19px;font-size:18px}}
 /* v4.3: the running timer (and, for Offline and Game, the time it adds) sits on a dark pill with a thin edge in the type's colour */
 #idle button.act.on .gain{background:rgba(0,0,0,.42);border-radius:999px;padding:.12em .55em;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 45%,transparent)}
 body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
@@ -3306,7 +3307,8 @@ function digits2(lv,ms,paused,now){ const tot=Math.max(0,ms)/1000, S=Math.floor(
   return fmt(S); }
 let cur=null, lastTxt='', lastLabel='', raf=0, settleT=0;
 function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mode:null;
-  document.body.classList.toggle('lit',!!on); document.body.classList.toggle('paused',!!(r&&r.pausedAt));
+  document.body.classList.toggle('lit',!!on); { const P=!!(r&&r.pausedAt), lv=!P&&on&&on===cur&&document.body.classList.contains('paused')&&!rm.matches?btn(on).querySelector('.live'):null, o=lv?getComputedStyle(lv).opacity:1;
+    document.body.classList.toggle('paused',P); if(lv) lv.animate([{opacity:o},{opacity:1}],{duration:450,easing:'ease-out'}); } // resumed: the pulse fades out from where it was
   if(on!==cur){
     if(cur){ const b=btn(cur); if(!on&&lastTxt&&!(Date.now()-window.__spFly<1500)&&window.__litStopped&&Date.now()-window.__litStopped<1500) ghost(b,lastTxt); undecorate(b);
       if(!on){ document.body.classList.add('settling'); clearTimeout(settleT); settleT=setTimeout(()=>document.body.classList.remove('settling'),640); } }
