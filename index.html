@@ -655,7 +655,7 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.8">v4.8</span>
+<span class="version" aria-label="Version 4.8.1">v4.8.1</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1226,13 +1226,11 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       u.style.opacity=e; u.style.maxWidth=(e*.6)+'em';
       u.style.marginLeft=(.026*e)+'em'; u.style.marginRight=(.117*e)+'em';
     }
-    // From 1h the hours and minutes are the big part: the seconds stay, at 60% size and centred.
-    { const v=pres.hO, e=v*v*(3-2*v), fs=1-.4*e, vT=pres.sT, eT=vT*vT*(3-2*vT);
-      for(const el of [sT.el,sO.el,sUnit]){ el.style.fontSize=fs+'em'; el.style.lineHeight='var(--u)'; el.style.alignSelf='center'; }
-      sT.el.style.width='calc(var(--dw) * '+eT+')';
-      sUnit.style.opacity=1-e; sUnit.style.maxWidth=((1-e)*.6)+'em'; sUnit.style.marginLeft=sUnit.style.marginRight=((1-e)*.05)+'em'; }
     fitTotal();
   }
+  // v4.8.1: the seconds are as big as the rest at any length, always with their "s"
+  for(const el of [sT.el,sO.el,sUnit]){ el.style.lineHeight='var(--u)'; el.style.alignSelf='center'; }
+  sUnit.style.maxWidth='.6em'; sUnit.style.marginLeft=sUnit.style.marginRight='.05em';
 
   /* With seconds the number can get wide (-99h 59m 59s). Shrink the text just enough to fit
      the card, and grow it back when the number gets shorter. Every size inside is in em,
