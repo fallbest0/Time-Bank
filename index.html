@@ -661,10 +661,10 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
 .ocp.knock{animation:ocknock .42s ease-out}
 @keyframes ocknock{0%{transform:none}15%{transform:translateY(-5px) rotate(-5deg)}35%{transform:translateY(2px) rotate(4.5deg)}55%{transform:translateY(-2px) rotate(-3deg)}75%{transform:rotate(1.5deg)}100%{transform:none}}
 </style>
-</head>
+<style>.spd.pc.tw{--c:#ff9e4a!important}</style></head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.8.2">v4.8.2</span>
+<span class="version" aria-label="Version 4.8.3">v4.8.3</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1396,15 +1396,15 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   // Drawn with every frame of the main number, so both roll, bounce and land together.
   function sky(seg){
     const raw=Math.floor(offMs()/1000+.5), rb=window.__roc; let c=raw, sg=null, amt=0;
-    if(seg&&rb&&animating){ if(!ocR||ocR.to!==raw){ ocR={from:ocShown,to:raw,sun:ocSun}; ocHit=false; }
+    if(seg&&rb&&animating){ if(!ocR||ocR.to!==raw||ocR.id!==rb.id){ ocR={id:rb.id,from:ocShown,to:raw,sun:ocSun}; ocHit=false; }
       const D=ocR.to-ocR.from, b=D&&rb.tb>0?.48*Math.exp(-3.2*rb.tb)*Math.sin(3*Math.PI*rb.tb)*Math.sign(D):0; ocShown=ocR.from+D*rb.e; ocSun=ocR.sun+(ocR.to-ocR.sun)*rb.e; c=ocShown+b; if(D) sg={A0:ocR.from,A1:ocR.to};
-      if(D&&rb.acc){ const y=rb.tb>0&&rb.tb<1?(b*.32).toFixed(3)+'em':''; for(const el of ocn.children) if(el!==O.sO.el) el.style.translate=y?'0 '+y:''; amt=rb.tb>0?Math.exp(-4.5*rb.tb)*(1-rb.tb):Math.min(1,Math.pow(rb.e,.32)*1.1); if(D>0&&(!sunny||sunPour&&ocStT)) skyDrops(rb.sun?1:amt,rb.tb>0&&!rb.sun);
+      if(D&&rb.acc){ const y=rb.tb>0&&rb.tb<1?(b*.32).toFixed(3)+'em':''; for(const el of ocn.children) if(el!==O.sO.el) el.style.translate=y?'0 '+y:''; amt=rb.tb>0?Math.exp(-4.5*rb.tb)*(1-rb.tb):Math.min(1,Math.pow(rb.e,.32)*1.1); if(D>0&&!(sp&&sp.two)&&(!sunny||sunPour&&ocStT)) skyDrops(rb.sun?1:amt,rb.tb>0&&!rb.sun);
         if(rb.tb>0&&!ocHit){ ocHit=true; ocn.classList.remove('shine'); void ocn.offsetWidth; ocn.classList.add('shine'); setTimeout(()=>ocn.classList.remove('shine'),1400); } } }
     else if(skyKeep!==null){ ocR=null; c=ocShown=ocSun=skyKeep; } // yesterday's time, until the roll starts
     else { ocR=null; ocShown=raw; const r=state.run; ocSun=raw+(r&&r.mode==='other'?runMs(r)/1000:0); } // the sun moves live while Offline runs
     ocn.style.color='color-mix(in oklch,var(--sk),var(--sk2) '+Math.round(amt*70)+'%)';
     const a=Math.max(0,c), f=sg?clamp((a-sg.A0)/(sg.A1-sg.A0),-.5,1.5):null, px=totalPx; totalPx=OFS;
-    PLACES.forEach(([pl,n],i)=>{ const u=f===null?(pl===1?a:Math.floor(a/pl)):Math.floor(sg.A0/pl)+(Math.floor(sg.A1/pl)-Math.floor(sg.A0/pl))*f, dg=[O.sO,O.sT,O.mO,O.mT,O.hO,O.hT][i], y=-((((u%n)+n)%n)+n); dg.strip.style.transform='translateY(calc(var(--u) * '+y+'))'; blurFor(dg,y); markShown(dg,y); });
+    PLACES.forEach(([pl,n],i)=>{ const u=f===null?(pl===1?a:Math.floor(a/pl)):rb.odo?(pl===1?a:Math.floor(a/pl)+Math.max(0,a%pl-pl+1)):Math.floor(sg.A0/pl)+(Math.floor(sg.A1/pl)-Math.floor(sg.A0/pl))*f, dg=[O.sO,O.sT,O.mO,O.mT,O.hO,O.hT][i], y=-((((u%n)+n)%n)+n); dg.strip.style.transform='translateY(calc(var(--u) * '+y+'))'; blurFor(dg,y); markShown(dg,y); });
     totalPx=px; const t=Math.trunc(ocShown), h=t>=3600; opTg={hT:t>=36000?1:0,hO:h?1:0,mT:h||t>=600?1:0,mO:t>=60?1:0,sT:t>=10?1:0,sec:h?0:1};
     const first=!opInit;
     if(first){ opInit=true; Object.assign(op,opTg); opApply(); } else if(!opRaf&&Object.keys(opTg).some(k=>opTg[k]!==op[k])) opRaf=requestAnimationFrame(opStep);
@@ -1633,28 +1633,29 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   const SUN_FLY=480; let sunny=0, sunPour=false, sunHit=false, sunN=-1e4; // sunny: the seconds on their way to the sun; sunN: when the last piece got there
   const sunSpan=()=>Math.min(2700,420*(spCut(sunny,24).length-1)), sunFull=()=>820+sunSpan()+SUN_FLY+150;
   function sunRest(){ sunny=0; skySun.style.scale=skySun.style.filter=''; }
-  function sunE(x){ return Math.pow(Math.min(1,Math.max(0,(x-1000)/(sunFull()-1150))),1.7); } // one continuous roll that keeps pace with the pieces, faster and faster
+  function sunE(x){ if(!sp||!sp.sun) return Math.min(1,Math.max(0,(x-1000)/(sunFull()-1000))); const at=spTimes(0); let v=0, a=0; sp.sz.forEach((z,i)=>{ const u=(x-at[i]-SUN_FLY)/150; a+=z; if(u>0) v+=z*(u>=1?1:1-Math.pow(1-u,3)); }); return v/a; } // the pieces that have reached the sun
   function sunFrame(ms,dur){ const u=(ms-sunFull())/1250;
     if(!sunPour&&u>=0){ sunPour=true; window.__playSound('lkUp'); skyMove(state.stored/1000,1250,sm,0); }
     if(!sunHit&&u>=1){ sunHit=true; skyKnock(); window.__playSound('lkHit1'); }
     const k=Math.exp(-Math.max(0,ms-sunN)/160), fl=u>-.2&&u<1.1?Math.sin(Math.PI*(u+.2)/1.3):0;
     if(ms<dur-20){ skySun.style.scale=(1+.45*k+1.1*fl).toFixed(3); skySun.style.filter='brightness('+(1+.5*k+.4*fl).toFixed(2)+') drop-shadow(0 0 '+(8+8*k+16*fl).toFixed(1)+'px #ff9e4a)'; } else skySun.style.scale=skySun.style.filter=''; }
   let spOff=0; // ms that the 3/4 takes off the Long form time being added now: a blade cuts it off the change
-  let sp=null, spC=0, spCol='', spSrc=null; // spSrc: where the change lifts off from
+  let twN=-1e4, sp=null, spC=0, spCol='', spSrc=null; // spSrc: where the change lifts off from
   const spFrom=el=>{ spSrc=null; if(!el||reduceMotion()) return; const r=el.getBoundingClientRect(); if(r.width) spSrc={x:r.left+r.width/2+scrollX,y:r.top+r.height/2+scrollY,fs:parseFloat(getComputedStyle(el).fontSize),t:performance.now()}; };
   const spFmt=v=>{ v=Math.max(0,Math.round(v)); const h=Math.floor(v/3600), m=Math.floor(v%3600/60), p=n=>String(n).padStart(2,'0'), u=(n,x)=>n+'<small>'+x+'</small>'; return (h?u(h,'h')+u(p(m),'m'):m?u(m,'m'):'')+u(h||m?p(v%60):v%60,'s'); };
   const SP_STEPS=[1,5,10,15,30,60,120,300,600,900,1800,3600,7200,10800,21600,36000];
   const spCut=(D,most=15)=>{ if(D<=0) return []; const st=SP_STEPS.find(x=>D/x<=most)||Math.ceil(D/most), r=D%st, a=Array(Math.floor(D/st)).fill(st); if(r) a.unshift(r); return a; }; // an odd bit goes first, so the rest land on round numbers
   const spName=v=>{ const h=Math.floor(v/3600), m=Math.floor(v%3600/60), x=v%60; return [[h,'h'],[m,'m'],[x,'s']].filter(q=>q[0]).map(q=>q[0]+'<small>'+q[1]+'</small>').join(''); };
   const spTrv=i=>sp.fall?680-360*i/Math.max(1,sp.n-1):600-300*i/Math.max(1,sp.n-1), spSet=i=>190-100*i/Math.max(1,sp.n-1); // how long a piece flies, and how long the number takes to follow
-  function spClear(){ for(const o of sp.fl) o.d.remove(); sp.fl=[]; for(const d of sp.bits||[]) d.remove(); if(fxC){ fxC.remove(); fxC=null; } sp.el.remove(); }
+  function spClear(){ if(sp.two) ocn.style.scale=skySun.style.scale=skySun.style.filter=''; for(const o of sp.fl) o.d.remove(); sp.fl=[]; for(const d of sp.bits||[]) d.remove(); if(fxC){ fxC.remove(); fxC=null; } sp.el.remove(); }
   function spStart(from,to,mode,over,strain,off3){
     if(strain&&sp&&sp.over&&!over){ sp.strain=true; sp.src=null; sp.wc=1; spPlan(); return 0; } // the rest of a change that didn't fit under the limit
     const src=spSrc&&performance.now()-spSrc.t<400?spSrc:null; spSrc=null; if(src) window.__spFly=Date.now();
     const wc=sp?spC:0; if(sp){ if(strain&&sp.strain&&!sp.sun) over+=sp.left; spClear(); }
     const el=document.createElement('div'), D=Math.abs(to-from); spCol=sunny?(document.documentElement.dataset.theme==='dark'?'#ffb25e':'#d97f22'):SPC(to>from&&!over?'add':mode==='add'?'sub':mode); el.className='spd'; el.setAttribute('aria-hidden','true'); el.style.setProperty('--c',spCol);
     el.innerHTML='<b>'+(to<from||over?'+':'\u2212')+'</b><span>'+spFmt(sunny||D+over)+'</span>'; totalEl.parentElement.append(el);
-    sp={el,src,D,sun:sunny,over:sunny||over,left:0,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false}; spPlan(); window.__playSound('spOpen');
+    sp={el,src,D,sun:sunny,over:sunny||over,left:0,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false}; { const off=Math.floor(offMs()/1000+.5)-Math.round(ocShown); if(off>=1&&to<from&&!strain) sp.two=off, sp.tr=Math.round(ocShown)-ocShown; twN=-1e4; } spPlan();
+    if(sp.two){ let c=0, g=0; sp.tz=sp.sz.map(v=>{ c+=v; const q=Math.round(sp.two*c/sp.D), z=q-g; g=q; return z; }); } // each piece's share of the Offline time (the two can differ at the 1h limit) window.__playSound('spOpen');
     if(mode==='sub'&&off3>=1&&!sp.fall){ sp.cut=off3; sp.el.lastChild.innerHTML=spFmt(D+over+off3); return strain?1500:1650; } // room for the blade
     return strain?0:850; }
   /* v4.7.7: Long form earns 3/4 of its time, so its change shows all of it first, and then a blade cuts the rest off:
@@ -1678,13 +1679,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!fxC){ fxC=document.createElement('canvas'); fxC.className='spx'; fxC.setAttribute('aria-hidden','true'); box.append(fxC); fxTr=[]; fxSp=[]; fxRg=[]; fxK=-1e4; }
     if(fxC.width!==Math.round(W*d)||fxC.height!==Math.round(H*d)){ fxC.width=Math.round(W*d); fxC.height=Math.round(H*d); fxC.style.width=W+'px'; fxC.style.height=H+'px'; }
     fxC.style.transform='translate(-40px,'+top+'px)';
-    const dark=document.documentElement.dataset.theme==='dark', c3=[1,3,5].map(i=>parseInt(spCol.slice(i,i+2),16)), hi=c3.map(v=>Math.round(dark?v+(255-v)*.72:v*.8)), g=fxC.getContext('2d'), col=a=>'rgba('+c3+','+a.toFixed(3)+')', wh=a=>'rgba('+hi+','+a.toFixed(3)+')';
+    const dark=document.documentElement.dataset.theme==='dark', c3=[1,3,5].map(i=>parseInt(spCol.slice(i,i+2),16)), hi=c3.map(v=>Math.round(dark?v+(255-v)*.72:v*.8)), g=fxC.getContext('2d'), col=a=>'rgba('+c3+','+a.toFixed(3)+')', wh=a=>'rgba('+hi+','+a.toFixed(3)+')', col2=a=>(dark?'rgba(255,158,74,':'rgba(217,127,34,')+a.toFixed(3)+')', wh2=a=>(dark?'rgba(255,226,180,':'rgba(190,105,20,')+a.toFixed(3)+')';
     g.setTransform(d,0,0,d,40*d,-top*d); g.clearRect(-40,top,W,H); g.globalCompositeOperation=dark?'lighter':'source-over'; g.lineCap='round';
     const line=(x,y,X,Y,w,c)=>{ g.strokeStyle=c; g.lineWidth=w; g.beginPath(); g.moveTo(x,y); g.lineTo(X,Y); g.stroke(); };
     for(const o of sp.fl){ if(o.v>(sp.fall?0:.3)){ if(!o.h){ o.h=[]; fxTr.push(o); } o.h.push([o.X,o.Y,ms]); if(o.i+o.h.length&1) fxSp.push({x:o.X,y:o.Y,vx:(Math.random()-.5)*60,vy:30+Math.random()*50,g:0,t:ms,l:380,r:1.4}); } }
-    fxTr=fxTr.filter(o=>{ const h=o.h=o.h.filter(q=>ms-q[2]<210); for(let i=1;i<h.length;i++){ const k=1-(ms-h[i][2])/210, a=h[i-1], b=h[i]; line(a[0],a[1],b[0],b[1],f*.2*k,col(.16*k)); line(a[0],a[1],b[0],b[1],f*.1*k,col(.5*k)); line(a[0],a[1],b[0],b[1],Math.max(.5,f*.035*k),wh(.85*k)); } return h.length; });
+    fxTr=fxTr.filter(o=>{ const col0=o.tw?col2:col, wh0=o.tw?wh2:wh, h=o.h=o.h.filter(q=>ms-q[2]<210); for(let i=1;i<h.length;i++){ const k=1-(ms-h[i][2])/210, a=h[i-1], b=h[i]; line(a[0],a[1],b[0],b[1],f*.2*k,col0(.16*k)); line(a[0],a[1],b[0],b[1],f*.1*k,col0(.5*k)); line(a[0],a[1],b[0],b[1],Math.max(.5,f*.035*k),wh0(.85*k)); } return h.length; });
     fxSp=fxSp.filter(q=>ms-q.t<q.l); for(const q of fxSp){ const t=(ms-q.t)/1000, k=1-(ms-q.t)/q.l, x=q.x+q.vx*t, y=q.y+(q.vy+q.g*t)*t; if(q.g) line(x,y,x-q.vx*.035*k,y-(q.vy+2*q.g*t)*.035*k,q.r*k+.3,wh(k)); else { g.fillStyle=wh(k*.9); g.beginPath(); g.arc(x,y,q.r*k+.2,0,7); g.fill(); } }
-    fxRg=fxRg.filter(q=>ms-q.t<q.l); for(const q of fxRg){ if(q.b!==undefined){ fxGash(g,q,ms,f,dark,wh,col); continue; } const u=(ms-q.t)/q.l, e=1-Math.pow(1-u,3);
+    const wh1=wh, col1=col; fxRg=fxRg.filter(q=>ms-q.t<q.l); for(const q of fxRg){ const wh=q.o?wh2:wh1, col=q.o?col2:col1; if(q.b!==undefined){ fxGash(g,q,ms,f,dark,wh,col); continue; } const u=(ms-q.t)/q.l, e=1-Math.pow(1-u,3);
       if(q.a!==undefined){ const L=f*.31*e, X=Math.cos(q.a)*L, Y=Math.sin(q.a)*L; line(q.x-X,q.y-Y,q.x+X,q.y+Y,2.4*(1-u),wh(1-u)); continue; } // a slash
       const R=f*q.z, l=g.createRadialGradient(q.x,q.y,0,q.x,q.y,R*.8); l.addColorStop(0,wh(.5*(1-u)*(1-u))); l.addColorStop(1,col(0)); g.fillStyle=l; g.beginPath(); g.arc(q.x,q.y,R*.8,0,7); g.fill();
       g.strokeStyle=wh(.8*(1-u)); g.lineWidth=2.4*(1-u)+.3; g.beginPath(); g.ellipse(q.x,q.y,R*e,R*.42*e,0,0,7); g.stroke(); } }
@@ -1712,6 +1713,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     return sp.at; }
   // How far the roll has come, 0 to 1: the pieces that have landed (or, for spent time, left).
   function spE(x,dur){ if(!sp||!sp.D) return Math.min(1,Math.max(0,x/dur)); if(x>=dur) return 1; const at=spTimes(dur); let v=0; for(let i=0;i<sp.n;i++){ const u=(x-at[i]-(sp.fall?0:spTrv(i)))/spSet(i); if(u<=0) break; v+=sp.sz[i]*(u>=1?1:1-Math.pow(1-u,3)); } return Math.min(1,v/sp.D); }
+  // The same for the Offline counter, in its own whole seconds: it rests on a full number between two pieces, also when it was cut off mid-roll.
+  function spTwE(x,dur){ if(x>=dur) return 1; const at=spTimes(dur), z=u=>u<=0?1:u>=1?0:Math.pow(1-u,3); let v=sp.tr*z(x/190); sp.tz.forEach((q,i)=>{ v+=q*z((x-at[i]-spTrv(i))/spSet(i)); }); return 1-v/(sp.two+sp.tr); }
   function spFrame(ms,dur,delay){ if(!sp) return;
     const S=(x,a,b)=>sm(Math.max(0,Math.min(1,(x-a)/(b-a)))), up=sp.strain, end=delay+dur, x=ms-delay, at=spTimes(dur), n=sp.n, trv=sp.sun?()=>SUN_FLY:up?()=>330:spTrv, done=up?delay+at[n-1]+trv():end;
     const f=parseFloat(totalEl.style.fontSize)||100, w=totalEl.offsetWidth, box=totalEl.parentElement, dg=sO.el, y0=totalEl.offsetTop+dg.offsetTop+dg.offsetHeight/2+.355*f; // y0: where the digits stand
@@ -1721,7 +1724,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     while(sp.next<n&&x>=at[sp.next]){ const i=sp.next++; if(x>=at[i]+trv(i)) continue; // (the app was in the background: these have landed already)
       const d=document.createElement('div'); d.className='spd pc'; d.setAttribute('aria-hidden','true'); d.style.setProperty('--c',spCol); d.style.fontSize=(f*.36).toFixed(1)+'px'; d.innerHTML='<span>'+spName(sp.sz[i])+'</span>'; box.append(d);
       const a=i*2.399; sp.fl.push({d,i,ox:Math.cos(a)*w*.16,tx:Math.sin(a*1.7)*w*.24}); if(sp.fall){ const D=[...totalEl.getElementsByClassName(dg.classList[0])].filter(e=>e.offsetWidth>f*.2&&e.style.display!=='none'), e=D[(i*2+1)%(D.length+(D.length%2?0:1))%D.length]||dg, X=totalEl.offsetLeft+e.offsetLeft+e.offsetWidth/2; sp.fl[sp.fl.length-1].tx=X-cx; const Y=y0-.02*f; spPop(i,ms); fxHit(i,X,Y,ms,f); fxCut(i,X,y0-.36*f,f,ms,at); window.__playSound('spSnip',1-.25*i/sp.n); }
-      else { sp.pop=ms; if(!up) fxChop(i,qx+sp.w*.5,qy,-1.35+.25*(i%2),ms,f); } }
+      else { sp.pop=ms; if(!up) fxChop(i,qx+sp.w*.5,qy,-1.35+.25*(i%2),ms,f);
+        if(sp.two&&sp.tz[i]>0){ const t=d.cloneNode(true); t.firstChild.innerHTML=spName(sp.tz[i]); t.classList.add('tw'); box.append(t); sp.fl.push({d:t,i,tw:skyEl.classList.contains('set')||skySun.style.visibility==='hidden'?2:1,ox:0,tx:0}); fxRg.push({x:qx-sp.w*.5,y:qy,a:-1.8-.25*(i%2),t:ms,l:180}); } } }
     let left=up?0:sp.over; for(let i=0;i<n;i++) if(sp.fall?x<at[i]+trv(i):i>=sp.next) left+=sp.sz[i];
     sp.left=left; let cu=null; if(left>0) sp.w=sp.el.offsetWidth;
     if(sp.cut){ if(ms<CUT) sp.cutW=sp.w; if(ms<delay+300) cu=spSlice(ms,left,f,qx,qy); else { for(const d of sp.bits||[]) d.remove(); sp.bits=null; sp.cut=0; } }
@@ -1730,16 +1734,21 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(sp.src&&g>0){ const [sx,sy]=L(sp.src.x-scrollX,sp.src.y-scrollY); px+=(sx-qx)*g*g; py+=(sy-qy)*g; z+=(sp.src.fs/(f*.5)-1)*g; } // off the button, curving up to its place
     sp.el.style.transform=`translate(${(px-sp.el.offsetWidth/2).toFixed(2)}px,${(py-sp.el.offsetHeight/2).toFixed(2)}px) scale(${z.toFixed(4)})`; sp.el.style.opacity=left>0?(sp.src||g===0?1:Math.min(1,ms/70)).toFixed(2):0;
     let sky=null; if(up){ const p=(sp.sun?skySun:skyPillEl).getBoundingClientRect(); sky=L(p.left+p.width/2,p.top+p.height/2); }
-    const yT=qy-.33*f, yN=y0-.3*f;
+    const yT=qy-.33*f, yN=y0-.3*f; let tw=null, tn=null;
+    if(sp.two){ const P=e=>{ const p=e.getBoundingClientRect(); return L(p.left+p.width/2,p.top+p.height/2); }; tw=P(skySun); tn=P(ocn); // the sun, or the Offline number once the sun has set
+      const k=Math.exp(-Math.max(0,ms-twN)/150); ocn.style.scale=(1+.09*k).toFixed(3); skySun.style.scale=(1+.7*k).toFixed(3); skySun.style.filter=k>.02?'brightness('+(1+.5*k).toFixed(2)+') drop-shadow(0 0 '+(8+12*k).toFixed(1)+'px #ff9e4a)':''; }
     sp.fl=sp.fl.filter(o=>{ const v=(x-at[o.i])/trv(o.i); let X, Y, k, op, rot=0;
+      if(o.tw&&v>=1){ o.d.remove(); if(v<2.5){ twN=ms; if(o.h) fxRg.push({x:o.X,y:o.Y,t:ms,l:340,z:.4,o:1}); } return false; }
       if(v>=1){ o.d.remove(); if(sp.fall) sp.pop=ms; else if(v<2.5){ spPop(o.i,ms); if(o.h) fxHit(o.i,o.X,o.Y,ms,f); if(sp.sun) sunN=ms; } return false; }
       if(sp.fall){ const e=v*v*v, a=cx+o.tx; X=a+(qx-a)*e+o.ox*Math.sin(Math.PI*v)*.4; Y=yN+.5*f+(yT+.03*f-yN-.5*f)*e; k=2-.6*e; op=S(v,0,.06)*(1-S(v,.9,1)); rot=o.ox/w*70*v; }
+      else if(o.tw){ const q=o.tw>1?tn:tw, c=Math.min(1,v/.3), b=Math.max(0,(v-.22)/.78), e=b*b*(1.7-.7*b), x1=qx-sp.w*.5-f*(.16+.26*(1-(1-c)*(1-c))), y1=qy+f*(.12*Math.sin(Math.PI*c)-.1+.12*c); // the other end, up past the side of the number
+        X=x1+(q[0]-x1)*e-Math.sin(Math.PI*b)*w*(.07+.03*Math.sin(o.i*1.9)); Y=y1+(q[1]-y1)*e; k=(1.75-.85*e)*Math.min(1,.62*f/o.d.offsetWidth); op=S(v,0,.06)*(1-S(v,.93,1)*.6); rot=-18*c*(1-e)*(o.i%2?1:.6); }
       else if(up){ const e=v*v*(1.6-.6*v); X=qx+(sky[0]-qx)*e+(sp.sun?(sky[0]<cx?-1:1)*w*(.2+.12*Math.sin(o.i*1.9)):o.ox*2)*Math.sin(Math.PI*v); Y=yT+(sky[1]-yT)*e; k=1.75-.95*e; op=S(v,0,.16)*(1-S(v,.85,1)); }
       else { const c=Math.min(1,v/.36), b=Math.max(0,(v-.3)/.7), e=b*b*(1.7-.7*b), x1=qx+sp.w*.5+f*(.16+.26*(1-(1-c)*(1-c))), y1=qy+f*(.12*Math.sin(Math.PI*c)-.1+.12*c); // tips off the end of the change, then swoops up
         X=x1+(cx+o.tx-x1)*e+Math.sin(Math.PI*b)*w*(.1+.08*Math.sin(o.i*1.9)); Y=y1+(yN+.22*f-y1)*e; k=(1.75-.75*e)*Math.min(1,.62*f/o.d.offsetWidth); op=S(v,0,.06); rot=18*c*(1-e)*(o.i%2?1:.6); }
       o.X=X; o.Y=Y; o.v=v;
       o.d.style.transform=`translate(${(X-o.d.offsetWidth/2).toFixed(1)}px,${(Y-o.d.offsetHeight/2).toFixed(1)}px) scale(${k.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`; o.d.style.opacity=op.toFixed(2); return true; });
-    fxDraw(ms,f,qy,Math.round(sky?Math.min(y0-f*1.3,sky[1]-f*.6):y0-f*1.3),box);
+    fxDraw(ms,f,qy,Math.round(sky||tw?Math.min(y0-f*1.3,(sky||tw)[1]-f*.6):y0-f*1.3),box);
     const h=ms-end, sc=1+(up?0:fxA*Math.exp(-Math.max(0,ms-fxK)/75)+.035*Math.exp(-Math.max(0,ms-sp.last)/90)+(h>=0&&h<420?.07*Math.exp(-h/110)*Math.cos(h/55):0)); // a nudge with each piece, a bump as the last one lands
     window.__spT={x:w/2,y:y0-totalEl.offsetTop,k:sc,mx:0}; // the glitch copies of the digits follow
     totalEl.style.transformOrigin='50% '+(y0-totalEl.offsetTop)+'px'; totalEl.style.scale=sc.toFixed(4);
@@ -2322,8 +2331,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       const crosses=from*to<0;
       const seg=strain?{A0:Math.abs(to),A1:Math.abs(to)+60}:!crosses?{A0:Math.abs(from),A1:Math.abs(to)}
         :(Math.sign(base)===Math.sign(from)&&base!==0)?{A0:Math.abs(from),A1:0}:{A0:0,A1:Math.abs(to)};
-      { const k=Math.max(0,Math.min(1,e)), sb=strain&&sunny?Math.min(1,Math.max(0,(now-t0-sunFull()+150)/BOUNCE)):0; // the Offline counter doesn't step with the pieces, it rolls on without a pause
-        window.__roc={e:spOn&&!strain?Math.pow(Math.min(1,Math.max(0,(now-t0-150)/(dur-150))),2):k,tb:sb||tb,sun:sb>0,acc}; } // the Offline counter above rolls in step
+      { const k=Math.max(0,Math.min(1,e)), sb=strain&&sunny?Math.min(1,Math.max(0,(now-t0-sunFull()+150)/BOUNCE)):0; // the Offline counter turns as the pieces reach the sun, just like the number
+        window.__roc={id,odo:odo||!!(strain&&sunny&&spOn),e:sp&&sp.two&&spOn?spTwE(now-t0,dur):k,tb:sb||tb,sun:sb>0,acc}; } // the Offline counter above rolls in step
       paint(cur,seg,base); setRemaining(base*1000);
       // Color lean: while rolling, the color leans toward pink-red (spending) or violet (earning), more as it
       // speeds up, strongest at impact, then eases back to the real color during the bounce.
