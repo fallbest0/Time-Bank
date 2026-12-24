@@ -661,10 +661,54 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
 .ocp.knock{animation:ocknock .42s ease-out}
 @keyframes ocknock{0%{transform:none}15%{transform:translateY(-5px) rotate(-5deg)}35%{transform:translateY(2px) rotate(4.5deg)}55%{transform:translateY(-2px) rotate(-3deg)}75%{transform:rotate(1.5deg)}100%{transform:none}}
 </style>
-<style>.spd.pc.tw{--c:#ff9e4a!important}</style></head>
+<style>.spd.pc.tw{--c:#ff9e4a!important}</style><style>
+/* v4.8.4: how long (Short form), bedtime rate, still going */
+#idle{position:relative}
+#idle.ask>button.act{opacity:0!important;pointer-events:none}
+.hlong{position:absolute;inset:-6px 0 0;z-index:5;text-align:center}
+.hlong p{margin:0 0 9px;font-weight:600;font-size:.95rem;color:var(--text)}
+.hlong p small{font-size:.86rem;font-weight:600;color:#a5afff;margin-left:.5em}
+:root:not([data-theme="dark"]) .hlong p small{color:#4450b8}
+.hlong div{display:grid;grid-template-columns:1fr 1fr 1fr 1.35fr;gap:8px}
+.hlong button{font:inherit;font-weight:700;font-size:.98rem;min-height:44px;padding:0;border-radius:99px;border:1.5px solid rgba(240,80,127,.55);background:rgba(240,80,127,.13);color:#ffb3c8;white-space:nowrap;cursor:pointer}
+:root:not([data-theme="dark"]) .hlong button{color:#a81f4c}
+.hlong button:last-child{border-color:var(--line)!important;background:none;color:var(--muted)!important}
+.pbar{display:none}
+body.lit #idle #add.on.plan .pbar{display:block;position:absolute;left:0;right:0;bottom:0;height:5px;background:color-mix(in srgb,var(--text) 10%,transparent);z-index:3;pointer-events:none}
+.pbar i{display:block;height:100%;width:100%;transform-origin:left;background:var(--c)}
+body.lit #idle #add.on.plan .td{font-weight:700;color:color-mix(in srgb,var(--c) 45%,var(--text))}
+body.lit #idle #add.on.over{background:#a81238!important;border-color:#ff7a98!important;color:#fff!important}
+body.lit #idle #add.on.over .live,body.lit #idle #add.on.over .td,body.lit #idle #add.on.over .pz{color:#fff!important}
+body.lit #idle #add.on.over .pbar i{background:#fff}
+body.lit:not(.paused) #idle #add.on.over{animation:povr 1.2s ease-in-out infinite}
+@keyframes povr{50%{box-shadow:0 0 24px 3px rgba(255,50,95,.6)}}
+#add .bx{display:none}
+body.bed #idle #add:not(.on)::before{background:none;border-radius:50%;box-shadow:inset 3.5px -1.5px 0 0 #a5afff;transform:scale(1.25)}
+:root:not([data-theme="dark"]) body.bed #idle #add:not(.on)::before{box-shadow:inset 3.5px -1.5px 0 0 #4450b8}
+body.bed:not(.lit) #idle #add .bx{display:block;position:absolute;left:calc(50% + 10px);top:9px;font-size:.78rem;line-height:1.1;font-weight:800;color:#a5afff}
+:root:not([data-theme="dark"]) body.bed:not(.lit) #idle #add .bx{color:#4450b8}
+body.lit #idle #add.on.bedr .bx{display:block;font-size:.72rem;font-weight:800;line-height:1;padding:.22em .5em;border-radius:99px;background:rgba(140,152,255,.28);color:color-mix(in srgb,#a5afff 70%,var(--text))}
+body.lit #idle #add.on.over .bx{color:#fff}
+.spd.spx{color:#a5afff!important;font-weight:800}
+.stv{position:fixed;inset:0;background:rgba(8,6,14,.6);z-index:39}
+.still .body{padding:24px 22px calc(26px + env(safe-area-inset-bottom))}
+.still h2{font-size:1.35rem;margin:0 0 6px}.still p{color:var(--muted);margin:0;font-size:.95rem}.still p b{color:var(--text)}
+.still .or{text-align:center;margin:20px 0 10px}.still .at{text-align:center}.still .at b{display:block;font-size:2.1rem;line-height:1.1;font-variant-numeric:tabular-nums}.still .at span{color:color-mix(in srgb,var(--sc) 50%,var(--text));font-weight:600;font-size:.95rem}
+.still input[type=range]{-webkit-appearance:none;appearance:none;height:8px;padding:0;border:0;border-radius:9px;margin:20px 0 10px;touch-action:none;background:linear-gradient(90deg,#7b57ea var(--p,100%),var(--line) var(--p,100%))}
+.still input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.still .ends{display:flex;justify-content:space-between;color:var(--muted);font-size:.8rem}
+.still .go.alt{background:rgba(143,115,240,.18);color:#c9bbff}:root:not([data-theme="dark"]) .still .go.alt{color:#5a36d0}
+@media (prefers-reduced-motion:reduce){body.lit #idle #add.on.over{animation:none!important}}
+.settings .bedt{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 0}
+.settings .bedt label{display:block;margin:0;font-size:.84rem;font-weight:500;color:var(--muted);text-transform:none;letter-spacing:0;text-align:left}
+.settings .bedt input{display:block;width:100%;min-width:0;height:46px;margin-top:5px;font:inherit;font-size:1.05rem;font-weight:600;color:var(--text);-webkit-appearance:none;appearance:none;border:2px solid var(--line);border-radius:12px;background:none;padding:0 12px;color-scheme:light}
+:root[data-theme="dark"] .settings .bedt input{color-scheme:dark}
+.settings .bedt input:disabled{opacity:.4}
+</style>
+</head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.8.3">v4.8.3</span>
+<span class="version" aria-label="Version 4.8.4">v4.8.4</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -683,7 +727,7 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
   <p id="passMsg" role="status" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></p>
 
   <div id="idle" class="row">
-    <button class="act" id="add">Short form<span class="used" id="usedAdd">0s</span></button>
+    <button class="act" id="add">Short form<span class="bx" aria-label="counts double">×2</span><span class="used" id="usedAdd">0s</span></button>
     <button class="act" id="sub">Long form<span class="used" id="usedSub">0s</span></button>
     <button class="act" id="other">Offline<span class="used" id="usedOther">0s</span></button>
     <button class="act" id="game">Game<span class="used" id="usedGame">0s</span></button>
@@ -773,6 +817,17 @@ html:not([data-theme=dark]) .spd.pc span,html:not([data-theme=dark]) .spd.pc sma
       <div><input id="maxM" type="number" min="0" max="59" step="1" inputmode="numeric"><span>minutes</span></div>
     </div>
     <p>Short form spends time. Offline earns it, and Long form earns 3/4 of its time. Below zero the number goes from a soft neutral through orange to pink-red as you get close to this limit, and past it turns gray; above zero it turns violet. In dark mode the number stays white. From +2h everything turns gold. The counter goes back to zero every day at midnight; the day is saved in History.</p>
+
+    <label class="chk" style="font-weight:400"><input type="checkbox" id="planOn"> Ask how long before I start</label>
+    <p>Tapping Short form asks for 5, 10 or 15 minutes, or no limit. The timer shows the time left, and turns red when you go over.</p>
+
+    <label class="sep" for="bedOn">Bedtime rate</label>
+    <label class="chk" style="font-weight:400"><input type="checkbox" id="bedOn"> Short form counts double at night</label>
+    <div class="bedt">
+      <label for="bedA">From<input id="bedA" type="time"></label>
+      <label for="bedB">Until<input id="bedB" type="time"></label>
+    </div>
+    <p>Between these times, a Short form timer takes off twice the time it runs. Time you enter by hand counts once. A change here starts with your next timer.</p>
 
     <label class="sep" for="shGoal">Short form goal</label>
     <div class="hm">
@@ -1135,6 +1190,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(!(state.goalMin>=1)) state.goalMin=60;
     state.shGoal=Math.round(+state.shGoal); if(!(state.shGoal>=1&&state.shGoal<=99)) state.shGoal=20;
     state.shGoalOn=state.shGoalOn!==false;
+    state.planOn=state.planOn!==false; state.bedOn=state.bedOn!==false; // v4.8.4
+    if(!(state.bedA>=0&&state.bedA<1440)) state.bedA=1320; if(!(state.bedB>=0&&state.bedB<1440)) state.bedB=300;
     state.limitOn=state.limitOn!==false; state.stored=Math.max(0,+state.stored||0);
     if(state.day===today()){ if(toSky()) migrated=true; else if(state.stored&&!locked()){ outOfSky(); migrated=true; } } // goal reached, but closed before it came back
     skyOver=0;
@@ -1657,12 +1714,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     sp={el,src,D,sun:sunny,over:sunny||over,left:0,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false}; { const off=Math.floor(offMs()/1000+.5)-Math.round(ocShown); if(off>=1&&to<from&&!strain) sp.two=off, sp.tr=Math.round(ocShown)-ocShown; twN=-1e4; } spPlan();
     if(sp.two){ let c=0, g=0; sp.tz=sp.sz.map(v=>{ c+=v; const q=Math.round(sp.two*c/sp.D), z=q-g; g=q; return z; }); } // each piece's share of the Offline time (the two can differ at the 1h limit) window.__playSound('spOpen');
     if(mode==='sub'&&off3>=1&&!sp.fall){ sp.cut=off3; sp.el.lastChild.innerHTML=spFmt(D+over+off3); return strain?1500:1650; } // room for the blade
+    if(mode==='add'&&off3>=1&&sp.fall){ sp.cut=off3; sp.dbl=1; sp.el.lastChild.innerHTML=spFmt(D-off3); return 1650; } // room for the ×2
     return strain?0:850; }
   /* v4.7.7: Long form earns 3/4 of its time, so its change shows all of it first, and then a blade cuts the rest off:
      +20m 00s, a slash, 5m 00s falls away, and +15m 00s goes on to the number. */
   const CUT=780, BLADE=150; // when the blade starts, and how long it takes to go through (ms)
   function spBit(cls,html){ const d=document.createElement('div'); d.className=cls; d.setAttribute('aria-hidden','true'); d.style.setProperty('--c',spCol); d.innerHTML=html||''; totalEl.parentElement.append(d); sp.bits.push(d); return d; }
-  function spSlice(ms,left,f,qx,qy){ const c=x=>Math.max(0,Math.min(1,x)), t=ms-CUT-BLADE*.55, w=sp.cutW, cx=qx+w*.3; sp.bits=sp.bits||[];
+  function spSlice(ms,left,f,qx,qy){ const c=x=>Math.max(0,Math.min(1,x)), t=ms-CUT-BLADE*.55, w=sp.cutW, cx=qx+w*.3; sp.bits=sp.bits||[]; if(sp.dbl) return spTwice(ms,left,f,qx,qy);
     if(!sp.blade&&ms>=CUT){ sp.blade=spBit('spb'); window.__playSound('spCut'); }
     if(!sp.chip&&t>=0){ sp.chip=spBit('spd','<span>'+spFmt(sp.cut)+'</span>'); sp.chip.style.fontSize=sp.el.style.fontSize;
       sp.sparks=Array.from({length:12},(_,i)=>({d:spBit('spk'),a:-1.9+i*.33+Math.random()*.2,v:.5+Math.random()*.9})); }
@@ -1672,6 +1730,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       st.transform='translate('+(qx+w*.56-sp.chip.offsetWidth/2+f*(.05+.5*T)).toFixed(1)+'px,'+(qy-sp.chip.offsetHeight/2+f*(3.1*T*T-.55*T)).toFixed(1)+'px) rotate('+(34*T).toFixed(1)+'deg) scale(.78)';
       for(const q of sp.sparks){ const z=c(t/420); q.d.style.opacity=(1-z).toFixed(2); q.d.style.transform='translate('+(cx+Math.cos(q.a)*q.v*f*z).toFixed(1)+'px,'+(qy+(Math.sin(q.a)*q.v*.8+.7*z)*f*z).toFixed(1)+'px) scale('+(1-z).toFixed(2)+')'; } }
     return t<0?{v:left+sp.cut,x:0,z:1}:{v:left,x:-w*.2*(1-sm(c((t-260)/380))),z:1+.09*Math.exp(-t/110)*Math.cos(t/60)}; } // what is left makes room for the piece, then moves back to the middle
+  /* v4.8.4: at bedtime, a ×2 comes down on the time that ran, and it doubles: −10m 00s, thud, −20m 00s. */
+  function spTwice(ms,left,f,qx,qy){ const c=x=>Math.max(0,Math.min(1,x)), u=c((ms-CUT)/240), t=ms-CUT-240;
+    if(ms>=CUT&&!sp.chip){ sp.chip=spBit('spd spx','×2'); sp.chip.style.fontSize=sp.el.style.fontSize; }
+    if(t>=0&&!sp.hit){ sp.hit=1; window.__playSound('spTwice'); }
+    if(sp.chip){ const e=u*u*u, o=c((t-430)/300), st=sp.chip.style; st.opacity=(Math.min(1,u*2.5)*(1-o)).toFixed(2);
+      st.transform='translate('+Math.min(qx+sp.cutW/2+f*.12,totalEl.parentElement.offsetWidth+14-sp.chip.offsetWidth).toFixed(1)+'px,'+(qy-sp.chip.offsetHeight/2-f*(.35*(1-e)+.2*o)).toFixed(1)+'px) scale('+(1.15+2.2*(1-e)+(t>0?.16*Math.exp(-t/80):0)).toFixed(3)+') rotate('+(-10*(1-e)-4).toFixed(1)+'deg)'; }
+    return t<0?{v:left-sp.cut,x:0,z:1}:{v:left,x:0,z:1+.2*Math.exp(-t/120)*Math.cos(t/60)}; }
   /* v4.7.7: every piece is chopped off the end of the change, swoops up with a trail of light and hits the number; spent time is
      cut out of the number and falls with a trail; time for the sky only trails up to it. One canvas draws all of the light. */
   let fxC=null, fxTr=[], fxSp=[], fxRg=[], fxK=-1e4, fxA=0; // trails, sparks, flashes with rings and slashes, the number's last knock and its size
@@ -1886,11 +1951,25 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   };
   // How long a timer has counted: from its start to now (or to when it was paused), minus any time it spent paused.
   const runMs=r=>(r.pausedAt||Date.now())-r.start-(r.pausedMs||0);
+  /* v4.8.4 Bedtime rate: a Short form timer counts double between two times of day (minutes after midnight, state.bedA to state.bedB).
+     The timer keeps the times it started with (run.bw), so changing the setting never recounts it. run.ps lists its pauses, so
+     only time that really ran at night is doubled. */
+  const bedW=()=>state.bedOn&&state.bedA!==state.bedB?[state.bedA,state.bedB]:0;
+  function bedMs(a,b,w,ps){ if(!w||b<=a) return 0; let t=0; const lap=(x,y)=>Math.max(0,Math.min(b,y)-Math.max(a,x));
+    for(let i=-1;i<2;i++){ const at=(m,k)=>{ const d=new Date(a); d.setDate(d.getDate()+i+k); d.setHours(Math.floor(m/60),m%60,0,0); return d.getTime(); }, x=at(w[0],0), y=at(w[1],w[1]<=w[0]?1:0);
+      t+=lap(x,y); for(const p of ps||[]) t-=lap(Math.max(x,p[0]),Math.max(x,Math.min(y,p[1]))); }
+    return Math.max(0,t); }
+  const bedRun=r=>r.mode==='add'&&r.bw?Math.min(runMs(r),bedMs(r.start,r.pausedAt||Date.now(),r.bw,r.ps)):0;
+  const bedAt=(w,t=Date.now())=>!!w&&bedMs(t,t+1,w)>0, bedNow=()=>bedAt(state.run&&state.run.mode==='add'?state.run.bw:bedW());
+  const clockOf=m=>new Date(2020,0,1,Math.floor(m/60),m%60).toLocaleTimeString([], m%60?{hour:'numeric',minute:'2-digit'}:{hour:'numeric'});
+  const resumed=r=>{ (r.ps=r.ps||[]).push([r.pausedAt,Date.now()]); r.pausedMs=(r.pausedMs||0)+Date.now()-r.pausedAt; delete r.pausedAt; };
+  const offBetween=(r,t)=>r.ps?r.ps.reduce((n,p)=>n+Math.max(0,Math.min(p[1],t)-p[0]),0):Math.min(r.pausedMs||0,t-r.start); // paused time up to t
+  let planShut=null, stillShut=null, stillOpen=false, undoPre=null;
   function liveTotal(){
     const r=state.run;
     if(!r) return state.total;
     const e=runMs(r);
-    return state.total+delta(r.mode,e);
+    return state.total+delta(r.mode,e)+bedRun(r);
   }
 
   // Time used per button. From an hour up the seconds are dropped ("3h 12m") so it fits small phones.
@@ -2050,7 +2129,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       for(const r of rows){ if(r.i===A.i){ r.d=A.d1+(A.d0-A.d1)*q; if(A.b1) r.b=A.b1+(A.b0-A.b1)*(1-A.pb); if(A.r1!=null) r.ran=A.r1+(A.r0-A.r1)*q; }
         if(r.i>=A.i&&r.i<=A.last&&typeof r.tot==='number') r.tot-=A.diff*q; } }
     if(state.run){ const r=state.run, k=r.mode==='add'||r.mode==='other'||r.mode==='game'?r.mode:'sub';
-      rows.push({k:'live',m:k,a:r.start,d:delta(r.mode,runMs(r)),early:!!r.early}); }
+      rows.push({k:'live',m:k,a:r.start,d:delta(r.mode,runMs(r))+bedRun(r),early:!!r.early}); }
     return rows;
   }
   /* Edit a log entry: tap a timer or an entered amount to change how long it was. The total, the time used today and
@@ -2072,7 +2151,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     window.__addSound('logTick',()=>{ const o=new Float32Array(Math.round(.09*SR)); for(let i=0;i<o.length;i++){ const t=i/SR; o[i]=(Math.sin(6.283*1320*t)*.5+Math.sin(6.283*2650*t)*.18)*Math.exp(-t*70)*Math.min(1,t/.0015)*.32; } return o; });
     window.__addSound('logSettle',()=>{ const o=new Float32Array(Math.round(.5*SR)); for(let i=0;i<o.length;i++){ const t=i/SR; o[i]=Math.sin(6.283*(170-40*t)*t)*Math.exp(-t*16)*.4*Math.min(1,t/.003)+Math.sin(6.283*1760*t)*Math.exp(-t*9)*.06; } return o; }); },0);
   const rateOf=m=>Math.abs(delta(m,3600000))/3600000;
-  const eRate=e=>e.r||rateOf(e.m), eDelta=(e,ms)=>(e.m==='add'?1:-1)*ms*eRate(e), eUsed=(e,d=e.d)=>Math.abs(d)/(e.m==='game'?1:eRate(e)); // an entry keeps the rate it was counted at
+  const eRate=e=>e.r||rateOf(e.m), eDelta=(e,ms)=>e.bw?(ms===edMs(e)?e.d:ms+bedMs(e.a,e.a+ms,e.bw)):(e.m==='add'?1:-1)*ms*eRate(e), eUsed=(e,d=e.d)=>Math.abs(d)/(e.m==='game'?1:eRate(e)); // an entry keeps the rate it was counted at
   const edMs=e=>e.k==='timer'?(e.ran!=null?e.ran:e.b-e.a):Math.round(Math.abs(e.d)/eRate(e)/1000)*1000;
   function editHtml(e){ const t=Math.round(edMs(e)/1000), v=n=>n?String(n):'';
     return '<div class="mpanel ledit" data-i="'+e.i+'" style="--c:'+({add:'#e0436e',sub:'#6a45e0',other:'#a48cf7',game:'#2ec4a6'}[e.m])+';--ct:'+({other:'#1d1440',game:'#062a24'}[e.m]||'#fff')+'"><p class="mtitle">'+(e.k==='timer'?'How long it ran':'Amount entered')+'</p>'+
@@ -2090,9 +2169,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(e.k==='timer'&&e.a+ms>Date.now()){ note.textContent='It can’t have run past now: at most '+fmtSec(Math.floor((Date.now()-e.a)/1000))+'.'; return; }
     const nd=eDelta(e,ms), diff=nd-e.d;
     editI=-1;
-    if(diff){ holdUsed(); state.used[e.m]=Math.max(0,state.used[e.m]+eUsed(e,nd)-eUsed(e));
+    if(diff){ holdUsed(); state.used[e.m]=Math.max(0,state.used[e.m]+(e.bw?ms-e.ran:eUsed(e,nd)-eUsed(e)));
       const A={i,diff,d0:e.d,d1:nd,b0:e.b,b1:e.k==='timer'?e.a+ms:0,r0:e.k==='timer'?(e.ran!=null?e.ran:e.b-e.a):null,r1:e.k==='timer'?ms:null,last:i,from:0,to:0};
-      e.d=nd; if(e.k==='timer'){ e.ran=ms; e.b=e.a+ms; } e.ed=true; e.tot+=diff;
+      e.d=nd; if(e.bw) e.r=ms?nd/ms:1; if(e.k==='timer'){ e.ran=ms; e.b=e.a+ms; } e.ed=true; e.tot+=diff;
       let later=true, j=i+1; for(;j<state.log.length;j++){ const x=state.log[j]; if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=diff; }
       A.last=j-1;
       save(); renderUsed(); play(spendSnd('enter',(diff>0)===(e.m==='add')?e.m:'back'));
@@ -2114,7 +2193,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       bar='c-'+e.m; tcls='t-'+e.m; what=e.show?logShow(e):LNAME[e.m]+' timer';
       when=e.k==='live'?'since '+tOf(e.a):tOf(e.a)+' – '+tOf(e.b);
       if(e.k==='timer'&&eRate(e)!==1) notes.push('ran '+fmtSec(e.ran/1000));
-      if(e.early) notes.push('started earlier');
+      if(e.bw&&eRate(e)>1) notes.push('bedtime ×2'); if(e.early) notes.push('started earlier');
       if(e.ed) notes.push('edited');
       amt=signed(e.d); tot=e.k==='live'?'so far':totStr(e.tot);
       if(e.sky) notes.push('with stored time');
@@ -2166,7 +2245,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   function impossible(){
     if(state.day!==today()) return false;
     const since=Math.min(state.baseAt, state.run?state.run.start:Infinity);
-    return Math.abs(state.total-state.base)>Math.max(0,Date.now()-since)+60000;
+    const most=Math.max(0,Date.now()-since), x=state.total-state.base; return (x>0?x/2:-x)>most+60000; // (Short form can count double)
   }
   const clockTime=()=>new Date().toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
   function impTick(){
@@ -2180,6 +2259,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     save(); render();
   }
   function render(){
+    { const n=bedNow(); if(document.body.classList.contains('bed')!==n) document.body.classList.toggle('bed',n); } if(planShut) planShut(); if(stillShut) stillShut();
     if(!animating) checkDay();
     renderLog(); checkPass(); renderChip(); renderHist();
     if(!animating&&!dayRoll&&!impWait&&impossible()){ impEnd=Date.now()+3000; impWait=1; paint(Math.trunc(state.total/1000)); setRemaining(state.total); impTick(); }
@@ -2202,7 +2282,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(r){
       $('pause').hidden=!!state.held; $('elapsed').textContent=fmtSec(runMs(r)/1000); $('running').classList.toggle('paused',!!r.pausedAt); $('pause').innerHTML=r.pausedAt?'<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 1.8v8.4a.8.8 0 0 0 1.2.7l6.6-4.2a.8.8 0 0 0 0-1.4L4.4 1.1a.8.8 0 0 0-1.2.7z"/></svg>Resume':'<svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="1.5" width="2.8" height="9" rx="1"/><rect x="7.2" y="1.5" width="2.8" height="9" rx="1"/></svg>Pause';
       const mt=MODE_TEXT[r.mode]||MODE_TEXT.sub;
-      $('mode').textContent=r.pausedAt?'Paused. Nothing counts until you resume.':mt[1]+(r.mode==='sub'?' Earned '+fmtSec(runMs(r)*LONG_RATE/1000)+' so far.':r.mode==='game'?' Earned '+fmtSec(runMs(r)*GAME_RATE/1000)+' so far.':'');
+      $('mode').textContent=r.pausedAt?'Paused. Nothing counts until you resume.':mt[1]+(r.mode==='sub'?' Earned '+fmtSec(runMs(r)*LONG_RATE/1000)+' so far.':r.mode==='game'?' Earned '+fmtSec(runMs(r)*GAME_RATE/1000)+' so far.':'')+(!r.pausedAt&&r.mode==='add'&&bedNow()?' Counts double until '+clockOf(r.bw[1])+'.':'');
       statusEl.textContent=r.pausedAt?'Paused':mt[0];
     }else if(!state.total){ statusEl.textContent='Choose what you are doing to start.'; }
     else statusEl.textContent='Stopped';
@@ -2219,12 +2299,12 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   // While a timer runs, its button holds the timer: tapping it stops it, and tapping another type stops it and starts that one.
   function start(mode){
     // v4.4: a paused timer can be set aside while another type runs, and comes back (still paused) when that one stops
-    if(state.run&&state.run.pausedAt&&state.run.mode!==mode&&!state.held){ state.held=state.run; state.run={mode,start:Date.now()}; save();
+    if(state.run&&state.run.pausedAt&&state.run.mode!==mode&&!state.held){ state.held=state.run; state.run={mode,start:Date.now(),bw:mode==='add'?bedW():0}; save();
       play(spendSnd('start',mode)); play('fHold'); render(); if(window.__litWake) window.__litWake(); return; }
     if(state.held&&state.held.mode===mode){ heldResume=true; if(state.run) stop(); heldResume=false; const r=state.run;
-      if(r&&r.pausedAt){ r.pausedMs=(r.pausedMs||0)+(Date.now()-r.pausedAt); delete r.pausedAt; setTimeout(()=>{ if(window.__pauseSnd) window.__pauseSnd('resume'); },350); save(); showRun(); render(); if(window.__litWake) window.__litWake(); } return; }
+      if(r&&r.pausedAt){ resumed(r); setTimeout(()=>{ if(window.__pauseSnd) window.__pauseSnd('resume'); },350); save(); showRun(); render(); if(window.__litWake) window.__litWake(); } return; }
     let switched=false; if(state.run){ const same=state.run.mode===mode; stop(); if(same) return; switched=true; }
-    state.run={mode,start:Date.now()}; save();
+    state.run={mode,start:Date.now(),bw:mode==='add'?bedW():0}; save();
     // after a switch the old timer's stop sound is still playing, so the new start sound waits a moment instead of landing on top of it
     if(switched) setTimeout(()=>play(spendSnd('start',mode)),380); else play(spendSnd('start',mode));
     render(); if(window.__litWake) window.__litWake(); }
@@ -2235,7 +2315,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const r=state.run; if(!r) return;
     const elapsed=runMs(r); { const b=document.querySelector('#idle button.act.on'); spFrom(b&&(r.mode==='game'&&b.querySelector('.gain .gd')||b.querySelector('.live .sp'))); }
     const old=state.total;
-    const d=delta(r.mode,elapsed);
+    const bed=bedRun(r), d=delta(r.mode,elapsed)+bed;
     const next=old+d;
     const k=r.mode==='add'||r.mode==='other'||r.mode==='game'?r.mode:'sub';
     holdUsed();
@@ -2243,10 +2323,10 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     state.total=next; state.run=null;
     if(state.held){ state.run=state.held; state.held=null; if(!heldResume) setTimeout(()=>{ if(state.run&&state.run.pausedAt) play('fBack'); },650); }
     const back=!!state.run;
-    if(k==='sub') spOff=elapsed*(1-LONG_RATE);
+    if(k==='sub') spOff=elapsed*(1-LONG_RATE); else if(bed>=1000) spOff=bed;
     state.baseAt=Math.min(state.baseAt,r.start); // this timer could have moved it since it started
     toSky();
-    logAdd({k:'timer',m:k,a:r.start,b:Date.now(),d,tot:fullTotal(),sky:state.stored>0,ran:elapsed,early:!!r.early});
+    logAdd({k:'timer',m:k,a:r.start,b:r.endAt||Date.now(),d,tot:fullTotal(),sky:state.stored>0,ran:elapsed,early:!!r.early,...(bed?{bw:r.bw,r:d/elapsed}:{})});
     save();
     play(spendSnd('stop',r.mode));
     window.__litStopped=Date.now(); if(window.__litWake) window.__litWake();
@@ -2459,7 +2539,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const t=eStart();
     if(typeof t==='string'){ eNote.textContent=t; return; }
     checkDay();
-    state.run={mode,start:t,early:true}; save(); play(spendSnd('start',mode));
+    state.run={mode,start:t,early:true,ok:Date.now()-t,bw:mode==='add'?bedW():0}; save(); play(spendSnd('start',mode));
     eH.value=eM.value=eS.value=''; eHr.value=eMin.value='';
     eClose(); render();
   }
@@ -2483,7 +2563,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   $('stop').onclick=stop;
   // Pause holds the timer where it is; Resume carries on from there. Paused time never counts.
   $('pause').onclick=()=>{ const r=state.run; if(!r) return;
-    if(r.pausedAt){ r.pausedMs=(r.pausedMs||0)+(Date.now()-r.pausedAt); delete r.pausedAt; if(window.__pauseSnd) window.__pauseSnd('resume'); }
+    if(r.pausedAt){ resumed(r); if(window.__pauseSnd) window.__pauseSnd('resume'); }
     else { r.pausedAt=Date.now(); if(window.__pauseSnd) window.__pauseSnd('pause'); }
     save(); render(); };
   const sndOn=$('sndOn'), sndVol=$('sndVol');
@@ -2766,6 +2846,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   setTimeout(()=>{ const W=6.283; let l=0; // the change popping out beside the number, and joining it
     window.__addSound('spOpen',()=>MK(.45,t=>{ l+=.16*(NOISE()-l); return l*.5*Math.sin(Math.PI*Math.min(1,t/.3))*(t<.3?1:0)+Math.sin(W*(360*t+620*t*t))*Math.exp(-Math.pow((t-.14)/.07,2))*.22; }));
     window.__addSound('spCut',()=>MK(.6,t=>NOISE()*Math.exp(-Math.pow((t-.05)/.035,2))*.34+(t>.07?(Math.sin(W*3150*t)*.12+Math.sin(W*4720*t)*.09+Math.sin(W*6400*t)*.05)*Math.exp(-(t-.07)*11)+Math.sin(W*150*(t-.07))*Math.exp(-(t-.07)*38)*.3:0)));
+    window.__addSound('spTwice',()=>MK(.9,t=>Math.sin(W*(62+90*Math.exp(-t*30))*t)*Math.exp(-t*9)*.62+NOISE()*Math.exp(-t*90)*.2+Math.sin(W*220*t)*Math.exp(-t*6)*.09+Math.sin(W*261.6*t)*Math.exp(-t*6)*.07));
+    window.__addSound('planOver',()=>MK(1,t=>BELL(t,440,.2)*.3+BELL(t-.16,349.2,.45)*.32+Math.sin(W*70*t)*Math.exp(-t*14)*.3));
     window.__addSound('spHit',()=>MK(.22,t=>Math.sin(W*(95+120*Math.exp(-t*55))*t)*Math.exp(-t*24)*.42+NOISE()*Math.exp(-t*190)*.14+Math.sin(W*1900*t)*Math.exp(-t*34)*.05));
     window.__addSound('spSnip',()=>MK(.14,t=>NOISE()*Math.exp(-Math.pow((t-.018)/.013,2))*.16+(t>.02?Math.sin(W*3900*t)*Math.exp(-(t-.02)*42)*.09:0)));
     window.__addSound('spPop',()=>MK(.12,t=>Math.sin(W*(520+260*Math.exp(-t*60))*t)*Math.exp(-t*48)*.3+NOISE()*Math.exp(-t*420)*.05));
@@ -2792,9 +2874,43 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     editI=-1; play('fUndo'); renderLog(true); renderUsed();
     if(Math.trunc(cur/1000)!==Math.trunc(state.total/1000)) animate(Math.trunc(cur/1000),Math.trunc(state.total/1000),u.mode); else render();
     if(window.__litWake) window.__litWake(); };
-  { const _stop=stop; stop=function(){ const r=state.run; if(!r) return _stop(); const sn=undoSnap(), m=r.mode, ran=runMs(r); _stop(); undoShow(sn,'Stopped '+NAMES[m]+' · '+fmtSec(ran/1000),m); }; }
+  { const _stop=stop; stop=function(){ const r=state.run; if(!r) return _stop(); const sn=undoPre||undoSnap(), m=r.mode, ran=runMs(r); _stop(); undoShow(sn,(r.plan?'':'Stopped ')+NAMES[m]+' · '+fmtSec(ran/1000)+(r.plan?(ran>=r.plan+1000?' · '+fmtSec(Math.floor((ran-r.plan)/1000))+' over':' · on plan'):''),m); }; }
   { const _ap=mApply; mApply=function(mode){ const sn=undoSnap(), n=state.log.length; _ap(mode); if(state.log.length>n) undoShow(sn,'Entered '+NAMES[mode]+' · '+fmtSec(edMs(state.log[state.log.length-1])/1000),mode); }; }
   { const _es=edSave; edSave=function(box){ const sn=undoSnap(), e=state.log[+box.dataset.i], d0=e&&e.d; _es(box); if(e&&e.d!==d0) undoShow(sn,'Edited '+NAMES[e.m],e.m); }; }
+
+  /* ---------- v4.8.4: how long, and still going ----------
+     Tapping Short form asks how long first. run.plan is that length in ms; the card counts it down and turns red past it. */
+  { const idle=$('idle'); let q=null;
+    const close=()=>{ if(!q) return; q.remove(); q=null; idle.classList.remove('ask'); for(const m of ['add','sub','other','game']) $(m).inert=false; };
+    const open=()=>{ if(q) return; q=document.createElement('div'); q.className='hlong'; q.setAttribute('role','group'); q.setAttribute('aria-label','How long?');
+      q.innerHTML='<p>How long?'+(bedNow()?'<small>×2 until '+clockOf(state.bedB)+'</small>':'')+'</p><div><button type="button" data-m="5" aria-label="5 minutes">5m</button><button type="button" data-m="10" aria-label="10 minutes">10m</button><button type="button" data-m="15" aria-label="15 minutes">15m</button><button type="button" data-m="0">No limit</button></div>';
+      idle.classList.add('ask'); for(const m of ['add','sub','other','game']) $(m).inert=true; idle.append(q); play('spOpen');
+      if(!reduceMotion()) q.animate([{opacity:0,transform:'translateY(6px)'},{opacity:1,transform:'none'}],{duration:260,easing:'ease-out'});
+      q.onclick=e=>{ const b=e.target.closest('button'); if(!b) return; const m=+b.dataset.m; close(); start('add'); if(m&&state.run&&state.run.mode==='add'){ state.run.plan=m*60000; save(); } }; };
+    $('add').onclick=()=>{ if(!state.planOn||state.run||state.held) return start('add'); setTimeout(open,0); };
+    document.addEventListener('click',e=>{ if(q&&!q.contains(e.target)) close(); });
+    document.addEventListener('keydown',e=>{ if(q&&e.key==='Escape'){ close(); $('add').focus(); } });
+    planShut=()=>{ if(state.run) close(); }; }
+  /* A timer that has run for 3 hours without being asked about: on opening the app, ask whether it is still going, and if not, count
+     it only up to when it stopped. run.ok is how long it had run when it was last confirmed. */
+  { const ASK=3*3600e3, N={add:'Short form',sub:'Long form',other:'Offline',game:'Game'}, Q={add:'Still scrolling?',sub:'Still watching?',other:'Still offline?',game:'Still playing?'};
+    let s=null, v=null;
+    const close=()=>{ if(!s) return; const a=s, b=v; s=v=null; stillOpen=false; document.querySelector('main').inert=false; const end=()=>{ a.remove(); b.remove(); }; if(reduceMotion()) return end();
+      b.animate([{opacity:1},{opacity:0}],{duration:260,fill:'forwards'}); a.animate([{transform:'none'},{transform:'translateY(105%)'}],{duration:320,easing:'ease-in',fill:'forwards'}).onfinish=end; };
+    const at=t=>new Date(t).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
+    const upTo=(r,t)=>t-r.start-offBetween(r,t); // how long it had counted by then, without its pauses
+    const ask=()=>{ const r=state.run; if(s||!r||r.pausedAt||document.hidden||animating||ndOn||impWait||document.querySelector('.shs:not([hidden]),.frecap:not([hidden])')||runMs(r)-(r.ok||0)<ASK) return;
+      const top=Math.floor((Date.now()-r.start)/300000)*5;
+      v=document.createElement('div'); v.className='stv'; s=document.createElement('div'); s.className='shs still'; s.setAttribute('role','dialog'); s.setAttribute('aria-modal','true'); s.setAttribute('aria-label',Q[r.mode]); s.tabIndex=-1; s.style.setProperty('--sc','var(--k-'+r.mode+')');
+      s.innerHTML='<div class="body"><h2>'+Q[r.mode]+'</h2><p>Your '+N[r.mode]+' timer has been running for <b>'+fmt(runMs(r))+'</b>.</p><button type="button" class="go yes">Yes, keep it going</button><p class="or">or slide to when you stopped</p><div class="at"><b></b><span></span></div><input type="range" min="5" max="'+top+'" step="5" value="'+top+'" aria-label="When you stopped"><div class="ends"><span>'+at(r.start)+'</span><span>Now</span></div><button type="button" class="go alt fix"></button></div>';
+      document.body.append(v,s); stillOpen=true; document.querySelector('main').inert=true;
+      const g=s.querySelector('input'), fix=s.querySelector('.fix'), up=()=>{ const t=r.start+g.value*60000, n=fmt(upTo(r,t)); s.querySelector('.at b').textContent=at(t); s.querySelector('.at span').textContent=n+' of '+N[r.mode]; fix.disabled=+g.value>=top; fix.textContent=fix.disabled?'Slide to when you stopped':'Count only '+n; g.setAttribute('aria-valuetext',at(t)+', '+n); g.style.setProperty('--p',((g.value-5)/(top-5)*100)+'%'); };
+      g.oninput=up; up(); s.focus(); play('shOpen');
+      if(!reduceMotion()){ v.animate([{opacity:0},{opacity:1}],{duration:260}); s.animate([{transform:'translateY(100%)'},{transform:'none'}],{duration:420,easing:'cubic-bezier(.2,.9,.3,1)'}); }
+      s.querySelector('.yes').onclick=()=>{ r.ok=runMs(r); if(state.run) state.run.ok=r.ok; save(); close(); };
+      fix.onclick=()=>{ const t=r.start+g.value*60000; close(); setTimeout(()=>{ const x=state.run; if(!x||x.start!==r.start) return; undoPre=undoSnap(); const off=offBetween(x,t); x.pausedMs=off; x.ps=(x.ps||[]).filter(p=>p[0]<t).map(p=>[p[0],Math.min(p[1],t)]); x.pausedAt=x.endAt=t; stop(); undoPre=null; },reduceMotion()?0:300); }; };
+    stillShut=()=>{ if(s&&!state.run) close(); };
+    setTimeout(ask,900); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) setTimeout(ask,700); }); }
 
   /* ---------- Shows ----------
      state.shows = [{id,name,len,n,own:{episode:ms},done:{episode:{ms,a} or {pre:1}}}]. Checking one off counts as Long form,
@@ -3081,7 +3197,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   maxH.oninput=onMax; maxM.oninput=onMax;
   const goalH=$('goalH'), goalM=$('goalM'), limOn=$('limOn');
-  const fillGoal=()=>{ goalH.value=Math.floor(state.goalMin/60); goalM.value=state.goalMin%60; limOn.checked=state.limitOn; $('shGoal').value=state.shGoal; $('shGoalOn').checked=state.shGoalOn; };
+  const hhmm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+  const fillGoal=()=>{ goalH.value=Math.floor(state.goalMin/60); goalM.value=state.goalMin%60; limOn.checked=state.limitOn; $('shGoal').value=state.shGoal; $('shGoalOn').checked=state.shGoalOn; $('planOn').checked=state.planOn; $('bedOn').checked=state.bedOn; $('bedA').value=hhmm(state.bedA); $('bedB').value=hhmm(state.bedB); $('bedA').disabled=$('bedB').disabled=!state.bedOn; };
   fillGoal();
   // Changing the goal or the switch can lock the counter or free the stored time, so the number follows.
   function onGoal(){
@@ -3095,6 +3212,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   }
   $('shGoal').onchange=$('shGoalOn').onchange=()=>{ const v=Math.round(+$('shGoal').value); if(v>=1&&v<=99) state.shGoal=v; else $('shGoal').value=state.shGoal;
     state.shGoalOn=$('shGoalOn').checked; cheerTill=0; save(); if(!animating) renderUsed(); renderQuote(); };
+  $('planOn').onchange=()=>{ state.planOn=$('planOn').checked; save(); };
+  $('bedOn').onchange=$('bedA').onchange=$('bedB').onchange=()=>{ const g=id=>{ const p=$(id).value.split(':'); return p.length>1?+p[0]*60+ +p[1]:-1; }, a=g('bedA'), b=g('bedB'); state.bedOn=$('bedOn').checked; if(a>=0) state.bedA=a; if(b>=0) state.bedB=b; save(); fillGoal(); render(); };
   goalH.onchange=goalM.onchange=limOn.onchange=onGoal; // when done typing, so 15 isn't taken as 1 first
 
   // Another open tab changed the data: pick it up so this tab never saves over it with old values.
@@ -3252,7 +3371,7 @@ function decorate(b,m){ b.classList.remove('lit-pop'); void b.offsetWidth; b.cla
   if(m==='other') for(let k=0;k<26;k++){ const i=document.createElement('i'); i.style.left=(2+k*3.8+Math.random()*2)+'%'; i.style.height=(7+Math.random()*9)+'px'; i.style.animationDelay=(-Math.random()*2.6)+'s'; i.style.animationDuration=(2.2+Math.random()*1.2)+'s'; amb.appendChild(i); }
   if(m==='game'){ const i=document.createElement('i'); i.appendChild(document.createElement('b')); amb.appendChild(i); }
   b.appendChild(amb); }
-function undecorate(b){ b.querySelectorAll('.lit-ring,.lit-amb,.lit-ink').forEach(e=>e.remove()); b.classList.remove('lit-pop','on'); b.querySelector('.live').textContent=''; b.querySelector('.gain').textContent=''; b.querySelector('.live').style.transform=''; cells2=null; b.removeAttribute('aria-label'); }
+function undecorate(b){ b.querySelectorAll('.lit-ring,.lit-amb,.lit-ink').forEach(e=>e.remove()); b.classList.remove('lit-pop','on','plan','over','bedr'); overWas=null; b.querySelector('.live').textContent=''; b.querySelector('.gain').textContent=''; b.querySelector('.live').style.transform=''; cells2=null; b.removeAttribute('aria-label'); }
 function ghost(b,txt){ if(rm.matches) return; const r=b.getBoundingClientRect(), t=document.getElementById('total').getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height*.66;
   const g=document.createElement('div'); g.className='lit-ghost'; g.setAttribute('aria-hidden','true'); g.textContent=txt; g.style.color=getComputedStyle(b).getPropertyValue('--c'); g.style.left=x+'px'; g.style.top=y+'px'; document.body.appendChild(g);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{ g.style.transform=`translate(-50%,-50%) translate(${t.left+t.width/2-x}px,${t.top+t.height/2-y}px) scale(.6)`; g.style.opacity='0'; }));
@@ -3314,7 +3433,7 @@ function digits2(lv,ms,paused,now){ const tot=Math.max(0,ms)/1000, S=Math.floor(
       fc.style.transform=`rotateX(${a.toFixed(2)}deg)`; fc.style.opacity=o.toFixed(3); }); }
   grow(cells2,cur0,turn*(1-settle2));
   return fmt(S); }
-let cur=null, lastTxt='', lastLabel='', raf=0, settleT=0;
+let overWas=null, cur=null, lastTxt='', lastLabel='', raf=0, settleT=0;
 function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mode:null;
   document.body.classList.toggle('lit',!!on); { const P=!!(r&&r.pausedAt), lv=!P&&on&&on===cur&&document.body.classList.contains('paused')&&!rm.matches?btn(on).querySelector('.live'):null, o=lv?getComputedStyle(lv).opacity:1;
     document.body.classList.toggle('paused',P); if(lv) lv.animate([{opacity:o},{opacity:1}],{duration:450,easing:'ease-out'}); } // resumed: the pulse fades out from where it was
@@ -3332,7 +3451,11 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
   let busy=!cols(ids.indexOf(on),now,ids.indexOf(hm));
   if(on){ const b=btn(on), ran=runMs(r); b.classList.toggle('hr',ran>=3599e3); // (the hour rolls in during the second before it)
     { let td=b.querySelector('.td'); if(!td){ td=document.createElement('span'); td.className='td'; td.setAttribute('aria-hidden','true'); b.insertBefore(td,b.querySelector('.live')); const pz=document.createElement('span'); pz.className='pz'; pz.setAttribute('aria-hidden','true'); pz.innerHTML='<i></i><i></i>'; b.append(pz); }
-      const t=Math.floor((window.__tbUsed(on)+ran)/60000), x=(t>=60?Math.floor(t/60)+'h '+String(t%60).padStart(2,'0')+'m':t+'m')+' today'; if(td.textContent!==x) td.textContent=x; }
+      const t=Math.floor((window.__tbUsed(on)+ran)/60000), left=on==='add'&&r.plan?Math.ceil((r.plan-ran)/1000):null, x=left===null?(t>=60?Math.floor(t/60)+'h '+String(t%60).padStart(2,'0')+'m':t+'m')+' today':left>0?fmt(left)+' left':fmt(-left)+' over';
+      if(on==='add'){ let pb=b.querySelector('.pbar'); if(!pb){ pb=document.createElement('span'); pb.className='pbar'; pb.setAttribute('aria-hidden','true'); pb.innerHTML='<i></i>'; b.append(pb); } if(left!==null) pb.firstChild.style.transform='scaleX('+Math.min(1,ran/r.plan).toFixed(4)+')';
+        const ov=left!==null&&left<=0; if(ov&&overWas===false){ window.__playSound('planOver'); if(!rm.matches) b.animate([{transform:'none'},{transform:'scale(1.05)'},{transform:'scale(.985)'},{transform:'none'}],{duration:520,easing:'ease-out'}); } overWas=ov;
+        b.classList.toggle('plan',left!==null); b.classList.toggle('over',ov); b.classList.toggle('bedr',!!r.bw&&document.body.classList.contains('bed')); }
+      if(td.textContent!==x) td.textContent=x; }
     lastTxt=digits(b.querySelector('.live'),runMs(r),!!r.pausedAt,now); if(on==='game'){ const g=b.querySelector('.gain'), rt=RATE(on); let gd=g.querySelector('.gd'); if(!gd){ g.innerHTML='<b class="sg"></b><span class="gd"></span>'; gd=g.querySelector('.gd'); } const sg=rt<0?'−':'+'; if(g.firstChild.textContent!==sg) g.firstChild.textContent=sg; digits2(gd,runMs(r)*Math.abs(rt),!!r.pausedAt,now);
       // beside the timer, the two centred together, so the button stays the same size as the others
       const lv=b.querySelector('.live'); lv.style.fontSize=''; let sp=lv.firstElementChild||lv, gw=g.offsetWidth, tw=sp.offsetWidth; const gap=5, room=b.clientWidth-16;
@@ -3340,7 +3463,7 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
       const x0=(b.clientWidth-(tw+gap+gw))/2;
       lv.style.transform='translateX('+(x0-(b.clientWidth-tw)/2).toFixed(1)+'px)';
       g.style.translate=(x0+tw+gap).toFixed(1)+'px '+(()=>{ const br=b.getBoundingClientRect(), sr=sp.getBoundingClientRect(), sc=br.height/b.offsetHeight||1; return ((sr.top-br.top)/sc-b.clientTop+sr.height/sc/2-g.offsetHeight/2); })().toFixed(1)+'px'; }
-    const label=NAMES[on]+' timer, '+lastTxt+(r.pausedAt?', paused':'')+'. Tap to stop.'; if(label!==lastLabel){ lastLabel=label; b.setAttribute('aria-label',label); }
+    const label=NAMES[on]+' timer, '+lastTxt+(r.pausedAt?', paused':'')+(r.plan&&on==='add'?', '+b.querySelector('.td').textContent.replace(/\d+s /,m=>r.plan-ran>6e4?'':m):'')+'. Tap to stop.'; if(label!==lastLabel){ lastLabel=label; b.setAttribute('aria-label',label); }
     busy=true; }
   if(busy) raf=requestAnimationFrame(frame); }
 window.__litWake=()=>{ if(!raf) raf=requestAnimationFrame(frame); };
