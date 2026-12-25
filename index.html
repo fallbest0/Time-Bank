@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Time Bank</title>
+<meta name="theme-color" content="#f3f1f8">
+<script>/* the theme is set before anything is painted: iOS keeps the first color it sees for its status bar */
+try{var t=localStorage.getItem('timebank:theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t;if(t==='dark')document.querySelector('meta[name=theme-color]').content='#13111c';}catch(e){}</script>
 <link rel="preload" href="figtree.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{
@@ -688,7 +691,8 @@ body.lit #idle #add.on.bedr .bx{display:block;font-size:.72rem;font-weight:800;l
 <style>
 .nsky{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity 3.5s ease;background:linear-gradient(#070a1c,#0b0d1f 38%,#100f1c 70%,#13111c)}
 [data-theme="dark"] body.bed .nsky,[data-theme="dark"] body.bed .ndim{opacity:1}
-.ndim{position:fixed;inset:0;z-index:11;pointer-events:none;opacity:0;transition:opacity 3.5s ease;background:rgba(5,7,22,.17)}
+.ndim{position:fixed;inset:0;z-index:11;pointer-events:none;opacity:0;transition:opacity 3.5s ease;background:linear-gradient(rgba(5,7,22,.17),rgba(5,7,22,.17))} /* as an image, or iOS mixes it into its status bar */
+.tint{position:fixed;left:0;right:0;top:0;height:12px;z-index:-1;pointer-events:none;background-color:var(--bg)}
 @media (prefers-reduced-motion:reduce){.nsky,.ndim{transition:none}.nsky i{animation:none;opacity:.6}}
 .nsky i{position:absolute;border-radius:50%;background:#dfe5ff;animation:ntw 6s ease-in-out infinite}
 @keyframes ntw{0%,100%{opacity:.3}50%{opacity:1}}
@@ -710,7 +714,7 @@ body.lit #idle #add.on.bedr .bx{display:block;font-size:.72rem;font-weight:800;l
 @media (prefers-reduced-motion:reduce){.sts,.stl,.tn .fl{transition:none;animation:none}}
 .nsky b{position:absolute;left:-60px;top:70px;width:74px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,#e8ecff);opacity:0;transform:rotate(16deg)}
 /* v4.8.6 */
-.dsky{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0}[data-theme="dark"] .dsky{opacity:1}
+.dsky{position:fixed;inset:0;z-index:-2;pointer-events:none;opacity:0}[data-theme="dark"] .dsky{opacity:1}
 #idle{position:relative}#idle button.act.swh{opacity:0!important}
 .swc{position:absolute;z-index:6;border-radius:12px;pointer-events:none;border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 38%,var(--bg));box-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
 .swt{position:absolute;z-index:7;transform:translateX(-50%);font-size:.74rem;font-weight:700;white-space:nowrap;color:var(--text);pointer-events:none;animation:swt .18s ease-out}.swt[hidden]{display:none}@keyframes swt{from{opacity:0;translate:0 -4px}}
@@ -728,7 +732,7 @@ body.lit.paused.epd #idle button.act.on{filter:none}body.lit.paused.epd #idle bu
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.8.6">v4.8.6</span>
+<span class="version" aria-label="Version 4.8.7">v4.8.7</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -1730,7 +1734,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const wc=sp?spC:0; if(sp){ if(strain&&sp.strain&&!sp.sun) over+=sp.left; spClear(); }
     const el=document.createElement('div'), D=Math.abs(to-from); spCol=sunny?(document.documentElement.dataset.theme==='dark'?'#ffb25e':'#d97f22'):SPC(to>from&&!over?'add':mode==='add'?'sub':mode); el.className='spd'; el.setAttribute('aria-hidden','true'); el.style.setProperty('--c',spCol);
     el.innerHTML='<b>'+(to<from||over?'+':'\u2212')+'</b><span>'+spFmt(sunny||D+over)+'</span>'; totalEl.parentElement.append(el);
-    sp={el,src,D,sun:sunny,over:sunny||over,left:0,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false,soft:mode==='other'&&to<from&&!strain}; { const off=Math.floor(offMs()/1000+.5)-Math.round(ocShown); if(off>=1&&to<from&&!strain) sp.two=off, sp.tr=Math.round(ocShown)-ocShown; twN=-1e4; } spPlan();
+    sp={el,src,D,sun:sunny,over:sunny||over,left:0,strain,wc,fall:to>from&&!over,v:'',fl:[],joined:false,soft:mode==='other'&&to<from&&!strain}; { const up=Math.ceil(ocShown-.02), off=Math.floor(offMs()/1000+.5)-up; if(off>=1&&to<from&&!strain) sp.two=off, sp.tr=Math.max(0,up-ocShown); twN=-1e4; } spPlan();
     if(sp.two){ let c=0, g=0; sp.tz=sp.sz.map(v=>{ c+=v; const q=Math.round(sp.two*c/sp.D), z=q-g; g=q; return z; }); } // each piece's share of the Offline time (the two can differ at the 1h limit) window.__playSound('spOpen');
     if(mode==='sub'&&off3>=1&&!sp.fall){ sp.cut=off3; sp.el.lastChild.innerHTML=spFmt(D+over+off3); return strain?1500:1650; } // room for the blade
     if(mode==='add'&&off3>=1&&sp.fall){ sp.cut=off3; sp.dbl=1; sp.el.lastChild.innerHTML=spFmt(D-off3); return 1650; } // room for the ×2
@@ -2349,10 +2353,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
      The bedtime sky covers it. It only changes with the minutes, so it is drawn when they do, not every frame. */
   { const d=document.createElement('div'); d.className='dsky'; d.setAttribute('aria-hidden','true'); document.body.prepend(d);
     const K=[[0,[10,12,34],.6,[60,60,130],.05,0],[4.5,[14,15,44],.55,[60,60,130],.08,0],[6.3,[60,34,80],.6,[255,140,110],.42,0],[7.5,[52,44,92],.5,[255,186,120],.36,.12],[10,[34,48,92],.45,[130,170,255],.16,.4],[14,[30,44,86],.4,[140,175,255],.12,.6],[17.5,[48,40,84],.45,[255,180,110],.26,.88],[19,[72,32,72],.6,[255,112,80],.46,1],[20.3,[48,26,82],.6,[190,80,150],.32,1],[21.6,[16,16,50],.6,[80,60,150],.14,1],[24,[10,12,34],.6,[60,60,130],.05,1]];
+    const tint=document.createElement('div'), meta=document.querySelector('meta[name=theme-color]'); tint.className='tint'; tint.setAttribute('aria-hidden','true'); d.after(tint); let top=''; new MutationObserver(()=>paint()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']}); new MutationObserver(()=>paint()).observe(document.body,{attributes:true,attributeFilter:['class']});
     let last=''; const mix=(a,b,u)=>Array.isArray(a)?a.map((x,i)=>Math.round(x+(b[i]-x)*u)):a+(b-a)*u;
     const paint=()=>{ const n=new Date(), h=n.getHours()+n.getMinutes()/60, y=Math.round((skyEl.getBoundingClientRect().bottom+scrollY)/12)*12; let i=0; while(i<K.length-2&&h>=K[i+1][0]) i++;
       const a=K[i], b=K[i+1], u=(h-a[0])/(b[0]-a[0]), k=a.map((x,j)=>mix(x,b[j],u)), g='radial-gradient(120% 34% at '+(8+84*k[5]).toFixed(1)+'% '+y+'px,rgba('+k[3]+','+k[4].toFixed(3)+'),transparent 72%),linear-gradient(rgba('+k[1]+','+k[2].toFixed(3)+'),transparent 70%)';
-      if(g!==last){ last=g; d.style.background=g; } };
+      if(g!==last){ last=g; d.style.background=g; }
+      // the status bar of the iPhone takes the color at the very top of the page
+      const dark=document.documentElement.dataset.theme==='dark', c=!dark?'#f3f1f8':document.body.classList.contains('bed')?'rgb(7,9,27)':'rgb('+[19,17,28].map((v,j)=>Math.round(v+(k[1][j]-v)*k[2]))+')';
+      if(c!==top){ top=c; tint.style.backgroundColor=c; meta.content=c; } };
     setTimeout(paint,0); setInterval(paint,5000); addEventListener('resize',paint); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) paint(); }); }
   { const n=document.createElement('div'); n.className='nsky'; n.setAttribute('aria-hidden','true'); let z=5; const R=()=>(z=z*16807%2147483647)/2147483647; let h=''; for(let i=0;i<34;i++){ const r=(1.3+R()*1.7).toFixed(1); h+='<i style="left:'+(R()*100).toFixed(1)+'%;top:'+(3+Math.pow(R(),1.25)*36).toFixed(1)+'%;width:'+r+'px;height:'+r+'px;animation-duration:'+(4.5+R()*5).toFixed(1)+'s;animation-delay:-'+(R()*8).toFixed(1)+'s"></i>'; } n.innerHTML=h+'<b></b>'; document.body.prepend(n); { const d=document.createElement('div'); d.className='ndim'; d.setAttribute('aria-hidden','true'); document.body.append(d); }
     let was=null; setTimeout(()=>{ if(was===null) was=document.body.classList.contains('bed'); },400); new MutationObserver(()=>{ const b=document.body.classList.contains('bed'); if(b===was) return; const f=was===false&&b; if(was!==null) moonSpin(b); was=b; if(f){ window.__playSound('mdNight'); if(!reduceMotion()) setTimeout(()=>n.querySelector('b').animate([{transform:'translate(40px,0) rotate(16deg)',opacity:0},{opacity:.9,offset:.25},{transform:'translate(330px,84px) rotate(16deg)',opacity:0}],{duration:1500,easing:'ease-in'}),2600); } }).observe(document.body,{attributes:true,attributeFilter:['class']}); }
