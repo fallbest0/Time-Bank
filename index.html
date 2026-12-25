@@ -709,11 +709,26 @@ body.lit #idle #add.on.bedr .bx{display:block;font-size:.72rem;font-weight:800;l
 #idle #add.mspin{overflow:visible!important}#idle #add.mspin::before{opacity:0!important;transition:none!important}#idle #add.mspin .bx{opacity:0}
 @media (prefers-reduced-motion:reduce){.sts,.stl,.tn .fl{transition:none;animation:none}}
 .nsky b{position:absolute;left:-60px;top:70px;width:74px;height:1.5px;border-radius:2px;background:linear-gradient(90deg,transparent,#e8ecff);opacity:0;transform:rotate(16deg)}
+/* v4.8.6 */
+.dsky{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0}[data-theme="dark"] .dsky{opacity:1}
+#idle{position:relative}#idle button.act.swh{opacity:0!important}
+.swc{position:absolute;z-index:6;border-radius:12px;pointer-events:none;border:1.5px solid var(--c);background:color-mix(in srgb,var(--c) 38%,var(--bg));box-shadow:0 0 22px color-mix(in srgb,var(--c) 45%,transparent)}
+.swt{position:absolute;z-index:7;transform:translateX(-50%);font-size:.74rem;font-weight:700;white-space:nowrap;color:var(--text);pointer-events:none;animation:swt .18s ease-out}.swt[hidden]{display:none}@keyframes swt{from{opacity:0;translate:0 -4px}}
+body.lit #idle button.act.arm:not(.on){opacity:1!important}body.lit #idle button.act.arm:not(.on)::before{transform:scale(1.9)!important}#idle button.act.arm .hold{visibility:hidden}
+.shc .ply{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;border:none!important;background:#7b57ea!important;color:#fff!important}.shc .ply svg{width:17px;height:17px}.shc .ply+.ck{margin-left:-2px}
+.epn{display:none}body.lit #idle #sub.on.msh .td{display:none}
+body.lit #idle #sub.on.msh .epn{display:flex;flex:1 1 0;min-width:0;white-space:pre;text-align:left}.epn b{font-weight:inherit;overflow:hidden;text-overflow:ellipsis;min-width:0}.epn i{font-style:normal;flex:none}
+.epl,.epb{display:none}body.lit #idle #sub.on.msh .epl{display:block;margin-left:auto;margin-right:0!important;font-size:.76rem;font-weight:600;color:color-mix(in srgb,var(--text) 72%,transparent);font-variant-numeric:tabular-nums}
+body.lit #idle #sub.on.msh .epb{display:block;position:absolute;left:0;right:0;bottom:0;height:5px;background:color-mix(in srgb,var(--text) 10%,transparent);z-index:3}.epb i{display:block;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#7b57ea,#c3b2ff)}
+#idle #sub.mdn{animation:mdn .9s ease-out}@keyframes mdn{30%{box-shadow:0 0 34px 6px rgba(151,117,250,.75)}}
+body.lit.paused.epd #idle button.act.on{filter:none}body.lit.paused.epd #idle button.act.on .live{animation:none!important;opacity:1}body.epd #idle .pz{display:none!important}
+#stop.ckf{background:#7b57ea!important;color:#fff!important;border-color:#7b57ea!important;font-weight:700!important;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px}#stop.ckf svg{width:19px;height:19px}
+@media (min-width:351px){body.lit #idle #sub.on.msh:not(.hr) .epl{position:absolute;right:13px;bottom:15px;font-size:.82rem}}
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.8.5">v4.8.5</span>
+<span class="version" aria-label="Version 4.8.6">v4.8.6</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -2330,6 +2345,15 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       for(let i=0;i<N;i++){ const a=ang(t-42*i/N)-(on?TURN:0); for(const m of [0,1]){ const o=m?k:1-k; if(o<=0) continue; c.save(); c.translate(Z/2,Z/2); c.rotate(a); c.scale(S,S); c.translate(off,0); c.globalAlpha=o/N; c.fillStyle=m?blue:red; if(m) moon(); else { c.beginPath(); c.arc(0,0,5,0,2*Math.PI); c.fill(); } c.restore(); } }
       c.globalCompositeOperation='source-over'; c.globalAlpha=1; requestAnimationFrame(f); })(); }
   let resetOn=false, resetStop=null;
+  /* v4.8.6: in dark mode the background follows the clock: hour, wash, its strength, glow, its strength, where the glow sits (0 left, 1 right).
+     The bedtime sky covers it. It only changes with the minutes, so it is drawn when they do, not every frame. */
+  { const d=document.createElement('div'); d.className='dsky'; d.setAttribute('aria-hidden','true'); document.body.prepend(d);
+    const K=[[0,[10,12,34],.6,[60,60,130],.05,0],[4.5,[14,15,44],.55,[60,60,130],.08,0],[6.3,[60,34,80],.6,[255,140,110],.42,0],[7.5,[52,44,92],.5,[255,186,120],.36,.12],[10,[34,48,92],.45,[130,170,255],.16,.4],[14,[30,44,86],.4,[140,175,255],.12,.6],[17.5,[48,40,84],.45,[255,180,110],.26,.88],[19,[72,32,72],.6,[255,112,80],.46,1],[20.3,[48,26,82],.6,[190,80,150],.32,1],[21.6,[16,16,50],.6,[80,60,150],.14,1],[24,[10,12,34],.6,[60,60,130],.05,1]];
+    let last=''; const mix=(a,b,u)=>Array.isArray(a)?a.map((x,i)=>Math.round(x+(b[i]-x)*u)):a+(b-a)*u;
+    const paint=()=>{ const n=new Date(), h=n.getHours()+n.getMinutes()/60, y=Math.round((skyEl.getBoundingClientRect().bottom+scrollY)/12)*12; let i=0; while(i<K.length-2&&h>=K[i+1][0]) i++;
+      const a=K[i], b=K[i+1], u=(h-a[0])/(b[0]-a[0]), k=a.map((x,j)=>mix(x,b[j],u)), g='radial-gradient(120% 34% at '+(8+84*k[5]).toFixed(1)+'% '+y+'px,rgba('+k[3]+','+k[4].toFixed(3)+'),transparent 72%),linear-gradient(rgba('+k[1]+','+k[2].toFixed(3)+'),transparent 70%)';
+      if(g!==last){ last=g; d.style.background=g; } };
+    setTimeout(paint,0); setInterval(paint,5000); addEventListener('resize',paint); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) paint(); }); }
   { const n=document.createElement('div'); n.className='nsky'; n.setAttribute('aria-hidden','true'); let z=5; const R=()=>(z=z*16807%2147483647)/2147483647; let h=''; for(let i=0;i<34;i++){ const r=(1.3+R()*1.7).toFixed(1); h+='<i style="left:'+(R()*100).toFixed(1)+'%;top:'+(3+Math.pow(R(),1.25)*36).toFixed(1)+'%;width:'+r+'px;height:'+r+'px;animation-duration:'+(4.5+R()*5).toFixed(1)+'s;animation-delay:-'+(R()*8).toFixed(1)+'s"></i>'; } n.innerHTML=h+'<b></b>'; document.body.prepend(n); { const d=document.createElement('div'); d.className='ndim'; d.setAttribute('aria-hidden','true'); document.body.append(d); }
     let was=null; setTimeout(()=>{ if(was===null) was=document.body.classList.contains('bed'); },400); new MutationObserver(()=>{ const b=document.body.classList.contains('bed'); if(b===was) return; const f=was===false&&b; if(was!==null) moonSpin(b); was=b; if(f){ window.__playSound('mdNight'); if(!reduceMotion()) setTimeout(()=>n.querySelector('b').animate([{transform:'translate(40px,0) rotate(16deg)',opacity:0},{opacity:.9,offset:.25},{transform:'translate(330px,84px) rotate(16deg)',opacity:0}],{duration:1500,easing:'ease-in'}),2600); } }).observe(document.body,{attributes:true,attributeFilter:['class']}); }
   function render(){ if(resetOn){ if(state.run||state.total||state.day!==today()) resetStop(); else return; }
@@ -2660,9 +2684,6 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     if(open){ eSetMode(eUseClock); (eUseClock?eHr:eH).focus(); }
   };
 
-  $('add').onclick=()=>start('add');
-  $('sub').onclick=()=>start('sub');
-  $('other').onclick=()=>start('other');
   $('game').onclick=()=>start('game');
   $('stop').onclick=stop;
   // Pause holds the timer where it is; Resume carries on from there. Paused time never counts.
@@ -3055,13 +3076,13 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         const d=new Date(s.at); for(let g=0;g<3700&&s.more;g++){ d.setDate(d.getDate()+1); if(d.getTime()>t) break; if(s.days.includes(d.getDay())&&s.n<MAXN){ s.n++; allOut(s); s.fresh=s.n; any=true; } }
         if(t>s.at){ s.at=t; if(!any) save(); } }
       if(any){ state.shNew=true; save(); } btn.classList.toggle('dot',!!state.shNew); };
-    const line=(s,i)=>(s.more?'Episode '+i+(s.tot?' of '+s.tot:'')+' · ':multi(s)?'Episode '+i+' of '+s.n+' · ':'')+fmtSec(lenOf(s,i)/1000)+(s.fresh===i?'<span class="new">New</span>':'');
+    const line=(s,i)=>(s.more?'Episode '+i+(s.tot?' of '+s.tot:'')+' · ':multi(s)?'Episode '+i+' of '+s.n+' · ':'')+(onNow(s,i)?'on the timer':fmtSec(lenOf(s,i)/1000))+(s.fresh===i?'<span class="new">New</span>':'');
     const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
     const grid=(s,i)=>'<div class="shx">'+(multi(s)||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+(s.again[j+1]?', watched '+(s.again[j+1]+1)+' times':'')+'">'+(j+1)+(s.again[j+1]?'<em>×'+(s.again[j+1]+1)+'</em>':'')+'</button>'; }).join('')+(s.more?Array.from({length:s.tot?s.tot-s.n:1},(_,j)=>(w=>'<span class="un" title="Not out yet'+(w?': '+dayTxt(w):'')+'">'+(s.n+j+1)+(w?'<small>'+dayTxt(w)+'</small>':'')+'</span>')(whenOf(s,s.n+j+1))).join(''):'')+'</div>':'')+(pick&&s.done[pick]?'<div class="shq pk"><p>'+(multi(s)?'Episode '+pick:'This movie')+(s.again[pick]?' watched '+(s.again[pick]+1)+' times':' is checked off')+'.</p><div><button type="button" class="m" data-p="again">Watch again<small>+'+fmtSec(lenOf(s,pick)*LONG_RATE/1000)+'</small></button><button type="button" data-p="off">'+(s.again[pick]?'Take one off<small>×'+(s.again[pick]+1)+' to ×'+s.again[pick]+'</small>':'Uncheck<small>Not watched</small>')+'</button></div></div>':'')+(!nextOf(s)&&!s.more&&!s.win&&multi(s)?'<button type="button" class="pill ed" data-a="over">Start over</button>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button>'+(s.more&&!nextOf(s)?'<button type="button" class="pill ed" data-a="ended">Show ended</button>':'')+(notOut(s)?'<button type="button" class="pill ed" data-a="unout" aria-label="Episode '+s.n+' isn’t out yet">'+s.n+' isn’t out</button>':'')+'<button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
     const rdTag=s=>s.rd>1?'<span class="new nw">'+nth(s.rd)+' watch</span>':'';
     const card=(s,k)=>{ const i=nextOf(s);
       if(!i&&!s.win&&!s.more) return '<div class="shc fin" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+rdTag(s)+'</span><span class="e">'+(s.n>1?s.n+' episodes · ':'')+fmtSec(sumOf(s)/1000)+'</span></button><span class="bd">'+TICK+'</span></div>'+(open===k?grid(s,0):'')+'</div>';
-      let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+rdTag(s)+'</span><span class="e">'+(i?line(s,i):s.more?'Caught up · '+(s.tot?s.n+' of '+s.tot+(nextDay(s)?' · next '+nextDay(s):' are out'):nextDay(s)?'next one '+nextDay(s):'waiting for episode '+(s.n+1)):'Finished!')+'</span><span class="seg2'+(Math.max(s.n,s.tot)>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':'')+'></i>').join('')+(s.more?'<i class="soon"></i>'.repeat(s.tot?s.tot-s.n:1):'')+'</span></button>'+(!i&&s.more?'<button class="ck pl" type="button" data-a="out" aria-label="Episode '+(s.n+1)+' is out">'+PLUS+'</button></div>':'<button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>');
+      let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+rdTag(s)+'</span><span class="e">'+(i?line(s,i):s.more?'Caught up · '+(s.tot?s.n+' of '+s.tot+(nextDay(s)?' · next '+nextDay(s):' are out'):nextDay(s)?'next one '+nextDay(s):'waiting for episode '+(s.n+1)):'Finished!')+'</span><span class="seg2'+(Math.max(s.n,s.tot)>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':'')+'></i>').join('')+(s.more?'<i class="soon"></i>'.repeat(s.tot?s.tot-s.n:1):'')+'</span></button>'+(!i&&s.more?'<button class="ck pl" type="button" data-a="out" aria-label="Episode '+(s.n+1)+' is out">'+PLUS+'</button></div>':(i&&!onNow(s,i)?'<button class="ply" type="button" data-a="play" aria-label="Start a timer for '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+PLAY+'</button>':'')+'<button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>');
       if(ask===k&&state.run) h+='<div class="shq"><p>A Long form timer is running. Which time should count for this episode?</p><div><button type="button" class="m" data-q="t">The timer<small>'+fmtSec(runMs(state.run)/1000)+'</small></button><button type="button" data-q="e">The episode<small>'+fmtSec(lenOf(s,askEp||i)/1000)+'</small></button></div></div>';
       if(open===k&&(i||s.more)) h+=grid(s,i);
       return h+'</div>'; };
@@ -3107,7 +3128,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const party=c=>{ if(reduceMotion()) return; const r=c.getBoundingClientRect(); for(let j=0;j<34;j++){ const d=document.createElement('i'); d.className='shd'; d.style.cssText='left:'+(r.left+r.width*(j+.5)/34)+'px;top:'+(r.top+r.height*.6)+'px;background:'+['#ffcf6b','#a48cf7','#7b57ea','#fff1cf'][j%4]; document.body.append(d);
         const x=(Math.random()-.5)*90, y=-50-Math.random()*110; d.animate([{transform:'none',opacity:1},{transform:`translate(${x*.7}px,${y}px)`,opacity:1,offset:.45,easing:'ease-in'},{transform:`translate(${x}px,${y+130}px) scale(.3)`,opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.1,.8,.4,1)'}).onfinish=()=>d.remove(); } };
     const check=(k,how,at)=>{ const s=L()[k], i=at||(how&&askEp)||nextOf(s); if(!i||busy||s.done[i]) return; checkDay(); if(el.hidden) return;
-      if(!how&&state.run&&state.run.mode==='sub'){ ask=k; askEp=i; askAg=false; pick=0; open=-1; draw(); seeAsk(); return; }
+      if(!how&&onNow(s,i)) how='t'; if(!how&&state.run&&state.run.mode==='sub'){ ask=k; askEp=i; askAg=false; pick=0; open=-1; draw(); seeAsk(); return; }
       const sn=undoSnap(), c=C(k), b=c.querySelector('.ck'); busy=true; b.classList.add('ok'); const sg=c.querySelectorAll('.seg2 i')[i-1]; sg.classList.add('on','new'); play('shCheck');
       if(how==='t'){ s.done[i]={ms:0,a:Date.now()}; stop(); lift(); setTimeout(size,60); const e=state.log[state.log.length-1]; s.own[i]=lenOf(s,i); if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; } save(); }
       else { if(how==='e'){ state.run=state.held||null; state.held=null; save(); render(); if(window.__litWake) window.__litWake(); } pay(s,i,b.querySelector('svg')); }
@@ -3131,6 +3152,30 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       s.again[i]=(s.again[i]||0)+1; pick=0; save(); renderUsed(); play('shCheck'); draw(); const b=el.querySelector('[data-e="'+i+'"]'), x=b&&b.querySelector('em');
       if(b){ b.classList.add('ag'); anim(b,[{transform:'none'},{transform:'scale(1.18) rotate(-6deg)',offset:.35},{transform:'none'}],{duration:460,easing:'cubic-bezier(.3,1.4,.5,1)'}); } if(x) anim(x,[{transform:'scale(0)'},{transform:'scale(1.5)',offset:.6},{transform:'none'}],{duration:480,delay:120,fill:'backwards',easing:'ease-out'});
       undoShow(sn,(s.name.length>14?s.name.slice(0,13)+'…':s.name)+(multi(s)?' · Ep '+i:'')+' (again)','sub'); if(how!=='t') animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); leave(460); };
+    /* v4.8.6: an episode on the timer. run.show = {sid,ep,rd,end}: the card carries its name and fills up over its length. At its end the timer
+       pauses itself at exactly that length (also if the app was closed), and Stop becomes Check off. Stopped before that, it is a normal timer. */
+    const epOf=r=>{ const x=r&&r.mode==='sub'&&r.show, s=x&&L().find(z=>z.id===x.sid); return s&&s.rd===x.rd&&x.ep<=s.n&&!s.done[x.ep]?s:null; };
+    const PLAY='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 1.8v8.4a.8.8 0 0 0 1.2.7l6.6-4.2a.8.8 0 0 0 0-1.4L4.4 1.1a.8.8 0 0 0-1.2.7z" fill="currentColor"/></svg>';
+    const onNow=(s,i)=>epOf(state.run)===s&&state.run.show.ep===i;
+    { const b=$('sub'), tn=[...b.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim()), old=tn.nodeValue, st=$('stop'), st0=st.innerHTML, mk=(c,h)=>{ const x=document.createElement('span'); x.className=c; x.innerHTML=h; x.setAttribute('aria-hidden','true'); return x; };
+      const nm=mk('epn','<b></b><i></i>'), lt=mk('epl',''), bar=mk('epb','<i></i>'); let key='', fin=false;
+      window.__shTick=r=>{ const s=epOf(r); if(!s){ if(key){ key=''; fin=false; tn.nodeValue=old; nm.remove(); lt.remove(); bar.remove(); b.classList.remove('msh','mdn'); document.body.classList.remove('epd'); st.classList.remove('ckf'); st.innerHTML=st0; window.__shName=''; } return; }
+        const x=r.show, len=lenOf(s,x.ep), k=x.sid+'/'+x.ep+'/'+s.name; if(key!==k){ key=k; tn.nodeValue=''; nm.firstChild.textContent=s.name; nm.lastChild.textContent=multi(s)?' · Ep '+x.ep:''; tn.after(nm); b.insertBefore(lt,b.querySelector('.live')); b.append(bar); b.classList.add('msh'); window.__shName=s.name+(multi(s)?', episode '+x.ep:''); }
+        let p=runMs(r); if(!x.end&&p>=len&&len>0){ const late=r.pausedAt?0:p-len; x.end=1; if(!r.pausedAt){ r.pausedAt=Date.now()-late; p=len; } save(); showRun(); render(); if(late<4000&&!document.hidden){ play('shCalm'); if(!reduceMotion()){ b.classList.remove('mdn'); void b.offsetWidth; b.classList.add('mdn'); } } }
+        const m=Math.ceil((len-p)/6e4), t=x.end?'Done':m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m left':m+'m left'; if(lt.textContent!==t) lt.textContent=t;
+        bar.firstChild.style.transform='scaleX('+(x.end?1:Math.min(1,p/len)).toFixed(4)+')';
+        document.body.classList.toggle('epd',!!(x.end&&r.pausedAt)); if(fin!==!!x.end){ fin=!!x.end; st.classList.toggle('ckf',fin); st.innerHTML=fin?TICK+'Check off':st0; } };
+      // Any way of stopping a finished episode checks it off.
+      const _s=stop; stop=function(){ checkDay(); const r=state.run, s=epOf(r); if(!s||!r.show.end) return _s(); const i=r.show.ep, sn=undoSnap(); s.own[i]=lenOf(s,i); s.done[i]={ms:0,a:Date.now()}; if(s.fresh===i) delete s.fresh; const last=!nextOf(s)&&!s.more;
+        _s(); const e=state.log[state.log.length-1]; if(e&&e.k==='timer'){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; } save(); play('shCheck');
+        undoShow(sn,(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(last&&multi(s)?' · Finished':multi(s)?' · Episode '+i:''),'sub'); if(!el.hidden&&!form) draw();
+        if(!nextOf(s)) setTimeout(()=>{ if(ndOn||!s.done[i]||!L().includes(s)) return; if(last){ play('shWin'); party(totalEl); } else play('shCalm'); },950); }; }
+    { const _st=start; start=function(mode){ const r=state.run; if(r&&r.mode!==mode&&epOf(r)&&r.show.end) stop(); _st(mode); }; } // a finished episode is checked off, not set aside
+    const playEp=k=>{ const s=L()[k], i=nextOf(s); if(!i||busy) return; busy=true; leave(0); setTimeout(()=>{ busy=false; checkDay(); if(ndOn||!L().includes(s)||s.done[i]) return;
+        // a Long form timer that is already running becomes this episode's, unless it belongs to another one or has run longer than this one lasts
+        const fit=()=>{ const r=state.run; return r&&r.mode==='sub'&&!epOf(r)&&runMs(r)<lenOf(s,i); };
+        if(!fit()&&state.run&&state.run.mode==='sub') stop(); if(!fit()) start('sub'); if(!fit()){ stop(); start('sub'); }
+        const r=state.run; if(!r||r.mode!=='sub') return; r.show={sid:s.id,ep:i,rd:s.rd}; if(r.pausedAt) resumed(r); if(s.fresh===i) delete s.fresh; save(); showRun(); render(); if(window.__litWake) window.__litWake(); },reduceMotion()?0:240); };
     const seeAsk=()=>{ const p=el.querySelector('.shq'); if(p) p.scrollIntoView({block:'nearest'}); };
     const over=k=>{ const s=L()[k], sn=undoSnap(), sg=[...C(k).querySelectorAll('.g button')].reverse(); busy=true; pick=0;
       sg.forEach((b,j)=>anim(b,[{transform:'none',background:'#7b57ea'},{transform:'scale(.72)',offset:.5},{transform:'none',background:'rgba(123,87,234,.08)'}],{duration:300,delay:j*45,fill:'forwards',easing:'ease-in-out'})); play('shOut');
@@ -3153,6 +3198,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         if(v==='close') hide(); else if(v==='add') openForm(); else if(v==='edit') openForm(L()[k]); else if(v==='back'){ form=null; draw(); } else if(v==='save') saveForm();
         else if(busy) return;
         else if(v==='out'){ const s=L()[k]; if(s.n>=MAXN) return; noUndo(); s.n++; s.fresh=s.n; allOut(s); save(); play('shOut'); draw(); const c=C(k), g=c.querySelectorAll('.seg2 i')[s.n-1]; c.classList.add('next'); if(g) g.classList.add('out'); }
+        else if(v==='play') playEp(k);
         else if(v==='over') over(k);
         else if(v==='unout'){ const s=L()[k]; if(!notOut(s)) return; noUndo(); if(s.fresh===s.n) delete s.fresh; if(okDay(s.dates[s.n])&&dayAt(s.dates[s.n])<=midnightStart()) delete s.dates[s.n]; s.n--; s.more=true; save(); play('shOff'); draw(); C(k).classList.add('next'); }
         else if(v==='ended'){ const s=L()[k], sn=undoSnap(); undoShow(sn,'Ended '+(s.name.length>20?s.name.slice(0,19)+'…':s.name),'sub'); s.more=false; s.tot=0; delete s.fresh; s.win=1; open=-1; save(); draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f) f.classList.add('in'); },2300); } else if(v==='remove') remove(form?form.id:L()[k].id); return; }
@@ -3179,6 +3225,22 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     addEventListener('resize',()=>{ if(!el.hidden) size(); });
   }
 
+  /* v4.8.6: while a timer runs, another type needs two taps, so a stray tap can't end it. The card then slides over to its new place. */
+  { let arm='', armT=0; const idle=$('idle'), tip=document.createElement('span'); tip.className='swt'; tip.hidden=true; tip.setAttribute('role','status'); idle.append(tip);
+    const off=()=>{ clearTimeout(armT); if(arm) $(arm).classList.remove('arm'); arm=''; tip.hidden=true; tip.textContent=''; };
+    const slide=(from,to)=>{ const I=idle.getBoundingClientRect(), a=$(from).getBoundingClientRect(); start(to); if(reduceMotion()||!state.run||state.run.mode!==to) return;
+      const b=$(to), c=document.createElement('div'); c.className='swc'; c.setAttribute('aria-hidden','true'); idle.append(c); b.classList.add('swh');
+      const A={l:a.left-I.left,t:a.top-I.top,w:a.width,h:a.height}, t0=performance.now(), z1=x=>{ x=Math.max(0,Math.min(1,x)); return x*x*(3-2*x); };
+      (function f(){ const t=performance.now()-t0, u=Math.min(1,t/620), e=u<.5?4*u*u*u:1-Math.pow(-2*u+2,3)/2, s=Math.sin(Math.PI*u), J=idle.getBoundingClientRect(), n=b.getBoundingClientRect();
+        const w=(A.w+(n.width-A.w)*e)*(1+.16*s), x=A.l+A.w/2+(n.left-J.left+n.width/2-A.l-A.w/2)*e; c.style.left=x-w/2+'px'; c.style.top=A.t+(n.top-J.top-A.t)*e+'px'; c.style.width=w+'px'; c.style.height=(A.h+(n.height-A.h)*e)*(1-.05*s)+'px';
+        c.style.setProperty('--c','color-mix(in oklch,var(--k-'+to+') '+(e*100).toFixed(1)+'%,var(--k-'+from+'))'); c.style.opacity=1-z1((t-560)/200);
+        if(t>480) b.classList.remove('swh'); if(t<780) requestAnimationFrame(f); else c.remove(); })(); };
+    const tapT=m=>{ const r=state.run; if(!r||r.mode===m){ off(); start(m); return; }
+      if(arm===m){ off(); slide(r.mode,m); return; }
+      off(); arm=m; const b=$(m); b.classList.add('arm'); tip.hidden=false; tip.textContent='Tap again'; tip.style.setProperty('--c','var(--k-'+m+')');
+      const w=tip.offsetWidth/2; tip.style.left=Math.max(w-4,Math.min(idle.clientWidth-w+4,b.offsetLeft+b.offsetWidth/2))+'px'; tip.style.top=b.offsetTop+b.offsetHeight/2+13+'px'; play('swArm'); armT=setTimeout(off,1500); };
+    setTimeout(()=>window.__addSound('swArm',()=>MK(.16,t=>BELL(t,587.3,.05)*.22)),0);
+    for(const m of ['add','sub','other']) $(m).onclick=()=>tapT(m); window.__swOff=off; }
   // Delete: the log editor can remove an entry; the counter and the later totals follow.
   { const _eh=editHtml; editHtml=function(e){ return _eh(e).replace('<button type="button" class="lecancel">','<button type="button" class="ledel" aria-label="Delete this entry"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Delete</button><button type="button" class="lecancel">'); }; }
   $('logList').addEventListener('click',ev=>{ const del=ev.target.closest('.ledel'); if(!del) return; ev.stopPropagation();
@@ -3550,6 +3612,7 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
     if(on){ const b=btn(on); b.classList.add('on'); if(!rm.matches) decorate(b,on); }
     cur=on; lastTxt=''; cells=null; settle=null; shownAt=null; coast=null; cells2=null; settle2=null; }
   { const P=!!(r&&r.pausedAt); if(!on){ windOn=null; windP=false; } else if(windOn!==on||windP!==P){ const fresh=windOn!==on; windOn=on; windP=P; if(!rm.matches) wind(btn(on),P,fresh); } }
+  if(window.__shTick) window.__shTick(r);
   const H=window.__tbHeld&&window.__tbHeld(), hm=H?H.mode:null;
   for(const m of ids){ const b=btn(m), was=b.classList.contains('held'), is=m===hm; if(was!==is){ b.classList.toggle('held',is);
       if(is&&!rm.matches) b.animate([{transform:'scale(.9)'},{transform:'scale(1.04)'},{transform:'scale(1)'}],{duration:500,easing:'ease-out'});
@@ -3569,7 +3632,7 @@ function frame(now){ raf=0; const r=window.__tbRun&&window.__tbRun(), on=r?r.mod
       const x0=(b.clientWidth-(tw+gap+gw))/2;
       lv.style.transform='translateX('+(x0-(b.clientWidth-tw)/2).toFixed(1)+'px)';
       g.style.translate=(x0+tw+gap).toFixed(1)+'px '+(()=>{ const br=b.getBoundingClientRect(), sr=sp.getBoundingClientRect(), sc=br.height/b.offsetHeight||1; return ((sr.top-br.top)/sc-b.clientTop+sr.height/sc/2-g.offsetHeight/2); })().toFixed(1)+'px'; }
-    const label=NAMES[on]+' timer, '+lastTxt+(r.pausedAt?', paused':'')+'. Tap to stop.'; if(label!==lastLabel){ lastLabel=label; b.setAttribute('aria-label',label); }
+    const label=(on==='sub'&&window.__shName||NAMES[on])+' timer, '+lastTxt+(r.pausedAt?', paused':'')+'. Tap to stop.'; if(label!==lastLabel){ lastLabel=label; b.setAttribute('aria-label',label); }
     busy=true; }
   if(busy) raf=requestAnimationFrame(frame); }
 window.__litWake=()=>{ if(!raf) raf=requestAnimationFrame(frame); };
