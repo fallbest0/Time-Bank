@@ -736,9 +736,8 @@ body.lit #idle #sub.on.msh .epn{display:flex;flex:1 1 0;min-width:0;white-space:
 .epl,.epb{display:none}body.lit #idle #sub.on.msh .epl{display:block;margin-left:auto;margin-right:0!important;font-size:.76rem;font-weight:600;color:color-mix(in srgb,var(--text) 72%,transparent);font-variant-numeric:tabular-nums}
 body.lit #idle #sub.on.msh .epb{display:block;position:absolute;left:0;right:0;bottom:0;height:5px;background:color-mix(in srgb,var(--text) 10%,transparent);z-index:3}.epb i{display:block;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#7b57ea,#c3b2ff)}
 #idle #sub.mdn{animation:mdn .9s ease-out}@keyframes mdn{30%{box-shadow:0 0 34px 6px rgba(151,117,250,.75)}}
-body.lit.paused.epd #idle button.act.on{filter:none}body.lit.paused.epd #idle button.act.on .live{animation:none!important;opacity:1}body.epd #idle .pz{display:none!important}
 #stop.ckf{background:#7b57ea!important;color:#fff!important;border-color:#7b57ea!important;font-weight:700!important;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px}#stop.ckf svg{width:19px;height:19px}
-@media (min-width:351px){body.lit #idle #sub.on.msh:not(.hr) .epl{position:absolute;right:13px;bottom:15px;font-size:.82rem}}
+@media (min-width:351px){body.lit #idle #sub.on.msh:not(.hr) .epl{position:absolute;right:13px;bottom:15px;font-size:.82rem} body.lit #idle #sub.on.msh:not(.hr) .pz{right:14px;bottom:36px;font-size:16px}} /* the pause symbol stands above the time left */
 </style>
 </head>
 <body>
@@ -3225,23 +3224,24 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       s.again[i]=(s.again[i]||0)+1; pick=0; save(); renderUsed(); play('shCheck'); draw(); const b=el.querySelector('[data-e="'+i+'"]'), x=b&&b.querySelector('em');
       if(b){ b.classList.add('ag'); anim(b,[{transform:'none'},{transform:'scale(1.18) rotate(-6deg)',offset:.35},{transform:'none'}],{duration:460,easing:'cubic-bezier(.3,1.4,.5,1)'}); } if(x) anim(x,[{transform:'scale(0)'},{transform:'scale(1.5)',offset:.6},{transform:'none'}],{duration:480,delay:120,fill:'backwards',easing:'ease-out'});
       undoShow(sn,(s.name.length>14?s.name.slice(0,13)+'…':s.name)+(multi(s)?' · Ep '+i:'')+' (again)','sub'); if(how!=='t') animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); leave(460); };
-    /* v4.8.6: an episode on the timer. run.show = {sid,ep,rd,end}: the card carries its name and fills up over its length. At its end the timer
-       pauses itself at exactly that length (also if the app was closed), and Stop becomes Check off. Stopped before that, the time counts and the
+    /* v4.8.6: an episode on the timer. run.show = {sid,ep,rd,end}: the card carries its name and fills up over its length. At its end
+       Stop becomes Check off, and the timer keeps running (v4.8.8: there can be ads). Stopped before that, the time counts and the
        episode keeps its place (v4.8.8): run.show.from is how much of it had already been watched when the timer started. */
     const epOf=r=>{ const x=r&&r.mode==='sub'&&r.show, s=x&&L().find(z=>z.id===x.sid); return s&&s.rd===x.rd&&x.ep<=s.n&&!s.done[x.ep]?s:null; };
     const PLAY='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 1.8v8.4a.8.8 0 0 0 1.2.7l6.6-4.2a.8.8 0 0 0 0-1.4L4.4 1.1a.8.8 0 0 0-1.2.7z" fill="currentColor"/></svg>';
     const onNow=(s,i)=>epOf(state.run)===s&&state.run.show.ep===i;
     { const b=$('sub'), tn=[...b.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim()), old=tn.nodeValue, st=$('stop'), st0=st.innerHTML, mk=(c,h)=>{ const x=document.createElement('span'); x.className=c; x.innerHTML=h; x.setAttribute('aria-hidden','true'); return x; };
       const nm=mk('epn','<b></b><i></i>'), lt=mk('epl',''), bar=mk('epb','<i></i>'); let key='', fin=false;
-      window.__shTick=r=>{ const s=epOf(r); if(!s){ if(key){ key=''; fin=false; tn.nodeValue=old; nm.remove(); lt.remove(); bar.remove(); b.classList.remove('msh','mdn'); document.body.classList.remove('epd'); st.classList.remove('ckf'); st.innerHTML=st0; window.__shName=''; } return; }
+      window.__shTick=r=>{ const s=epOf(r); if(!s){ if(key){ key=''; fin=false; tn.nodeValue=old; nm.remove(); lt.remove(); bar.remove(); b.classList.remove('msh','mdn'); st.classList.remove('ckf'); st.innerHTML=st0; window.__shName=''; } return; }
         const x=r.show, len=lenOf(s,x.ep), k=x.sid+'/'+x.ep+'/'+s.name; if(key!==k){ key=k; tn.nodeValue=''; nm.firstChild.textContent=s.name; nm.lastChild.textContent=multi(s)?' · Ep '+x.ep:''; tn.after(nm); b.insertBefore(lt,b.querySelector('.live')); b.append(bar); b.classList.add('msh'); window.__shName=s.name+(multi(s)?', episode '+x.ep:''); }
-        let p=(x.from||0)+runMs(r); if(!x.end&&p>=len&&len>0){ const late=r.pausedAt?0:p-len; x.end=1; if(!r.pausedAt){ r.pausedAt=Date.now()-late; p=len; } save(); showRun(); render(); if(late<4000&&!document.hidden){ play('shCalm'); if(!reduceMotion()){ b.classList.remove('mdn'); void b.offsetWidth; b.classList.add('mdn'); } } }
+        const p=(x.from||0)+runMs(r); if(x.end&&p<len){ delete x.end; save(); } // the episode was made longer
+        if(!x.end&&p>=len&&len>0){ const late=p-len; x.end=1; save(); if(late<4000&&!document.hidden){ play('shCalm'); if(!reduceMotion()){ b.classList.remove('mdn'); void b.offsetWidth; b.classList.add('mdn'); } } }
         const t=x.end?'Done':leftTxt(len-p); if(lt.textContent!==t) lt.textContent=t;
         bar.firstChild.style.transform='scaleX('+(x.end?1:Math.min(1,p/len)).toFixed(4)+')';
-        document.body.classList.toggle('epd',!!(x.end&&r.pausedAt)); if(fin!==!!x.end){ fin=!!x.end; st.classList.toggle('ckf',fin); st.innerHTML=fin?TICK+'Check off':st0; } };
+        if(fin!==!!x.end){ fin=!!x.end; st.classList.toggle('ckf',fin); st.innerHTML=fin?TICK+'Check off':st0; } };
       // Any way of stopping a finished episode checks it off.
       const _s=stop; stop=function(){ checkDay(); const r=state.run, s=epOf(r); if(!s) return _s(); const i=r.show.ep;
-        if(!r.show.end){ _s(); const e=state.log[state.log.length-1]; if(!e||e.k!=='timer'||e.a!==r.start||e.ran<1000) return; // stopped halfway: what ran is counted, and the episode keeps its place
+        if((r.show.from||0)+runMs(r)<lenOf(s,i)){ _s(); const e=state.log[state.log.length-1]; if(!e||e.k!=='timer'||e.a!==r.start||e.ran<1000) return; // stopped halfway: what ran is counted, and the episode keeps its place
           s.part[i]=(+s.part[i]||0)+e.ran; e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; e.part=1; save(); renderLog(true); if(!undoEl.hidden) undoEl.querySelector('.ft').textContent=(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(multi(s)?' · Ep '+i:'')+' · '+leftTxt(leftOf(s,i)); if(!el.hidden&&!form) draw(); return; }
         const sn=undoSnap(); s.own[i]=lenOf(s,i); setDone(s,i,0); if(s.fresh===i) delete s.fresh; const last=!nextOf(s)&&!s.more;
         _s(); const e=state.log[state.log.length-1]; if(e&&e.k==='timer'){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; } save(); play('shCheck');
