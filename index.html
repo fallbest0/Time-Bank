@@ -297,6 +297,14 @@ button:focus-visible{outline:3px solid hsl(215 85% var(--l));outline-offset:3px}
 .hrow .mini{grid-column:1/-1;display:flex;height:8px;border-radius:999px;overflow:hidden;gap:2px;background:var(--line)}
 .hrow .mini i{display:block} .hrow .f{display:inline-block;vertical-align:-2px;margin-left:5px}
 .hrow .pass{display:inline-flex;align-items:center;gap:4px;margin-left:6px;font-size:.72rem;font-weight:700;color:var(--c-earn);background:color-mix(in srgb,var(--c-earn) 14%,transparent);border-radius:999px;padding:1px 7px 1px 5px;vertical-align:1px}
+.hrow .edt{margin-left:7px;font-size:.72rem;font-weight:600;color:var(--muted)}
+.hrow .fixy{margin:-9px 0 -9px 4px;padding:9px 10px;border:none;background:none;font:inherit;font-size:.82rem;font-weight:700;color:#5a36d0;cursor:pointer} html[data-theme=dark] .hrow .fixy{color:#b7a4fa}
+.fixt{display:flex;justify-content:center;gap:4px;margin-bottom:12px}
+.fixt button{flex:1;border:none;background:none;border-radius:12px;padding:9px 2px;font:inherit;font-size:.92rem;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}
+.fixt button::before{content:'';display:block;width:10px;height:10px;border-radius:50%;background:var(--c);margin:0 auto 6px;opacity:.5}
+.fixt button[aria-pressed="true"]{color:var(--text);background:color-mix(in srgb,var(--c) 20%,transparent)} .fixt button[aria-pressed="true"]::before{opacity:1}
+.fixr{margin-top:16px;min-height:3.9em;font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums} .fixr i{font-style:normal;font-size:.9rem;font-weight:500;color:var(--muted);margin:0 10px}
+.fixr small{display:block;margin-top:5px;font-size:.84rem;font-weight:400;line-height:1.4;color:var(--muted)} .fixb .lesave:disabled{opacity:.4;cursor:default}
 .links{flex-wrap:wrap}
 /* C — Big number: no box, no card; the time is the page */
 body{background-image:none!important}
@@ -515,6 +523,8 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 .shc .seg2{display:flex;gap:3px}
 .shc .seg2 i{flex:1;height:5px;border-radius:3px;background:var(--line);position:relative;overflow:hidden}
 .shc .seg2 i.on::after{content:'';position:absolute;inset:0;border-radius:3px;background:linear-gradient(90deg,#7b57ea,#a48cf7)}
+.shc .seg2 i.pt:not(.on)::after{content:'';position:absolute;inset:0 auto 0 0;width:var(--p);min-width:3px;border-radius:3px;background:linear-gradient(90deg,#7b57ea,#a48cf7)} /* watched halfway */
+.shc .e .lf{font-weight:700;color:#b7a4fa} :root:not([data-theme="dark"]) .shc .e .lf{color:#5a36d0}
 .shc .seg2 i.new::after{animation:shgrow .5s .12s cubic-bezier(.2,.9,.3,1) both}
 @keyframes shgrow{from{transform:translateX(-101%)}}
 .shc .ck{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;padding:0;border:2px solid #7b57ea!important;color:#a48cf7!important;font-size:.95rem!important;transition:background .2s,color .2s;position:relative}
@@ -533,6 +543,7 @@ body.lit #idle button.act.on .gain{padding:.1em .5em;font-size:.76rem}
 .shx .g{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
 .shx .g button{aspect-ratio:1;border-radius:10px;padding:0;font-weight:600;font-size:.88rem;background:var(--line);color:var(--muted)}
 .shx .g button.on{background:#7b57ea;color:#fff}
+.shx .g button.pt{background:linear-gradient(90deg,rgba(123,87,234,.45) var(--p),transparent 0) var(--line)}
 .shx .g button.pre{background:rgba(123,87,234,.3);color:#cfc3fb}
 :root:not([data-theme="dark"]) .shx .g button.pre{color:#5a36d0}
 .shx .ln,.shf .ln{display:block;color:var(--muted);font-size:.86rem;margin:13px 0 6px}
@@ -725,14 +736,13 @@ body.lit #idle #sub.on.msh .epn{display:flex;flex:1 1 0;min-width:0;white-space:
 .epl,.epb{display:none}body.lit #idle #sub.on.msh .epl{display:block;margin-left:auto;margin-right:0!important;font-size:.76rem;font-weight:600;color:color-mix(in srgb,var(--text) 72%,transparent);font-variant-numeric:tabular-nums}
 body.lit #idle #sub.on.msh .epb{display:block;position:absolute;left:0;right:0;bottom:0;height:5px;background:color-mix(in srgb,var(--text) 10%,transparent);z-index:3}.epb i{display:block;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#7b57ea,#c3b2ff)}
 #idle #sub.mdn{animation:mdn .9s ease-out}@keyframes mdn{30%{box-shadow:0 0 34px 6px rgba(151,117,250,.75)}}
-body.lit.paused.epd #idle button.act.on{filter:none}body.lit.paused.epd #idle button.act.on .live{animation:none!important;opacity:1}body.epd #idle .pz{display:none!important}
 #stop.ckf{background:#7b57ea!important;color:#fff!important;border-color:#7b57ea!important;font-weight:700!important;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px}#stop.ckf svg{width:19px;height:19px}
-@media (min-width:351px){body.lit #idle #sub.on.msh:not(.hr) .epl{position:absolute;right:13px;bottom:15px;font-size:.82rem}}
+@media (min-width:351px){body.lit #idle #sub.on.msh:not(.hr) .epl{position:absolute;right:13px;bottom:15px;font-size:.82rem} body.lit #idle #sub.on.msh:not(.hr) .pz{right:14px;bottom:36px;font-size:16px}} /* the pause symbol stands above the time left */
 </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs id="blurDefs"></defs></svg>
-<span class="version" aria-label="Version 4.8.7">v4.8.7</span>
+<span class="version" aria-label="Version 4.8.8">v4.8.8</span>
 <button class="theme" id="theme" aria-label="Switch between light and dark mode">Dark mode</button>
 <div class="streak" id="streak" role="img"></div>
 <main>
@@ -2143,7 +2153,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
   /* ---------- Log: today's changes, newest first, with a timeline of the day ---------- */
   function logAdd(e){ state.log.push(e); if(state.log.length>400) state.log.splice(0,state.log.length-400); }
   const nth=n=>n+(n%100>10&&n%100<14?'th':['th','st','nd','rd'][n%10]||'th');
-  const logShow=e=>String(e.show).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')+(e.ep?' · Episode '+(+e.ep):'')+(e.again?' (again)':'')+(e.rd>1?' · '+nth(+e.rd)+' watch':''); // an episode checked off in Shows
+  const logShow=e=>String(e.show).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';')+(e.ep?' · Episode '+(+e.ep):'')+(e.again?' (again)':'')+(e.part?' (part)':'')+(e.rd>1?' · '+nth(+e.rd)+' watch':''); // an episode checked off in Shows
   let logFilter='all';
   const LNAME={add:'Short form',sub:'Long form',other:'Offline',game:'Game'};
   const tOf=ms=>new Date(ms).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'});
@@ -2887,21 +2897,66 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
 
   // History: this week (or an earlier one) as a chart, then its days.
   const hBtn=$('histBtn'), hPanel=$('histPanel');
-  let histWeek=0, histKey='';
+  let histWeek=0, histKey='', fixD=''; // fixD = the day whose Fix panel is open
+  /* v4.8.8 Fix yesterday: time that was forgotten can be added to yesterday, once (r.e marks the day). The day's balance, the streak and the
+     Day passes become what they would have been at midnight. It never earns a Day pass. */
+  const yKey=()=>{ const d=new Date(); return dayKey(new Date(d.getFullYear(),d.getMonth(),d.getDate()-1)); };
+  const yRec=()=>{ const r=state.hist[state.hist.length-1]; return r&&r.d===yKey()&&!r.e?r:null; };
+  function fixPlan(r,mode,ms){
+    const p={t:r.t+delta(mode,ms),cur:state.streak.cur,passes:state.passes,s:r.s,p:r.p}, was=r.t<0, good=p.t<0;
+    if(good&&!was){ p.s=1; p.p=0;
+      if(r.p){ p.cur++; p.passes=Math.max(p.passes,Math.min(PASS_MAX,p.passes+1)); } // the pass that was spent on it comes back
+      else { p.cur=1; for(let i=state.hist.length-2;i>=0;i--){ const h=state.hist[i]; if(h.s) p.cur++; else if(!h.p) break; } } } // the streak it had broken
+    else if(was&&!good){ p.s=0; if(state.passes>(state.passDay===r.d||state.passDay===today()?1:0)){ p.passes--; p.p=1; p.cur=Math.max(0,p.cur-1); } else p.cur=0; }
+    return p; }
+  const FIXC={add:['Short form','#e0436e','#fff'],sub:['Long form','#6a45e0','#fff'],other:['Offline','#a48cf7','#1d1440']};
+  function fixOpen(btn){ const r=yRec(); if(!r) return; if(fixD){ fixShut(); return; } fixD=r.d; btn.setAttribute('aria-expanded',true); btn.textContent='Close';
+    const hms=[['H','Hours','h',23],['M','Minutes','m',59],['S','Seconds','s',59]].map(([k,n,u,z])=>'<div><input class="le'+k+'" type="number" min="0" max="'+z+'" inputmode="numeric" placeholder="0" aria-label="'+n+'"><span aria-hidden="true">'+u+'</span></div>').join('');
+    btn.closest('.hrow').insertAdjacentHTML('afterend','<div class="mpanel ledit fixb" role="group" aria-label="Fix yesterday"><p class="mtitle">Add what you forgot</p><div class="fixt" role="group" aria-label="Type">'+Object.keys(FIXC).map(m=>'<button type="button" data-m="'+m+'" style="--c:'+FIXC[m][1]+'">'+FIXC[m][0]+'</button>').join('')+'</div><div class="hm hms">'+hms+'</div><div class="fixr" role="status"></div><div class="lacts"><button type="button" class="lecancel">Cancel</button><button type="button" class="lesave">Add to yesterday</button></div></div>');
+    const box=hPanel.querySelector('.fixb'); box.dataset.m='other'; fixShow(box);
+    if(!reduceMotion()) box.animate([{opacity:0,transform:'translateY(-8px)'},{opacity:1,transform:'none'}],{duration:240,easing:'ease-out'}); box.scrollIntoView({block:'nearest',behavior:reduceMotion()?'auto':'smooth'}); }
+  function fixShut(){ fixD=''; histKey=''; renderHist(); }
+  function fixShow(box){ const r=yRec(); if(!r){ fixShut(); return; } const m=box.dataset.m, ms=edRead(box), out=box.querySelector('.fixr'), go=box.querySelector('.lesave'), u=r.u;
+    for(const b of box.querySelectorAll('[data-m]')) b.setAttribute('aria-pressed',b.dataset.m===m); box.style.setProperty('--c',FIXC[m][1]); box.style.setProperty('--ct',FIXC[m][2]);
+    const col=t=>t<0?'var(--c-earn)':t>0?'var(--c-spend)':'var(--muted)', say=(big,sub)=>{ out.innerHTML=(big||'<b style="color:'+col(r.t)+'">'+balTxt(r.t)+'</b>')+'<small>'+sub+'</small>'; };
+    go.disabled=true;
+    if(ms===null) return say('','Enter 0 to 23 hours, 0 to 59 minutes and 0 to 59 seconds.');
+    if(!ms) return say('','You can fix yesterday once.');
+    if(u.add+u.sub+u.other+(u.game||0)+ms>864e5) return say('','That’s more than a day can hold.');
+    const p=fixPlan(r,m,ms), c=state.streak.cur; go.disabled=false;
+    say('<b style="color:'+col(r.t)+'">'+balTxt(r.t)+'</b><i>to</i><b style="color:'+col(p.t)+'">'+balTxt(p.t)+'</b>',
+      (p.cur!==c?'Your streak goes from '+c+' to '+days(p.cur)+'.':p.p&&!r.p?'':'Your streak stays at '+days(c)+'.')+(p.passes>state.passes?' You get your Day pass back.':p.passes<state.passes?' A Day pass keeps it going.':'')); }
+  function fixSave(box){ checkDay(); const r=yRec(), m=box.dataset.m, ms=edRead(box); if(!r||r.d!==fixD){ fixShut(); return; } if(!ms||box.querySelector('.lesave').disabled){ fixShow(box); return; }
+    const sn=undoSnap(), p=fixPlan(r,m,ms), t0=r.t, c0=state.streak.cur, old=[...hPanel.querySelectorAll('.hdays span')].length?hPanel.querySelectorAll('.hchart .col')[(parseDay(r.d).getDay()+6)%7].querySelector('.b'):null, h0=old?old.offsetHeight:0, up=t0<0;
+    r.t=p.t; r.u={...r.u,[m]:(r.u[m]||0)+ms}; r.e=1; if(p.s) r.s=1; else delete r.s; if(p.p) r.p=1; else delete r.p;
+    state.passes=p.passes; state.streak.cur=p.cur; state.streak.best=Math.max(state.streak.best,p.cur);
+    const n=state.log[0]; if(n&&n.k==='midnight'&&Math.abs(n.prev-t0)<1) n.prev=r.t; // "yesterday ended at" in today's Log
+    if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+    fixD=''; histKey=''; starKey=''; save(); render(); renderHist(); undoShow(sn,'Fixed yesterday · '+FIXC[m][0]+' '+fmtSec(ms/1000),m); play(spendSnd('enter',m));
+    if(p.cur>c0) setTimeout(()=>play('fRestored'),420);
+    if(reduceMotion()) return;
+    const b=hPanel.querySelectorAll('.hchart .col')[(parseDay(r.d).getDay()+6)%7].querySelector('.b'), h1=b?b.offsetHeight:0;
+    if(b) b.animate([{height:(up===(r.t<0)?h0:0)+'px',filter:'brightness(1.6)'},{height:h1+'px',filter:'none'}],{duration:700,easing:'cubic-bezier(.2,1.1,.4,1)'});
+    if(p.cur!==c0) for(const x of [hPanel.querySelector('.hstats b'),chip]) x.animate([{transform:'scale(1)'},{transform:'scale(1.25)'},{transform:'scale(1)'}],{duration:450,delay:300,easing:'cubic-bezier(.3,1.6,.5,1)'}); }
+  hPanel.addEventListener('click',ev=>{ const f=ev.target.closest('.fixy'); if(f) return fixOpen(f); const box=ev.target.closest('.fixb'); if(!box) return;
+    const m=ev.target.closest('[data-m]:not(.fixb)'); if(m){ box.dataset.m=m.dataset.m; fixShow(box); } else if(ev.target.closest('.lecancel')) fixShut(); else if(ev.target.closest('.lesave')) fixSave(box); });
+  hPanel.addEventListener('input',ev=>{ const box=ev.target.closest('.fixb'); if(box) fixShow(box); });
+  hPanel.addEventListener('keydown',ev=>{ const box=ev.target.closest('.fixb'); if(!box) return; if(ev.key==='Escape') fixShut(); else if(ev.key==='Enter'&&ev.target.tagName==='INPUT'){ ev.preventDefault(); ev.target.blur(); } });
   const balTxt=t=>{ const v=-Math.trunc(t/1000), a=Math.abs(v), h=Math.floor(a/3600), m=Math.floor(a/60)%60;
     return (v>0?'+':v<0?'-':'')+(h?h+'h '+String(m).padStart(2,'0')+'m':(a<60&&a>0?a+'s':m+'m')); };
   const hm=ms=>{ const m=Math.round(ms/60000), h=Math.floor(m/60); return h?h+'h '+String(m%60).padStart(2,'0')+'m':m+'m'; };
   function renderHist(){
     if(hPanel.hidden) return;
+    if(fixD){ if(fixD===yKey()&&hPanel.querySelector('.fixb')) return; fixD=''; histKey=''; } // the Fix panel is open: leave the page as it is
     const now=new Date(), mon=new Date(now.getFullYear(),now.getMonth(),now.getDate()-((now.getDay()+6)%7)-7*histWeek);
     const byDay={}; for(const r of state.hist) byDay[r.d]=r;
-    const tk=today(), wk=[];
+    const tk=today(), yk=yKey(), wk=[];
     for(let i=0;i<7;i++){ const d=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i), k=dayKey(d);
       wk.push(k===tk?{d,k,today:1,t:liveTotal()-state.stored,u:{...state.used}}:byDay[k]?{...byDay[k],d,k}:{d,k,none:1,future:d>now}); }
     const max=Math.max(3600e3,...wk.filter(x=>!x.none).map(x=>Math.abs(x.t)));
     const md=d=>d.toLocaleDateString([], {month:'short',day:'numeric'});
     const oldest=state.hist.length?parseDay(state.hist[0].d):now;
-    const key=JSON.stringify([histWeek,wk.map(x=>[x.k,x.t,x.u,x.s,x.p]),state.streak,state.passes,Math.floor(leftNow()/6e4)]);
+    const key=JSON.stringify([histWeek,wk.map(x=>[x.k,x.t,x.u,x.s,x.p,x.e]),state.streak,state.passes,Math.floor(leftNow()/6e4)]);
     if(key===histKey) return; histKey=key;
     const bars=wk.map(x=>{ if(x.none) return '<div class="col"></div>';
       const v=-x.t, hg=Math.abs(v)/max*50, up=v>=0, col=up?'var(--c-earn)':'var(--c-spend)';
@@ -2911,7 +2966,7 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const names=wk.map(x=>'<span class="'+(x.today?'t':'')+(x.future?' fu':'')+'">'+(x.today?'Today':x.d.toLocaleDateString([], {weekday:'short'}))+'</span>').join('');
     const rows=wk.filter(x=>!x.none).reverse().map(x=>{ const u=x.u, tot=u.add+u.sub+u.other+(u.game||0);
       const name=x.today?'Today <span class="so">(so far)</span>':x.d.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
-      return '<div class="hrow"><span class="d">'+name+(x.s?'<span class="f">'+FLAME+'</span>':'')+(x.p?'<span class="pass">'+TICKET(14)+'Day pass used</span>':'')+'</span>'
+      return '<div class="hrow"><span class="d">'+name+(x.s?'<span class="f">'+FLAME+'</span>':'')+(x.p?'<span class="pass">'+TICKET(14)+'Day pass used</span>':'')+(x.e?'<span class="edt">Edited</span>':'')+(!x.today&&x.k===yk&&yRec()?'<button type="button" class="fixy" aria-expanded="false" aria-label="Fix yesterday">Fix</button>':'')+'</span>'
         +'<span class="bal" style="color:'+(x.t<0?'var(--c-earn)':x.t>0?'var(--c-spend)':'var(--muted)')+'">'+balTxt(x.t)+'</span>'
         +'<span class="det">'+(tot?'Short form '+hm(u.add)+' · Long form '+hm(u.sub)+' · Offline '+hm(u.other)+(u.game?' · Game '+hm(u.game):''):'Nothing logged')+'</span>'
         +(tot?'<span class="mini" aria-hidden="true"><i style="width:'+u.add/tot*100+'%;background:#e0436e"></i><i style="width:'+u.sub/tot*100+'%;background:#6a45e0"></i><i style="width:'+u.other/tot*100+'%;background:#a48cf7"></i><i style="width:'+(u.game||0)/tot*100+'%;background:#2ec4a6"></i></span>':'')+'</div>'; }).join('');
@@ -2924,9 +2979,9 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       +'<div class="hchart" aria-hidden="true"><div class="ax"></div>'+bars+'</div><div class="hdays" aria-hidden="true">'+names+'</div>'
       +(rows||'<p class="lempty">Nothing saved for this week.</p>')
       +(state.hist.length?'':'<p class="hnote">Past days show up here after midnight.</p>');
-    $('hPrev').onclick=()=>{ histWeek++; renderHist(); }; $('hNext').onclick=()=>{ if(histWeek>0){ histWeek--; renderHist(); } };
+    $('hPrev').onclick=()=>{ fixD=''; histWeek++; renderHist(); }; $('hNext').onclick=()=>{ fixD=''; if(histWeek>0){ histWeek--; renderHist(); } };
   }
-  hBtn.onclick=()=>{ const open=hPanel.hidden; hPanel.hidden=!open; hBtn.setAttribute('aria-expanded',open); histWeek=0; histKey=''; renderHist(); };
+  hBtn.onclick=()=>{ const open=hPanel.hidden; hPanel.hidden=!open; hBtn.setAttribute('aria-expanded',open); fixD=''; histWeek=0; histKey=''; renderHist(); };
   /* ---------- Undo, delete a log entry, backup and restore, weekly recap ---------- */
   const MK=(dur,f)=>{ const n=Math.floor(dur*44100), a=new Float32Array(n); for(let i=0;i<n;i++) a[i]=f(i/44100); return a; };
   const ENV=(t,a,d)=>t<0?0:t<a?t/a:Math.exp(-(t-a)/d);
@@ -3048,10 +3103,19 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
     const el=document.createElement('section'); el.className='shs'; el.hidden=true; el.setAttribute('role','dialog'); el.setAttribute('aria-label','Shows'); el.tabIndex=-1; document.body.append(el);
     let ckAt=-1e9, pick=0, askAg=false, askEp=0, open=-1, ask=-1, form=null, busy=false; // form = the show being added or edited
     const num=(v,a,z)=>Math.max(a,Math.min(z,Math.floor(+v)||0)), DAY=864e5, MAXN=300;
-    const L=()=>{ if(!L.ok||L.ok!==state.shows){ state.shows=(Array.isArray(state.shows)?state.shows:[]).filter(s=>s&&typeof s.name==='string'&&s.n>=1); for(const s of state.shows){ s.id=num(s.id,1,1e15); s.n=num(s.n,1,MAXN); s.len=num(s.len,0,DAY); s.more=!!s.more; if(!s.again||typeof s.again!=='object') s.again={}; s.rd=num(s.rd,1,99); s.tot=num(s.tot,0,MAXN); s.days=Array.isArray(s.days)?s.days.filter(d=>d>=0&&d<=6):[]; s.set=!!s.set; if(!s.dates||typeof s.dates!=='object') s.dates={}; if(!s.own||typeof s.own!=='object') s.own={}; if(!s.done||typeof s.done!=='object') s.done={}; delete s.win; } L.ok=state.shows; } return state.shows; };
+    const L=()=>{ if(!L.ok||L.ok!==state.shows){ state.shows=(Array.isArray(state.shows)?state.shows:[]).filter(s=>s&&typeof s.name==='string'&&s.n>=1); for(const s of state.shows){ s.id=num(s.id,1,1e15); s.n=num(s.n,1,MAXN); s.len=num(s.len,0,DAY); s.more=!!s.more; if(!s.again||typeof s.again!=='object') s.again={}; s.rd=num(s.rd,1,99); s.tot=num(s.tot,0,MAXN); s.days=Array.isArray(s.days)?s.days.filter(d=>d>=0&&d<=6):[]; s.set=!!s.set; if(!s.dates||typeof s.dates!=='object') s.dates={}; if(!s.own||typeof s.own!=='object') s.own={}; if(!s.done||typeof s.done!=='object') s.done={}; if(!s.part||typeof s.part!=='object') s.part={}; delete s.win; } L.ok=state.shows; } return state.shows; };
     const esc=t=>t.replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
     const nextOf=s=>{ for(let i=1;i<=s.n;i++) if(!s.done[i]) return i; return 0; };
     const lenOf=(s,i)=>s.own[i]||s.len, sumOf=s=>Array.from({length:s.n},(_,j)=>lenOf(s,j+1)).reduce((a,b)=>a+b,0), epName=(s,i)=>s.n===1?'':'Episode '+i;
+    /* v4.8.8: an episode stopped halfway keeps what was watched of it: s.part = {episode: ms}, already counted when its timer stopped. Only the
+       rest counts from there. Once it is checked off, that moves to done[i].part, so unchecking it brings it back. */
+    const partOf=(s,i)=>{ const p=+s.part[i]||0; return p<1000?0:Math.max(0,Math.min(p,lenOf(s,i)-1000)); }, leftOf=(s,i)=>lenOf(s,i)-partOf(s,i);
+    const leftTxt=ms=>{ const m=Math.ceil(ms/6e4); return (m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m':m+'m')+' left'; };
+    const setDone=(s,i,ms)=>{ const p=partOf(s,i); s.done[i]={ms,a:Date.now(),...(p?{part:p}:{})}; delete s.part[i]; };
+    const undone=(s,i)=>{ const p=s.done[i]&&s.done[i].part; delete s.done[i]; if(p) s.part[i]=p; };
+    const movePart=(e,by)=>{ const s=L().find(x=>x.id===e.sid), i=e.ep||1; if(!s||(e.rd||1)!==s.rd) return; const o=s.done[i]; // its log entry was edited or deleted
+      if(o) o.part=Math.max(0,(o.part||0)+by); else s.part[i]=Math.max(0,(+s.part[i]||0)+by);
+      for(const r of [state.run,state.held]) if(r&&r.show&&r.show.sid===s.id&&r.show.ep===i&&r.show.rd===s.rd) r.show.from=Math.max(0,(r.show.from||0)+by); };
     const rd=p=>Math.min(DAY,['h','m','s'].reduce((a,u)=>a*60+num($(p+u).value,0,9999),0)*1000);
     const anim=(x,k,o)=>{ if(!reduceMotion()) return x.animate(k,o); };
     window.__addSound('shCheck',()=>MK(.5,t=>BELL(t,880,.16)*.4+BELL(t-.07,1318.5,.3)*.45+NOISE()*Math.exp(-t*160)*.18));
@@ -3084,14 +3148,14 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
         const d=new Date(s.at); for(let g=0;g<3700&&s.more;g++){ d.setDate(d.getDate()+1); if(d.getTime()>t) break; if(s.days.includes(d.getDay())&&s.n<MAXN){ s.n++; allOut(s); s.fresh=s.n; any=true; } }
         if(t>s.at){ s.at=t; if(!any) save(); } }
       if(any){ state.shNew=true; save(); } btn.classList.toggle('dot',!!state.shNew); };
-    const line=(s,i)=>(s.more?'Episode '+i+(s.tot?' of '+s.tot:'')+' · ':multi(s)?'Episode '+i+' of '+s.n+' · ':'')+(onNow(s,i)?'on the timer':fmtSec(lenOf(s,i)/1000))+(s.fresh===i?'<span class="new">New</span>':'');
+    const line=(s,i)=>(s.more?'Episode '+i+(s.tot?' of '+s.tot:'')+' · ':multi(s)?'Episode '+i+' of '+s.n+' · ':'')+(onNow(s,i)?'on the timer':partOf(s,i)?'<b class="lf">'+leftTxt(leftOf(s,i))+'</b>':fmtSec(lenOf(s,i)/1000))+(s.fresh===i?'<span class="new">New</span>':'');
     const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
-    const grid=(s,i)=>'<div class="shx">'+(multi(s)||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1]; return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':'')+'" aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+fmtSec(lenOf(s,j+1)/1000)+(s.again[j+1]?', watched '+(s.again[j+1]+1)+' times':'')+'">'+(j+1)+(s.again[j+1]?'<em>×'+(s.again[j+1]+1)+'</em>':'')+'</button>'; }).join('')+(s.more?Array.from({length:s.tot?s.tot-s.n:1},(_,j)=>(w=>'<span class="un" title="Not out yet'+(w?': '+dayTxt(w):'')+'">'+(s.n+j+1)+(w?'<small>'+dayTxt(w)+'</small>':'')+'</span>')(whenOf(s,s.n+j+1))).join(''):'')+'</div>':'')+(pick&&s.done[pick]?'<div class="shq pk"><p>'+(multi(s)?'Episode '+pick:'This movie')+(s.again[pick]?' watched '+(s.again[pick]+1)+' times':' is checked off')+'.</p><div><button type="button" class="m" data-p="again">Watch again<small>+'+fmtSec(lenOf(s,pick)*LONG_RATE/1000)+'</small></button><button type="button" data-p="off">'+(s.again[pick]?'Take one off<small>×'+(s.again[pick]+1)+' to ×'+s.again[pick]+'</small>':'Uncheck<small>Not watched</small>')+'</button></div></div>':'')+(!nextOf(s)&&!s.more&&!s.win&&multi(s)?'<button type="button" class="pill ed" data-a="over">Start over</button>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button>'+(s.more&&!nextOf(s)?'<button type="button" class="pill ed" data-a="ended">Show ended</button>':'')+(notOut(s)?'<button type="button" class="pill ed" data-a="unout" aria-label="Episode '+s.n+' isn’t out yet">'+s.n+' isn’t out</button>':'')+'<button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
+    const grid=(s,i)=>'<div class="shx">'+(multi(s)||s.done[1]?'<div class="g">'+Array.from({length:s.n},(_,j)=>{ const d=s.done[j+1], p=!d&&partOf(s,j+1); return '<button type="button" data-e="'+(j+1)+'" class="'+(d?d.pre?'pre':'on':p?'pt':'')+'"'+(p?' style="--p:'+(p/lenOf(s,j+1)*100).toFixed(1)+'%"':'')+' aria-pressed="'+!!d+'" aria-label="Episode '+(j+1)+', '+(p?leftTxt(leftOf(s,j+1)):fmtSec(lenOf(s,j+1)/1000))+(s.again[j+1]?', watched '+(s.again[j+1]+1)+' times':'')+'">'+(j+1)+(s.again[j+1]?'<em>×'+(s.again[j+1]+1)+'</em>':'')+'</button>'; }).join('')+(s.more?Array.from({length:s.tot?s.tot-s.n:1},(_,j)=>(w=>'<span class="un" title="Not out yet'+(w?': '+dayTxt(w):'')+'">'+(s.n+j+1)+(w?'<small>'+dayTxt(w)+'</small>':'')+'</span>')(whenOf(s,s.n+j+1))).join(''):'')+'</div>':'')+(pick&&s.done[pick]?'<div class="shq pk"><p>'+(multi(s)?'Episode '+pick:'This movie')+(s.again[pick]?' watched '+(s.again[pick]+1)+' times':' is checked off')+'.</p><div><button type="button" class="m" data-p="again">Watch again<small>+'+fmtSec(lenOf(s,pick)*LONG_RATE/1000)+'</small></button><button type="button" data-p="off">'+(s.again[pick]?'Take one off<small>×'+(s.again[pick]+1)+' to ×'+s.again[pick]+'</small>':'Uncheck<small>Not watched</small>')+'</button></div></div>':'')+(!nextOf(s)&&!s.more&&!s.win&&multi(s)?'<button type="button" class="pill ed" data-a="over">Start over</button>':'')+'<button type="button" class="pill ed" data-a="edit">Edit show</button>'+(s.more&&!nextOf(s)?'<button type="button" class="pill ed" data-a="ended">Show ended</button>':'')+(notOut(s)?'<button type="button" class="pill ed" data-a="unout" aria-label="Episode '+s.n+' isn’t out yet">'+s.n+' isn’t out</button>':'')+'<button type="button" class="pill ed del" data-a="remove" aria-label="Remove '+esc(s.name)+'">Remove</button></div>';
     const rdTag=s=>s.rd>1?'<span class="new nw">'+nth(s.rd)+' watch</span>':'';
     const card=(s,k)=>{ const i=nextOf(s);
       if(!i&&!s.win&&!s.more) return '<div class="shc fin" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+rdTag(s)+'</span><span class="e">'+(s.n>1?s.n+' episodes · ':'')+fmtSec(sumOf(s)/1000)+'</span></button><span class="bd">'+TICK+'</span></div>'+(open===k?grid(s,0):'')+'</div>';
-      let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+rdTag(s)+'</span><span class="e">'+(i?line(s,i):s.more?'Caught up · '+(s.tot?s.n+' of '+s.tot+(nextDay(s)?' · next '+nextDay(s):' are out'):nextDay(s)?'next one '+nextDay(s):'waiting for episode '+(s.n+1)):'Finished!')+'</span><span class="seg2'+(Math.max(s.n,s.tot)>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':'')+'></i>').join('')+(s.more?'<i class="soon"></i>'.repeat(s.tot?s.tot-s.n:1):'')+'</span></button>'+(!i&&s.more?'<button class="ck pl" type="button" data-a="out" aria-label="Episode '+(s.n+1)+' is out">'+PLUS+'</button></div>':(i&&!onNow(s,i)?'<button class="ply" type="button" data-a="play" aria-label="Start a timer for '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+PLAY+'</button>':'')+'<button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>');
-      if(ask===k&&state.run) h+='<div class="shq"><p>A Long form timer is running. Which time should count for this episode?</p><div><button type="button" class="m" data-q="t">The timer<small>'+fmtSec(runMs(state.run)/1000)+'</small></button><button type="button" data-q="e">The episode<small>'+fmtSec(lenOf(s,askEp||i)/1000)+'</small></button></div></div>';
+      let h='<div class="shc" data-k="'+k+'"><div class="r"><button class="i" type="button" aria-expanded="'+(open===k)+'"><span class="n">'+esc(s.name)+rdTag(s)+'</span><span class="e">'+(i?line(s,i):s.more?'Caught up · '+(s.tot?s.n+' of '+s.tot+(nextDay(s)?' · next '+nextDay(s):' are out'):nextDay(s)?'next one '+nextDay(s):'waiting for episode '+(s.n+1)):'Finished!')+'</span><span class="seg2'+(Math.max(s.n,s.tot)>26?' many':'')+'">'+Array.from({length:s.n},(_,j)=>'<i'+(s.done[j+1]?' class="on"':partOf(s,j+1)?' class="pt" style="--p:'+(partOf(s,j+1)/lenOf(s,j+1)*100).toFixed(1)+'%"':'')+'></i>').join('')+(s.more?'<i class="soon"></i>'.repeat(s.tot?s.tot-s.n:1):'')+'</span></button>'+(!i&&s.more?'<button class="ck pl" type="button" data-a="out" aria-label="Episode '+(s.n+1)+' is out">'+PLUS+'</button></div>':(i&&!onNow(s,i)?'<button class="ply" type="button" data-a="play" aria-label="'+(partOf(s,i)?'Continue ':'Start a timer for ')+esc(s.name)+(s.n>1?', episode '+i:'')+(partOf(s,i)?', '+leftTxt(leftOf(s,i)):'')+'">'+PLAY+'</button>':'')+'<button class="ck'+(i?'':' ok')+'" type="button" aria-label="Check off '+esc(s.name)+(s.n>1?', episode '+i:'')+'">'+TICK+'</button></div>');
+      if(ask===k&&state.run) h+='<div class="shq"><p>A Long form timer is running. Which time should count for this episode?</p><div><button type="button" class="m" data-q="t">The timer<small>'+fmtSec(runMs(state.run)/1000)+'</small></button><button type="button" data-q="e">'+(!askAg&&partOf(s,askEp||i)?'The rest of it':'The episode')+'<small>'+fmtSec((askAg?lenOf:leftOf)(s,askEp||i)/1000)+'</small></button></div></div>';
       if(open===k&&(i||s.more)) h+=grid(s,i);
       return h+'</div>'; };
     const topOf=i=>Math.max(0,...Object.keys(i).map(Number));
@@ -3131,20 +3195,20 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       (function f(){ const o=document.querySelector('.shelf .spd:not(.pc)'), top=el.getBoundingClientRect().top, t=performance.now()-t0; if(el.hidden||t>900||(!o&&t>200)){ g.remove(); return; }
         if(o){ const r=o.getBoundingClientRect(), c=getComputedStyle(o), k=o.offsetWidth?r.width/o.offsetWidth:1; if(r.bottom<top&&t>150){ g.remove(); return; } g.className=o.className; g.innerHTML=o.innerHTML; g.style.cssText=o.style.cssText+';position:fixed;margin:0;right:auto;bottom:auto;translate:none;rotate:none;scale:none;z-index:45;pointer-events:none;color:'+c.color+';left:'+r.left+'px;top:'+r.top+'px;transform-origin:0 0;transform:scale('+k+');font-size:'+c.fontSize+';font-weight:'+c.fontWeight+';font-family:'+c.fontFamily+';line-height:'+c.lineHeight+';clip-path:inset('+Math.max(0,(top-r.top)/k)+'px -20px -20px -20px)'; }
         requestAnimationFrame(f); })(); };
-    const pay=(s,i,src)=>{ const ms=lenOf(s,i), got=ms*LONG_RATE, old=state.total; spFrom(src); state.total-=got; state.base-=got; holdUsed(); state.used.sub+=ms; spOff=ms-got; toSky();
-      logAdd({k:'enter',m:'sub',a:Date.now(),d:-got,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd}); s.done[i]={ms,a:Date.now()}; s.own[i]=ms; save(); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
+    const pay=(s,i,src)=>{ const ms=leftOf(s,i), full=lenOf(s,i), got=ms*LONG_RATE, old=state.total; spFrom(src); state.total-=got; state.base-=got; holdUsed(); state.used.sub+=ms; spOff=ms-got; toSky();
+      logAdd({k:'enter',m:'sub',a:Date.now(),d:-got,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd}); setDone(s,i,ms); s.own[i]=full; save(); renderUsed(); animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); };
     const party=c=>{ if(reduceMotion()) return; const r=c.getBoundingClientRect(); for(let j=0;j<34;j++){ const d=document.createElement('i'); d.className='shd'; d.style.cssText='left:'+(r.left+r.width*(j+.5)/34)+'px;top:'+(r.top+r.height*.6)+'px;background:'+['#ffcf6b','#a48cf7','#7b57ea','#fff1cf'][j%4]; document.body.append(d);
         const x=(Math.random()-.5)*90, y=-50-Math.random()*110; d.animate([{transform:'none',opacity:1},{transform:`translate(${x*.7}px,${y}px)`,opacity:1,offset:.45,easing:'ease-in'},{transform:`translate(${x}px,${y+130}px) scale(.3)`,opacity:0}],{duration:1100+Math.random()*500,easing:'cubic-bezier(.1,.8,.4,1)'}).onfinish=()=>d.remove(); } };
     const check=(k,how,at)=>{ const s=L()[k], i=at||(how&&askEp)||nextOf(s); if(!i||busy||s.done[i]) return; checkDay(); if(el.hidden) return;
       if(!how&&onNow(s,i)) how='t'; if(!how&&state.run&&state.run.mode==='sub'){ ask=k; askEp=i; askAg=false; pick=0; open=-1; draw(); seeAsk(); return; }
       const sn=undoSnap(), c=C(k), b=c.querySelector('.ck'); busy=true; b.classList.add('ok'); const sg=c.querySelectorAll('.seg2 i')[i-1]; sg.classList.add('on','new'); play('shCheck');
-      if(how==='t'){ s.done[i]={ms:0,a:Date.now()}; stop(); lift(); setTimeout(size,60); const e=state.log[state.log.length-1]; s.own[i]=lenOf(s,i); if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; } save(); }
+      if(how==='t'){ setDone(s,i,0); if(epOf(state.run)) delete state.run.show; stop(); lift(); setTimeout(size,60); const e=state.log[state.log.length-1]; s.own[i]=lenOf(s,i); if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; } save(); }
       else { if(how==='e'){ state.run=state.held||null; state.held=null; save(); render(); if(window.__litWake) window.__litWake(); } pay(s,i,b.querySelector('svg')); }
       leave(260); ask=-1; askEp=0; const last=!nextOf(s)&&!s.more, calm=!nextOf(s)&&s.more; if(last) s.win=1; if(s.fresh===i) delete s.fresh;
       undoShow(sn,(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(last&&multi(s)?' · Finished':multi(s)?' · Episode '+i:''),'sub');
       setTimeout(()=>{ busy=false; if(form||el.hidden||!L().includes(s)){ if(s.win){ delete s.win; save(); } if(el.hidden&&!ndOn&&L().includes(s)&&s.done[i]){ if(last){ play('shWin'); party(totalEl); } else if(calm) play('shCalm'); } if(!form&&!el.hidden) draw(); return; } if(last&&s.win){ draw(); const w=C(k); w.classList.add('win'); play('shWin'); party(w); setTimeout(()=>{ delete s.win; save(); if(form||el.hidden) return; draw(); const f=C(L().indexOf(s)); if(f){ f.classList.add('in'); f.scrollIntoView({block:'nearest',behavior:reduceMotion()?'auto':'smooth'}); } },2300); /* it stays, under Finished */ } else { draw(); const n=C(k); if(n) n.classList.add('next',...(calm?['calm']:[])); if(calm) play('shCalm'); } },how==='t'?700:950); };
-    const uncheck=(k,i)=>{ const s=L()[k], d=s.done[i]; if(!d||busy) return; checkDay(); if(el.hidden) return; const sn=undoSnap(), ag=s.again[i]>0; if(ag){ if(!--s.again[i]) delete s.again[i]; } else { delete s.done[i]; if(s.own[i]===s.len) delete s.own[i]; } play('shOff');
-      const ep=multi(s)?i:0, j=state.log.findLastIndex(e=>e.sid===s.id&&!!e.again===ag&&(e.rd||1)===s.rd&&(e.ep||1)===i&&(e.k==='enter'||e.k==='timer')), e=state.log[j]; let text=ag?'Took one off '+(ep?'episode '+i:s.name):'Unchecked '+(ep?'episode '+i:s.name);
+    const uncheck=(k,i)=>{ const s=L()[k], d=s.done[i]; if(!d||busy) return; checkDay(); if(el.hidden) return; const sn=undoSnap(), ag=s.again[i]>0; if(ag){ if(!--s.again[i]) delete s.again[i]; } else { undone(s,i); if(s.own[i]===s.len) delete s.own[i]; } play('shOff');
+      const ep=multi(s)?i:0, j=state.log.findLastIndex(e=>e.sid===s.id&&!e.part&&!!e.again===ag&&(e.rd||1)===s.rd&&(e.ep||1)===i&&(e.k==='enter'||e.k==='timer')), e=state.log[j]; let text=ag?'Took one off '+(ep?'episode '+i:s.name):'Unchecked '+(ep?'episode '+i:s.name);
       if(e&&e.k==='timer'){ delete e.show; delete e.sid; delete e.ep; delete e.rd; delete e.again; } // the timer really ran, so its time stays
       else if(e){ const ms=-e.d, old=state.total; let later=true; // only an episode checked today gives its time back
         for(const x of state.log.slice(j+1)){ if(x.k==='set'||x.k==='zero'||x.k==='midnight'||x.k==='impossible'){ later=false; break; } if(typeof x.tot==='number') x.tot+=ms; }
@@ -3155,39 +3219,44 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       if(!how&&state.run&&state.run.mode==='sub'){ ask=k; askEp=i; askAg=true; pick=0; draw(); seeAsk(); return; }
       const sn=undoSnap(), ms=lenOf(s,i); ask=-1; askEp=0; askAg=false;
       if(how==='e'){ state.run=state.held||null; state.held=null; save(); render(); if(window.__litWake) window.__litWake(); } const old=state.total;
-      if(how==='t'){ stop(); setTimeout(size,60); const e=state.log[state.log.length-1]; if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; e.again=1; } }
+      if(how==='t'){ if(epOf(state.run)) delete state.run.show; stop(); setTimeout(size,60); const e=state.log[state.log.length-1]; if(e){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; e.again=1; } }
       else { const got=ms*LONG_RATE; spFrom(el.querySelector('[data-e="'+i+'"]')); state.total-=got; state.base-=got; holdUsed(); state.used.sub+=ms; spOff=ms-got; toSky(); logAdd({k:'enter',m:'sub',a:Date.now(),d:-got,tot:fullTotal(),sky:state.stored>0,show:s.name,sid:s.id,ep:multi(s)?i:0,rd:s.rd,again:1}); }
       s.again[i]=(s.again[i]||0)+1; pick=0; save(); renderUsed(); play('shCheck'); draw(); const b=el.querySelector('[data-e="'+i+'"]'), x=b&&b.querySelector('em');
       if(b){ b.classList.add('ag'); anim(b,[{transform:'none'},{transform:'scale(1.18) rotate(-6deg)',offset:.35},{transform:'none'}],{duration:460,easing:'cubic-bezier(.3,1.4,.5,1)'}); } if(x) anim(x,[{transform:'scale(0)'},{transform:'scale(1.5)',offset:.6},{transform:'none'}],{duration:480,delay:120,fill:'backwards',easing:'ease-out'});
       undoShow(sn,(s.name.length>14?s.name.slice(0,13)+'…':s.name)+(multi(s)?' · Ep '+i:'')+' (again)','sub'); if(how!=='t') animate(Math.trunc(old/1000),Math.trunc(state.total/1000),'sub'); lift(); leave(460); };
-    /* v4.8.6: an episode on the timer. run.show = {sid,ep,rd,end}: the card carries its name and fills up over its length. At its end the timer
-       pauses itself at exactly that length (also if the app was closed), and Stop becomes Check off. Stopped before that, it is a normal timer. */
+    /* v4.8.6: an episode on the timer. run.show = {sid,ep,rd,end}: the card carries its name and fills up over its length. At its end
+       Stop becomes Check off, and the timer keeps running (v4.8.8: there can be ads). Stopped before that, the time counts and the
+       episode keeps its place (v4.8.8): run.show.from is how much of it had already been watched when the timer started. */
     const epOf=r=>{ const x=r&&r.mode==='sub'&&r.show, s=x&&L().find(z=>z.id===x.sid); return s&&s.rd===x.rd&&x.ep<=s.n&&!s.done[x.ep]?s:null; };
     const PLAY='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3.2 1.8v8.4a.8.8 0 0 0 1.2.7l6.6-4.2a.8.8 0 0 0 0-1.4L4.4 1.1a.8.8 0 0 0-1.2.7z" fill="currentColor"/></svg>';
     const onNow=(s,i)=>epOf(state.run)===s&&state.run.show.ep===i;
     { const b=$('sub'), tn=[...b.childNodes].find(n=>n.nodeType===3&&n.nodeValue.trim()), old=tn.nodeValue, st=$('stop'), st0=st.innerHTML, mk=(c,h)=>{ const x=document.createElement('span'); x.className=c; x.innerHTML=h; x.setAttribute('aria-hidden','true'); return x; };
       const nm=mk('epn','<b></b><i></i>'), lt=mk('epl',''), bar=mk('epb','<i></i>'); let key='', fin=false;
-      window.__shTick=r=>{ const s=epOf(r); if(!s){ if(key){ key=''; fin=false; tn.nodeValue=old; nm.remove(); lt.remove(); bar.remove(); b.classList.remove('msh','mdn'); document.body.classList.remove('epd'); st.classList.remove('ckf'); st.innerHTML=st0; window.__shName=''; } return; }
+      window.__shTick=r=>{ const s=epOf(r); if(!s){ if(key){ key=''; fin=false; tn.nodeValue=old; nm.remove(); lt.remove(); bar.remove(); b.classList.remove('msh','mdn'); st.classList.remove('ckf'); st.innerHTML=st0; window.__shName=''; } return; }
         const x=r.show, len=lenOf(s,x.ep), k=x.sid+'/'+x.ep+'/'+s.name; if(key!==k){ key=k; tn.nodeValue=''; nm.firstChild.textContent=s.name; nm.lastChild.textContent=multi(s)?' · Ep '+x.ep:''; tn.after(nm); b.insertBefore(lt,b.querySelector('.live')); b.append(bar); b.classList.add('msh'); window.__shName=s.name+(multi(s)?', episode '+x.ep:''); }
-        let p=runMs(r); if(!x.end&&p>=len&&len>0){ const late=r.pausedAt?0:p-len; x.end=1; if(!r.pausedAt){ r.pausedAt=Date.now()-late; p=len; } save(); showRun(); render(); if(late<4000&&!document.hidden){ play('shCalm'); if(!reduceMotion()){ b.classList.remove('mdn'); void b.offsetWidth; b.classList.add('mdn'); } } }
-        const m=Math.ceil((len-p)/6e4), t=x.end?'Done':m>=60?Math.floor(m/60)+'h '+String(m%60).padStart(2,'0')+'m left':m+'m left'; if(lt.textContent!==t) lt.textContent=t;
+        const p=(x.from||0)+runMs(r); if(x.end&&p<len){ delete x.end; save(); } // the episode was made longer
+        if(!x.end&&p>=len&&len>0){ const late=p-len; x.end=1; save(); if(late<4000&&!document.hidden){ play('shCalm'); if(!reduceMotion()){ b.classList.remove('mdn'); void b.offsetWidth; b.classList.add('mdn'); } } }
+        const t=x.end?'Done':leftTxt(len-p); if(lt.textContent!==t) lt.textContent=t;
         bar.firstChild.style.transform='scaleX('+(x.end?1:Math.min(1,p/len)).toFixed(4)+')';
-        document.body.classList.toggle('epd',!!(x.end&&r.pausedAt)); if(fin!==!!x.end){ fin=!!x.end; st.classList.toggle('ckf',fin); st.innerHTML=fin?TICK+'Check off':st0; } };
+        if(fin!==!!x.end){ fin=!!x.end; st.classList.toggle('ckf',fin); st.innerHTML=fin?TICK+'Check off':st0; } };
       // Any way of stopping a finished episode checks it off.
-      const _s=stop; stop=function(){ checkDay(); const r=state.run, s=epOf(r); if(!s||!r.show.end) return _s(); const i=r.show.ep, sn=undoSnap(); s.own[i]=lenOf(s,i); s.done[i]={ms:0,a:Date.now()}; if(s.fresh===i) delete s.fresh; const last=!nextOf(s)&&!s.more;
+      const _s=stop; stop=function(){ checkDay(); const r=state.run, s=epOf(r); if(!s) return _s(); const i=r.show.ep;
+        if((r.show.from||0)+runMs(r)<lenOf(s,i)){ _s(); const e=state.log[state.log.length-1]; if(!e||e.k!=='timer'||e.a!==r.start||e.ran<1000) return; // stopped halfway: what ran is counted, and the episode keeps its place
+          s.part[i]=(+s.part[i]||0)+e.ran; e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; e.part=1; save(); renderLog(true); if(!undoEl.hidden) undoEl.querySelector('.ft').textContent=(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(multi(s)?' · Ep '+i:'')+' · '+leftTxt(leftOf(s,i)); if(!el.hidden&&!form) draw(); return; }
+        const sn=undoSnap(); s.own[i]=lenOf(s,i); setDone(s,i,0); if(s.fresh===i) delete s.fresh; const last=!nextOf(s)&&!s.more;
         _s(); const e=state.log[state.log.length-1]; if(e&&e.k==='timer'){ e.show=s.name; e.sid=s.id; e.ep=multi(s)?i:0; e.rd=s.rd; } save(); play('shCheck');
         undoShow(sn,(s.name.length>17?s.name.slice(0,16)+'…':s.name)+(last&&multi(s)?' · Finished':multi(s)?' · Episode '+i:''),'sub'); if(!el.hidden&&!form) draw();
         if(!nextOf(s)) setTimeout(()=>{ if(ndOn||!s.done[i]||!L().includes(s)) return; if(last){ play('shWin'); party(totalEl); } else play('shCalm'); },950); }; }
     { const _st=start; start=function(mode){ const r=state.run; if(r&&r.mode!==mode&&epOf(r)&&r.show.end) stop(); _st(mode); }; } // a finished episode is checked off, not set aside
     const playEp=k=>{ const s=L()[k], i=nextOf(s); if(!i||busy) return; busy=true; leave(0); setTimeout(()=>{ busy=false; checkDay(); if(ndOn||!L().includes(s)||s.done[i]) return;
         // a Long form timer that is already running becomes this episode's, unless it belongs to another one or has run longer than this one lasts
-        const fit=()=>{ const r=state.run; return r&&r.mode==='sub'&&!epOf(r)&&runMs(r)<lenOf(s,i); };
+        const fit=()=>{ const r=state.run; return r&&r.mode==='sub'&&!epOf(r)&&runMs(r)<leftOf(s,i); };
         if(!fit()&&state.run&&state.run.mode==='sub') stop(); if(!fit()) start('sub'); if(!fit()){ stop(); start('sub'); }
-        const r=state.run; if(!r||r.mode!=='sub') return; r.show={sid:s.id,ep:i,rd:s.rd}; if(r.pausedAt) resumed(r); if(s.fresh===i) delete s.fresh; save(); showRun(); render(); if(window.__litWake) window.__litWake(); },reduceMotion()?0:240); };
+        const r=state.run; if(!r||r.mode!=='sub') return; r.show={sid:s.id,ep:i,rd:s.rd,from:partOf(s,i)}; if(r.pausedAt) resumed(r); if(s.fresh===i) delete s.fresh; save(); showRun(); render(); if(window.__litWake) window.__litWake(); },reduceMotion()?0:240); };
     const seeAsk=()=>{ const p=el.querySelector('.shq'); if(p) p.scrollIntoView({block:'nearest'}); };
     const over=k=>{ const s=L()[k], sn=undoSnap(), sg=[...C(k).querySelectorAll('.g button')].reverse(); busy=true; pick=0;
       sg.forEach((b,j)=>anim(b,[{transform:'none',background:'#7b57ea'},{transform:'scale(.72)',offset:.5},{transform:'none',background:'rgba(123,87,234,.08)'}],{duration:300,delay:j*45,fill:'forwards',easing:'ease-in-out'})); play('shOut');
-      setTimeout(()=>{ busy=false; s.done={}; s.again={}; s.rd++; state.shows.splice(state.shows.indexOf(s),1); state.shows.unshift(s); open=-1; save(); if(form||el.hidden) return; draw(); const c=C(0); c.classList.add('in'); el.querySelector('.body').scrollTop=0; undoShow(sn,'Started '+(s.name.length>18?s.name.slice(0,17)+'…':s.name)+' over','sub'); },reduceMotion()?0:sg.length*45+330); };
+      setTimeout(()=>{ busy=false; s.done={}; s.again={}; s.part={}; s.rd++; state.shows.splice(state.shows.indexOf(s),1); state.shows.unshift(s); open=-1; save(); if(form||el.hidden) return; draw(); const c=C(0); c.classList.add('in'); el.querySelector('.body').scrollTop=0; undoShow(sn,'Started '+(s.name.length>18?s.name.slice(0,17)+'…':s.name)+' over','sub'); },reduceMotion()?0:sg.length*45+330); };
     const noUndo=()=>{ undoSt=null; clearTimeout(undoT); undoHide(); }; // an older Undo would also undo the edit
     const saveForm=()=>{ const f=form; f.touched=true; if(!formOk()) return; const n=f.n||1, keep={}; let k=0;
       for(let i=1;i<=n;i++){ if(f.done[i]) keep[i]=f.own[i]||f.len0; else if(f.diff&&f.own[i]) keep[i]=f.own[i]; } if(f.more&&f.diff) for(let i=n+1;i<=rowsTo(f);i++) if(f.own[i]) keep[i]=f.own[i]; // episodes already checked keep their length
@@ -3198,7 +3267,8 @@ window.LVM=n=>(window.__lvm||[])[n]||0;
       save(); release(); if(state.shNew){ delete state.shNew; save(); btn.classList.remove('dot'); } // a date of today or earlier: it is out already
       form=null; open=ask=-1; draw(); play('shCheck'); const c=C(k); if(c){ c.classList.add('in'); c.scrollIntoView({block:'nearest'}); } };
     const remove=id=>{ const s=L().find(x=>x.id===id); form=null; open=ask=-1; if(s){ const sn=undoSnap(); state.shows.splice(state.shows.indexOf(s),1); save(); play('fDel'); undoShow(sn,'Removed '+(s.name.length>20?s.name.slice(0,19)+'…':s.name),'sub'); } draw(); };
-    window.__shDrop=e=>{ if(!e||!e.sid) return; const s=L().find(x=>x.id===e.sid); if(!s||(e.rd||1)!==s.rd) return; const i=e.ep||1; if(e.again){ if(!(--s.again[i]>0)) delete s.again[i]; } else delete s.done[i]; }; // its log entry was deleted
+    window.__shDrop=e=>{ if(!e||!e.sid) return; if(e.part) return movePart(e,-e.ran); const s=L().find(x=>x.id===e.sid); if(!s||(e.rd||1)!==s.rd) return; const i=e.ep||1; if(e.again){ if(!(--s.again[i]>0)) delete s.again[i]; } else undone(s,i); }; // its log entry was deleted
+    { const _e=edSave; edSave=function(box){ const e=state.log[+box.dataset.i], a=e&&e.ran; _e(box); if(e&&e.part&&e.ran!==a){ movePart(e,e.ran-a); save(); } }; }
     btn.onclick=()=>{ checkDay(); release(); if(state.shNew){ delete state.shNew; save(); btn.classList.remove('dot'); } show(); };
     release();
     el.addEventListener('click',ev=>{ const t=ev.target; if(t.closest('.ck')){ const w=performance.now(), g=w-ckAt; ckAt=w; if(g<500) return; } // one burst of taps is one episode: the next needs a short pause first
